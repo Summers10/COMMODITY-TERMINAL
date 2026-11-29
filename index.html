@@ -920,7 +920,7 @@ const WX_FOR = {
   Cattle: ['Ames, IA','Decatur, IL','Lyons, KS','Lubbock, TX']
 };
 let balancePick = {};
-let canolaSheet = 'usda';
+let WHEAT_CLASS = null;
 let commExportPick = {};
 let commExportView = 'wow';
 
@@ -964,8 +964,95 @@ function balanceOptions(comm){
   originList(comm, countries).forEach(c=>{
     const label = c==='United States'?'US':(c==='European Union'?'EU':c);
     opts.push({id:c, label:label, kind:'origin'});
+    if(comm==='Wheat' && c==='United States') opts.push({id:'__us_class', label:'US by class', kind:'class'});
+    if(comm==='Rapeseed/Canola' && c==='Canada') opts.push({id:'__cgc', label:'CGC', kind:'cgc'});
   });
   return opts;
+}
+function loadWheatClass(){
+  if(WHEAT_CLASS || window._wcLoad) return;
+  window._wcLoad = fetch('data/wheat_class.json').then(r=>r.ok?r.json():null).then(d=>{
+    WHEAT_CLASS = d || false;
+    if(currentComm==='Wheat' && balancePick.Wheat==='__us_class') refreshBalance();
+  }).catch(()=>{ WHEAT_CLASS = false; });
+}
+function wheatClassHtml(){
+  if(WHEAT_CLASS===null){
+    loadWheatClass();
+    return `<div class="panel"><div class="panel-hdr"><span class="panel-title">US by class</span></div><p class="legend-line">Loading…</p></div>`;
+  }
+  const d = WHEAT_CLASS;
+  if(!d || !d.series){
+    return `<div class="panel"><div class="panel-hdr"><span class="panel-title">US by class</span></div><p class="legend-line">${na()}</p></div>`;
+  }
+  const cols = d.columns || [];
+  const priorCol = cols.find(c=>c.role==='prior');
+  const curCol = cols.find(c=>c.role==='current');
+  const n = 1 + cols.length + (priorCol?1:0);
+  const rows = [
+    {sec:'Supply'},
+    {k:'bs', n:'Beginning stocks'},
+    {k:'pr', n:'Production'},
+    {k:'im', n:'Imports'},
+    {k:'ts', n:'Total supply', cls:'row-total'},
+    {sec:'Use'},
+    {k:'food', n:'Food'},
+    {k:'seed', n:'Seed'},
+    {k:'feed', n:'Feed and residual'},
+    {k:'dc', n:'Domestic use', cls:'row-total'},
+    {k:'ex', n:'Exports'},
+    {k:'use', n:'Total use', cls:'row-total'},
+    {sec:'Balance'},
+    {k:'es', n:'Ending stocks', cls:'row-ending'},
+    {k:'stu', n:'Stocks to use', cls:'row-stu', tip:'Ending stocks divided by total use.'}
+  ];
+  const vol = v => {
+    if(v==null) return null;
+    if(currentUnit==='bu') return v;
+    return Math.round(v * 1000 / BU_PER_MT.Wheat);
+  };
+  const txt = v => {
+    if(v==null) return na();
+    if(typeof v==='number' && !Number.isInteger(v)) return v.toLocaleString(undefined,{minimumFractionDigits:1, maximumFractionDigits:1});
+    return Number(v).toLocaleString();
+  };
+  const stuOf = bucket => (!bucket || bucket.es==null || bucket.use==null || !bucket.use) ? null : (bucket.es/bucket.use)*100;
+  let head = `<tr><th>Item</th>`;
+  cols.forEach(c=>{ head += `<th class="${c.role==='current'?'latest':''}" title="${c.title||''}">${c.label}</th>`; });
+  if(priorCol) head += `<th>Chg</th>`;
+  head += `</tr>`;
+  let body = '';
+  (d.classes||[]).forEach(name=>{
+    const series = d.series[name] || {};
+    body += `<tr class="cftc-row-section"><td colspan="${n}">${name}</td></tr>`;
+    rows.forEach(row=>{
+      if(row.sec){ body += `<tr class="row-section"><td colspan="${n}">${row.sec}</td></tr>`; return; }
+      body += `<tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}>${row.n}</td>`;
+      const shown = {};
+      cols.forEach(c=>{
+        const bucket = series[c.id] || {};
+        const v = row.k==='stu' ? stuOf(bucket) : vol(bucket[row.k]);
+        shown[c.id] = v;
+        body += `<td class="${c.role==='current'?'latest':''}">${row.k==='stu'?fmtStu(v):txt(v)}</td>`;
+      });
+      if(priorCol && curCol){
+        const a = shown[curCol.id], b = shown[priorCol.id];
+        const chg = (a==null || b==null) ? null : a-b;
+        const dec = row.k==='stu' ? 1 : (Number.isInteger(a) && Number.isInteger(b) ? 0 : 1);
+        const cell = chg==null ? na() : (row.k==='stu' ? ((chg>0?'+':'')+chg.toFixed(1)+'pp') : fmtChg(chg, dec));
+        body += `<td class="${chgClass(chg, dec)}">${cell}</td>`;
+      }
+      body += `</tr>`;
+    });
+  });
+  const unit = currentUnit==='bu' ? 'Million bu, as printed' : '1000 MT, converted from the printed million bushels';
+  const lines = [
+    (d.title||'U.S. Wheat by Class: Supply and Use')+' · USDA WASDE'+(d.wasde_number?'-'+d.wasde_number:'')+'.',
+    d.source_url || 'Source: —',
+    'Release: '+(d.report_month||'—')+'. Last fetch: '+fmtStamp(d.fetched_at)+'.',
+    'Stocks to use is ending stocks divided by total use in that column. A cell the file does not print is a dash.'
+  ];
+  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">US by class</span><span class="panel-sub">${unit}</span>${provMark(lines, null)}</div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([2.2, ...cols.map(()=>1), ...(priorCol?[0.9]:[])])}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function cgcBalanceHtml(){
   if(!SD || !SD.crops || !SD.crops.canola) return `<p class="legend-line">${na()}</p>`;
@@ -1028,26 +1115,28 @@ function refreshBalance(){
   let html = `<div class="sec-hdr">Supply and demand</div><div class="toggle" id="balance-toggle" style="flex-wrap:wrap;overflow:visible;margin:8px 0">`;
   opts.forEach(o=>{ html += `<button type="button" class="tbtn${o.id===selected.id?' active':''}" data-bal="${o.id}">${o.label}</button>`; });
   html += `</div>`;
-  if(comm==='Rapeseed/Canola' && selected.id==='Canada'){
-    html += `<div class="toggle" id="sd-toggle" style="margin:0 0 8px"><button type="button" class="tbtn${canolaSheet==='usda'?' active':''}" data-sd="usda">USDA</button><button type="button" class="tbtn${canolaSheet==='cgc'?' active':''}" data-sd="cgc">CGC</button></div>`;
-  }
   const yearsAll = [];
   Object.values(countries).forEach(yrs=>Object.keys(yrs).forEach(y=>{ if(/^\d{4}$/.test(y) && !yearsAll.includes(y)) yearsAll.push(y); }));
   yearsAll.sort();
   const years = yearsAll.slice(-HIST_YEARS);
+  if(selected.kind==='class'){
+    el.innerHTML = html + wheatClassHtml();
+    return;
+  }
+  if(selected.kind==='cgc'){
+    el.innerHTML = html + (typeof renderCgc==='function' ? renderCgc() : `<p class="legend-line">${na()}</p>`);
+    return;
+  }
   let inner = '';
   if(selected.kind==='exporters'){
     const names = (EXPORTERS[comm]||[]).filter(c=>countries[c]);
     inner = buildExpandableAggregate(comm, countries, names, years, yearsAll);
-  } else if(comm==='Rapeseed/Canola' && selected.id==='Canada' && canolaSheet==='cgc'){
-    inner = cgcBalanceHtml();
   } else if(selected.id){
     inner = buildBalanceTable(comm, y=>((countries[selected.id]||{})[y]), years, true, yearsAll, selected.id==='World');
   }
   const title = selected.kind==='exporters' ? 'Major exporters' : selected.label;
   html += panelWrap(title, selected.kind==='exporters' ? (EXPORTERS[comm]||[]).filter(c=>countries[c]).join(', ') : unitLabel(), inner);
   el.innerHTML = html;
-  if(comm==='Rapeseed/Canola' && selected.id==='Canada' && canolaSheet==='cgc' && !SD) loadSd().then(()=>{ if(currentComm==='Rapeseed/Canola') refreshBalance(); });
 }
 function appendCanolaWeekly(root){
   if(typeof renderCgc==='function') root.insertAdjacentHTML('beforeend', renderCgc());
@@ -1166,7 +1255,6 @@ function render(){
   root.insertAdjacentHTML('beforeend', `<div id="balance-sheet"></div>`);
   refreshBalance();
   wireUsda(root);
-  if(comm==='Rapeseed/Canola') appendCanolaWeekly(root);
   appendCommodityTail(root, comm);
   const want = new URLSearchParams(location.search).get('expand');
   if(want){
@@ -1236,11 +1324,6 @@ function wireUsda(root){
       balancePick[currentComm] = bal.dataset.bal;
       refreshBalance();
       return;
-    }
-    const sd = ev.target.closest('#sd-toggle .tbtn');
-    if(sd && root.contains(sd)){
-      canolaSheet = sd.dataset.sd;
-      refreshBalance();
     }
   });
 }
@@ -3318,7 +3401,8 @@ function openPage(page, comm){
 }
 setTimeout(function(){
   var q = new URLSearchParams(location.search);
-  if(q.get('src')==='cgc') canolaSheet = 'cgc';
+  if(q.get('src')==='cgc') balancePick['Rapeseed/Canola'] = '__cgc';
+  if(q.get('bal') && q.get('comm')) balancePick[q.get('comm')] = q.get('bal');
   var page = q.get('page');
   if(q.get('theme')) setGlobalTheme(q.get('theme'));
   if(page) openPage(page, q.get('comm') || undefined);

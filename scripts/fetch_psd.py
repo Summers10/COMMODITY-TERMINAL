@@ -471,6 +471,53 @@ def fetch_wasde_pdf_text():
     return text, href
 
 
+WASDE_PAGE = (
+    "https://www.usda.gov/about-usda/general-information/staff-offices/"
+    "office-chief-economist/commodity-markets/wasde-report"
+)
+
+
+def latest_wasde_xml_url():
+    """The newest wasdeMMYY.xml linked from the USDA WASDE report page."""
+    req = urllib.request.Request(WASDE_PAGE, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        page = resp.read().decode("utf-8", "replace")
+    codes = re.findall(r"https://www\.usda\.gov/oce/commodity/wasde/wasde(\d{4})\.xml", page)
+    if not codes:
+        raise ValueError("the USDA WASDE page listed no oce/commodity/wasde XML file")
+
+    def key(code):
+        month, year = int(code[:2]), int(code[2:])
+        if not 1 <= month <= 12:
+            return (0, 0)
+        return (2000 + year, month)
+
+    best = max(codes, key=key)
+    return f"https://www.usda.gov/oce/commodity/wasde/wasde{best}.xml"
+
+
+def fetch_wheat_by_class():
+    """U.S. wheat by class from the official WASDE XML. Raises if the table is not there."""
+    from wasde_tables import parse_wheat_by_class
+    url = latest_wasde_xml_url()
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        blob = resp.read()
+    if b"<Report" not in blob[:800] and b"<Report" not in blob[:4000]:
+        raise ValueError(f"WASDE download was not XML ({len(blob)} bytes) from {url}")
+    doc = parse_wheat_by_class(blob, url)
+    doc["fetched_at"] = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    return doc
+
+
+def write_wheat_class(doc):
+    path = os.path.join(os.path.dirname(OUT), "wheat_class.json")
+    with open(path, "w") as f:
+        json.dump(doc, f, indent=2)
+        f.write("\n")
+    print(f"Saved {path} ({os.path.getsize(path):,} bytes) from {doc.get('source_url')}")
+
+
 def main():
     print("Fetching FAS PSD data (grains-only, bulk CSV)...")
  
@@ -656,7 +703,19 @@ def main():
                         if key not in keep:
                             del rec[key]
 
+    print("\nReading U.S. wheat by class from the WASDE XML...")
+    try:
+        wheat_class = fetch_wheat_by_class()
+        if str(wheat_class.get("wasde_number")) != str(wasde_parsed.get("wasde_number")):
+            raise ValueError(
+                f"XML is WASDE-{wheat_class.get('wasde_number')} but the PDF is WASDE-{wasde_parsed.get('wasde_number')}"
+            )
+    except Exception as e:
+        print(f"\nERROR: U.S. wheat by class was not read ({e}). Refusing to publish.", file=sys.stderr)
+        sys.exit(1)
+
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    write_wheat_class(wheat_class)
     with open(OUT, "w") as f:
         result["_meta"] = meta
         if prior:
