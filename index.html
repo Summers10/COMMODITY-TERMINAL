@@ -879,6 +879,26 @@ const SEASONAL_FOR = {
   Sugar: ['Sugar No. 11','White Sugar'],
   Cattle: ['Cattle','Feeder Cattle']
 };
+const SEASONAL_LABEL = {
+  'Chicago Wheat': 'Seasonal · CBOT wheat',
+  'Kansas Wheat': 'Seasonal · KC wheat',
+  'Spring Wheat': 'Seasonal · MGEX wheat',
+  'Matif Wheat': 'Seasonal · MATIF wheat',
+  'Corn': 'Seasonal · CBOT corn',
+  'Soybeans': 'Seasonal · CBOT soybeans',
+  'Canola Seed': 'Seasonal · ICE canola',
+  'Matif Rapeseed': 'Seasonal · MATIF rapeseed',
+  'Soybean Meal': 'Seasonal · CBOT meal',
+  'Palm Oil': 'Seasonal · BMD palm',
+  'Soybean Oil': 'Seasonal · CBOT soyoil',
+  'Cotton': 'Seasonal · ICE cotton',
+  'Arabica Coffee': 'Seasonal · ICE arabica',
+  'Robusta Coffee': 'Seasonal · ICE robusta',
+  'Sugar No. 11': 'Seasonal · ICE sugar 11',
+  'White Sugar': 'Seasonal · ICE white sugar',
+  'Cattle': 'Seasonal · CME live cattle',
+  'Feeder Cattle': 'Seasonal · CME feeder cattle'
+};
 const WX_KEEP = new Set(['York, NE','Rio Verde, GO','Passo Fundo, RS','Pekanbaru, Riau ID']);
 const WX_FOR = {
   Wheat: ['Saskatoon, SK','Regina, SK','Brandon, MB','Red Deer, AB','Grande Prairie, AB','Fargo, ND','Lyons, KS','Lubbock, TX','Melun, France','Magdeburg, Saxony-Anhalt DE','Călărași, RO','Cherkasy, UA','Belorechensk, Krasnodar RU','Rosario, Santa Fe','Tres Arroyos, Buenos Aires','Cunderdin, WA','Horsham, VIC','Dubbo, NSW'],
@@ -898,14 +918,11 @@ let canolaSheet = 'usda';
 let commExportPick = {};
 let commExportView = 'wow';
 
-function seasonalMonthHtml(comm){
-  const products = SEASONAL_FOR[comm] || [];
-  if(!products.length || typeof SEASONALS_DATA==='undefined') return '';
-  const tip = 'Each month is the average of the typed Peak Trading Research weekly scores whose week falls in that month. The week of Dec 29 is counted in January. Scores run from −5 to +5 and are not taken from a price series. A month with no typed score is a dash.';
+function seasonalMonthRows(products){
+  if(!products.length || typeof SEASONALS_DATA==='undefined' || typeof CAL_MONTHS==='undefined') return '';
+  const tip = 'Average of the typed Peak Trading Research weekly scores whose week falls in this month. The week of Dec 29 is counted in January. +1 or higher is bullish and −1 or lower is bearish. Otherwise there is no colour. A month with no typed score is a dash.';
   const cur = new Date().getMonth()+1;
-  let html = `<div class="sec-hdr">Peak seasonal by month</div><div class="tbl-wrap"><table class="term-table cal-table"><thead><tr><th style="text-align:left" title="${tip}">Product</th>`;
-  CAL_MONTHS.forEach((m,i)=>{ html += `<th class="${i+1===cur?'cal-cur-month':''}" title="${tip}">${m}</th>`; });
-  html += `</tr></thead><tbody>`;
+  let html = '';
   products.forEach(p=>{
     const vals = SEASONALS_DATA[p] || [];
     const buckets = {};
@@ -914,17 +931,23 @@ function seasonalMonthHtml(comm){
       const month = seasWeekMonth(i);
       (buckets[month]=buckets[month]||[]).push(v);
     });
-    html += `<tr><td title="${tip}">${p}</td>`;
+    const label = SEASONAL_LABEL[p] || ('Seasonal · '+p);
+    html += `<tr class="seas-month-row"><td title="${tip}">${label}</td>`;
     CAL_MONTHS.forEach((m,i)=>{
       const xs = buckets[m];
       const avg = xs && xs.length ? xs.reduce((a,b)=>a+b,0)/xs.length : null;
-      const text = avg==null ? na() : ((avg>0?'+':'')+avg.toFixed(1));
-      const bg = avg==null ? '' : ` style="background:${seasonalColor(avg)}"`;
-      html += `<td class="${i+1===cur?'cal-cur-month':''}" title="${tip}"${bg}>${text}</td>`;
+      const curCls = (i+1===cur) ? ' cal-cur-month' : '';
+      if(avg==null){
+        html += `<td class="${curCls.trim()}" title="Not available">${na()}</td>`;
+        return;
+      }
+      const cls = avg>=1 ? 'seas-bull' : (avg<=-1 ? 'seas-bear' : '');
+      const text = (avg>0?'+':'')+avg.toFixed(1);
+      html += `<td class="${cls}${curCls}" title="${tip}">${text}</td>`;
     });
     html += `</tr>`;
   });
-  return html + `</tbody></table></div>`;
+  return html;
 }
 function balanceOptions(comm){
   const countries = DATA[comm] || {};
@@ -1078,7 +1101,7 @@ function render(){
     const unitToggleEl = document.getElementById('unit-toggle');
     if(unitToggleEl) unitToggleEl.style.display = 'none';
     if(convLabel) convLabel.textContent = comm==='Energy' ? 'EIA weekly stocks' : 'USDA NASS and AMS cattle reports';
-    root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm) + seasonalMonthHtml(comm));
+    root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm));
     const slot = document.createElement('div');
     root.appendChild(slot);
     if(comm==='Energy' && typeof ensureEnergy==='function') ensureEnergy(slot);
@@ -1096,7 +1119,7 @@ function render(){
   if(comm === 'Vegoils'){
     if(unitToggleEl) unitToggleEl.style.display = 'none';
     convLabel.textContent = '1000 MT — palm + soy + rapeseed + sunflower oil';
-    root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm) + seasonalMonthHtml(comm));
+    root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm));
     renderVegoilsInto(root);
     appendCommodityTail(root, comm);
     return;
@@ -1104,7 +1127,7 @@ function render(){
   if(comm === 'Meal'){
     if(unitToggleEl) unitToggleEl.style.display = 'none';
     convLabel.textContent = '1000 MT — soy + rapeseed + sunflower meal';
-    root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm) + seasonalMonthHtml(comm));
+    root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm));
     renderMealInto(root);
     appendCommodityTail(root, comm);
     return;
@@ -1134,7 +1157,6 @@ function render(){
 
   root.insertAdjacentHTML('beforeend', usdaBanner());
   root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm));
-  root.insertAdjacentHTML('beforeend', seasonalMonthHtml(comm));
   root.insertAdjacentHTML('beforeend', `<div id="balance-sheet"></div>`);
   refreshBalance();
   wireUsda(root);
@@ -1544,6 +1566,10 @@ details.rules summary{cursor:pointer;color:var(--amber);font-weight:800;letter-s
 .cal-table td:first-child{text-align:left;color:var(--text);font-weight:700;overflow-wrap:anywhere}
 .cal-cur-month{box-shadow:inset 0 0 0 2px var(--amber) !important}
 th.cal-cur-month{color:var(--amber) !important}
+body.light .cal-table td.seas-bull{background:#d8f0dc;color:#1a2e1c}
+body.dark .cal-table td.seas-bull{background:rgba(46,160,67,0.35);color:#e7f6ea}
+body.light .cal-table td.seas-bear{background:#f8d7d7;color:#4a1515}
+body.dark .cal-table td.seas-bear{background:rgba(218,54,51,0.35);color:#ffe8e6}
 </style>
 <script>
 const CFTC_GROUPS = [
@@ -2566,15 +2592,19 @@ function weatherContextLines(){
 function commodityCalendarHtml(comm){
   const map = {Wheat:'Wheat', Corn:'Corn', Soybeans:'Soybeans', 'Rapeseed/Canola':'Canola', Cotton:'Cotton', Coffee:'Coffee', Sugar:'Sugar', Cocoa:'Cocoa', Oats:'Oats'};
   const section = map[comm];
-  if(!section || typeof CROP_CALENDAR==='undefined' || !CROP_CALENDAR.some(r=>r.section===section)) return '';
-  return `<div class="sec-hdr" title="P is planting. H is harvest.">Crop calendar</div><div class="tbl-wrap">${buildCropCalendarTable(section)}</div>`;
+  const products = SEASONAL_FOR[comm] || [];
+  const hasCal = !!(section && typeof CROP_CALENDAR!=='undefined' && CROP_CALENDAR.some(r=>r.section===section));
+  if(!hasCal && !products.length) return '';
+  const title = hasCal ? 'Crop calendar' : 'Seasonal';
+  return `<div class="sec-hdr" title="P is planting. H is harvest. A seasonal row is the typed Peak score for that month.">${title}</div><div class="tbl-wrap">${buildCropCalendarTable(hasCal?section:null, products)}</div>`;
 }
-function buildCropCalendarTable(onlySection){
+function buildCropCalendarTable(onlySection, products){
   const curMonth = new Date().getMonth() + 1; // 1-12
+  const rows = (products || []);
 
-  const calPcts = colPercents([20, ...CAL_MONTHS.map(()=>80/CAL_MONTHS.length)]);
+  const calPcts = colPercents([22, ...CAL_MONTHS.map(()=>78/CAL_MONTHS.length)]);
   let html = `<table class="term-table cal-table"><colgroup>${calPcts.map(pc=>`<col style="width:${pc}">`).join('')}`;
-  html += `</colgroup><thead><tr><th style="text-align:left">Origin</th>`;
+  html += `</colgroup><thead><tr><th style="text-align:left">${onlySection?'Origin':'Contract'}</th>`;
   CAL_MONTHS.forEach((m,i)=>{
     const isCur = (i+1)===curMonth;
     html += `<th class="${isCur?'cal-cur-month':''}">${m}</th>`;
@@ -2582,26 +2612,29 @@ function buildCropCalendarTable(onlySection){
   html += `</tr></thead><tbody>`;
 
   let curSection = null;
-  CROP_CALENDAR.forEach(row=>{
-    if(onlySection && row.section !== onlySection) return;
-    if(row.section !== curSection){
-      curSection = row.section;
-      html += `<tr class="cftc-row-section"><td colspan="13">${curSection}</td></tr>`;
-    }
-    html += `<tr><td>${row.origin}</td>`;
-    for(let m=1; m<=12; m++){
-      const isPlant = row.plant.includes(m);
-      const isHarvest = row.harvest.includes(m);
-      const isCur = m===curMonth;
-      let bg = 'transparent', label = '';
-      if(isPlant && isHarvest){ bg = 'linear-gradient(135deg, rgba(46,143,82,.35) 50%, rgba(230,180,20,.4) 50%)'; label = 'P/H'; }
-      else if(isPlant){ bg = 'rgba(46,143,82,.30)'; label = 'P'; }
-      else if(isHarvest){ bg = 'rgba(230,180,20,.40)'; label = 'H'; }
-      const curCls = isCur ? ' cal-cur-month' : '';
-      html += `<td class="${curCls}" style="background:${bg};color:var(--text);font-weight:700">${label}</td>`;
-    }
-    html += `</tr>`;
-  });
+  if(onlySection){
+    CROP_CALENDAR.forEach(row=>{
+      if(row.section !== onlySection) return;
+      if(row.section !== curSection){
+        curSection = row.section;
+        html += `<tr class="cftc-row-section"><td colspan="13">${curSection}</td></tr>`;
+      }
+      html += `<tr><td>${row.origin}</td>`;
+      for(let m=1; m<=12; m++){
+        const isPlant = row.plant.includes(m);
+        const isHarvest = row.harvest.includes(m);
+        const isCur = m===curMonth;
+        let bg = 'transparent', label = '';
+        if(isPlant && isHarvest){ bg = 'linear-gradient(135deg, rgba(46,143,82,.35) 50%, rgba(230,180,20,.4) 50%)'; label = 'P/H'; }
+        else if(isPlant){ bg = 'rgba(46,143,82,.30)'; label = 'P'; }
+        else if(isHarvest){ bg = 'rgba(230,180,20,.40)'; label = 'H'; }
+        const curCls = isCur ? ' cal-cur-month' : '';
+        html += `<td class="${curCls}" style="background:${bg};color:var(--text);font-weight:700">${label}</td>`;
+      }
+      html += `</tr>`;
+    });
+  }
+  html += seasonalMonthRows(rows);
   html += `</tbody></table>`;
   return html;
 }
