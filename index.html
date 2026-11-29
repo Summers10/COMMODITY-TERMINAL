@@ -83,11 +83,9 @@ td.dn{color:var(--red) !important}
 </head>
 <body class="light">
 <div id="page-tabs" style="display:flex;align-items:center;border-bottom:2px solid #f5a623;background:#000">
-  <button class="page-tab active" data-page="summary" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#f5a623;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">SUMMARY</button>
-  <button class="page-tab" data-page="usda" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">FUNDAMENTALS</button>
+  <button class="page-tab active" data-page="usda" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#f5a623;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">FUNDAMENTALS</button>
   <button class="page-tab" data-page="cftc" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">CFTC REPORT</button>
-  <button class="page-tab" data-page="exports" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">EXPORTS</button>
-  <button class="page-tab" data-page="weather" style="flex:0 0 auto;padding:10px 14px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">WEATHER</button>
+  <button class="page-tab" data-page="summary" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">DATA</button>
   <div style="margin-left:auto;padding-right:16px;display:flex;border:1px solid #1e1e1e;border-radius:3px;overflow:hidden">
     <button class="global-theme-btn" data-t="dark" style="padding:7px 15px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Dark</button>
     <button class="global-theme-btn" data-t="light" style="padding:7px 15px;background:#f5a623;border:none;color:#000;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Light</button>
@@ -115,27 +113,25 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
   btn.addEventListener('click', function(){
     document.querySelectorAll('.page-tab').forEach(function(b){ b.classList.remove('active'); b.style.color = '#6a5a4a'; });
     btn.classList.add('active'); btn.style.color = '#f5a623';
-    ['summary','usda','cftc','seasonals','exports','weather','energy','progress','cattle'].forEach(function(p){
+    ['summary','usda','cftc','seasonals','energy','cattle'].forEach(function(p){
       var el = document.getElementById(p+'-page');
       if(el) el.style.display = btn.dataset.page === p ? '' : 'none';
     });
     if(btn.dataset.page === 'cftc' && typeof fitCftcTable === 'function') fitCftcTable();
-    if(btn.dataset.page === 'weather' && typeof ensureWeather === 'function') ensureWeather();
-    if(btn.dataset.page === 'exports' && typeof ensureExportHistory === 'function') ensureExportHistory();
     if(btn.dataset.page === 'energy' && typeof ensureEnergy === 'function') ensureEnergy();
-    if(btn.dataset.page === 'progress' && typeof ensureProgress === 'function') ensureProgress();
     if(btn.dataset.page === 'cattle' && typeof ensureCattle === 'function') ensureCattle();
   });
 });
 </script>
-<div id="summary-page">
+<div id="summary-page" style="display:none">
 <div id="summary-topbar" style="padding:14px 20px;border-bottom:1px solid var(--amber);background:var(--bg);display:flex;align-items:center;gap:20px">
-  <h1 style="font-size:18px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);white-space:nowrap">Summary</h1>
+  <h1 style="font-size:18px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);white-space:nowrap">Data</h1>
   <div id="summary-meta" style="font-size:13px;color:var(--text3);letter-spacing:.04em;margin-left:auto">Loading...</div>
 </div>
   <div id="summary-root" style="max-width:1300px;margin:0 auto;padding:22px"></div>
+  <div id="seasonals-root" style="max-width:1300px;margin:0 auto;padding:0 22px 22px"></div>
 </div>
-<div id="usda-page" style="display:none">
+<div id="usda-page">
 <div id="topbar">
   <h1>USDA Balance Sheets</h1>
   <div class="toggle" id="comm-toggle"></div>
@@ -154,20 +150,6 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
   <div id="cftc-meta" style="font-size:13px;color:var(--text3);letter-spacing:.04em;margin-left:auto">Loading...</div>
 </div>
   <div id="cftc-root" style="max-width:1500px;margin:0 auto;padding:22px"></div>
-</div>
-<div id="exports-page" style="display:none">
-<div id="exports-topbar" style="padding:14px 20px;border-bottom:1px solid var(--amber);background:var(--bg);display:flex;align-items:center;gap:20px">
-  <h1 style="font-size:18px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);white-space:nowrap">USDA Export Sales</h1>
-  <div id="exports-meta" style="font-size:13px;color:var(--text3);letter-spacing:.04em;margin-left:auto">Loading...</div>
-</div>
-  <div id="exports-root" style="max-width:1400px;margin:0 auto;padding:22px"></div>
-</div>
-<div id="weather-page" style="display:none">
-<div id="weather-topbar" style="padding:14px 20px;border-bottom:1px solid var(--amber);background:var(--bg);display:flex;align-items:center;gap:20px">
-  <h1 style="font-size:18px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);white-space:nowrap">Weather</h1>
-  <div id="weather-meta" style="font-size:13px;color:var(--text3);letter-spacing:.04em;margin-left:auto">Loading...</div>
-</div>
-  <div id="weather-root" style="max-width:100%;margin:0 auto;padding:12px 10px"></div>
 </div>
 <style>
 #en-chart{position:relative;max-width:100%}
@@ -877,6 +859,215 @@ function paceTable(forecast, fc){
   html += `</tbody></table>`;
   return `<div class="sec-hdr">At CGC pace</div>`+panelWrap('CGC PACE', `Week ${w}. Exports and crush follow the share of the crop year reached in earlier years.`, html);
 }
+const FAS_SERIES = {
+  Wheat: ['ALL WHEAT','WHEAT - HARD RED WINTER','WHEAT - HARD RED SPRING','WHEAT - SOFT RED WINTER','WHEAT - WHITE','WHEAT - DURUM'],
+  Corn: ['CORN - UNMILLED'],
+  Soybeans: ['SOYBEANS'],
+  Meal: ['SOYBEAN CAKE AND MEAL'],
+  Vegoils: ['SOYBEAN OIL'],
+  Cotton: ['ALL UPLAND COTTON']
+};
+const SEASONAL_FOR = {
+  Wheat: ['Chicago Wheat','Kansas Wheat','Spring Wheat','Matif Wheat'],
+  Corn: ['Corn'],
+  Soybeans: ['Soybeans'],
+  'Rapeseed/Canola': ['Canola Seed','Matif Rapeseed'],
+  Meal: ['Soybean Meal'],
+  Vegoils: ['Palm Oil','Soybean Oil'],
+  Cotton: ['Cotton'],
+  Coffee: ['Arabica Coffee','Robusta Coffee'],
+  Sugar: ['Sugar No. 11','White Sugar'],
+  Cattle: ['Cattle','Feeder Cattle']
+};
+const WX_KEEP = new Set(['York, NE','Rio Verde, GO','Passo Fundo, RS','Pekanbaru, Riau ID']);
+const WX_FOR = {
+  Wheat: ['Saskatoon, SK','Regina, SK','Brandon, MB','Red Deer, AB','Grande Prairie, AB','Fargo, ND','Lyons, KS','Lubbock, TX','Melun, France','Magdeburg, Saxony-Anhalt DE','Călărași, RO','Cherkasy, UA','Belorechensk, Krasnodar RU','Rosario, Santa Fe','Tres Arroyos, Buenos Aires','Cunderdin, WA','Horsham, VIC','Dubbo, NSW'],
+  Corn: ['Redwood Falls, MN','Ames, IA','Decatur, IL','Lucas do Rio Verde, MT','Cascavel, PR','Rosario, Santa Fe','Cherkasy, UA','Melun, France'],
+  Soybeans: ['Ames, IA','Decatur, IL','Lucas do Rio Verde, MT','Cascavel, PR','Rosario, Santa Fe'],
+  'Rapeseed/Canola': ['Saskatoon, SK','Regina, SK','Brandon, MB','Red Deer, AB','Grande Prairie, AB','Melun, France','Magdeburg, Saxony-Anhalt DE','Cunderdin, WA','Horsham, VIC'],
+  Oats: ['Saskatoon, SK','Brandon, MB','Fargo, ND','Redwood Falls, MN'],
+  Meal: ['Ames, IA','Decatur, IL','Lucas do Rio Verde, MT','Cascavel, PR','Rosario, Santa Fe'],
+  Vegoils: ['Ames, IA','Decatur, IL','Lucas do Rio Verde, MT','Cascavel, PR','Rosario, Santa Fe','Kluang, Johor MY'],
+  Cotton: ['Lubbock, TX','Lucas do Rio Verde, MT','Zhengzhou, Henan'],
+  Coffee: ['Cascavel, PR','Lucas do Rio Verde, MT'],
+  Sugar: ['Lucas do Rio Verde, MT','Cascavel, PR'],
+  Cattle: ['Ames, IA','Decatur, IL','Lyons, KS','Lubbock, TX']
+};
+let balancePick = {};
+let canolaSheet = 'usda';
+let commExportPick = {};
+let commExportView = 'wow';
+
+function seasonalMonthHtml(comm){
+  const products = SEASONAL_FOR[comm] || [];
+  if(!products.length || typeof SEASONALS_DATA==='undefined') return '';
+  const tip = 'Each month is the average of the typed Peak Trading Research weekly scores whose week falls in that month. The week of Dec 29 is counted in January. Scores run from −5 to +5 and are not taken from a price series. A month with no typed score is a dash.';
+  const cur = new Date().getMonth()+1;
+  let html = `<div class="sec-hdr">Peak seasonal by month</div><div class="tbl-wrap"><table class="term-table cal-table"><thead><tr><th style="text-align:left" title="${tip}">Product</th>`;
+  CAL_MONTHS.forEach((m,i)=>{ html += `<th class="${i+1===cur?'cal-cur-month':''}" title="${tip}">${m}</th>`; });
+  html += `</tr></thead><tbody>`;
+  products.forEach(p=>{
+    const vals = SEASONALS_DATA[p] || [];
+    const buckets = {};
+    vals.forEach((v,i)=>{
+      if(v==null || typeof seasWeekMonth!=='function') return;
+      const month = seasWeekMonth(i);
+      (buckets[month]=buckets[month]||[]).push(v);
+    });
+    html += `<tr><td title="${tip}">${p}</td>`;
+    CAL_MONTHS.forEach((m,i)=>{
+      const xs = buckets[m];
+      const avg = xs && xs.length ? xs.reduce((a,b)=>a+b,0)/xs.length : null;
+      const text = avg==null ? na() : ((avg>0?'+':'')+avg.toFixed(1));
+      const bg = avg==null ? '' : ` style="background:${seasonalColor(avg)}"`;
+      html += `<td class="${i+1===cur?'cal-cur-month':''}" title="${tip}"${bg}>${text}</td>`;
+    });
+    html += `</tr>`;
+  });
+  return html + `</tbody></table></div>`;
+}
+function balanceOptions(comm){
+  const countries = DATA[comm] || {};
+  const opts = [];
+  if(countries.World) opts.push({id:'World', label:'World', kind:'world'});
+  const exporters = (EXPORTERS[comm]||[]).filter(c=>countries[c]);
+  if(exporters.length>1) opts.push({id:'__exporters', label:'Exporters', kind:'exporters'});
+  originList(comm, countries).forEach(c=>{
+    const label = c==='United States'?'US':(c==='European Union'?'EU':c);
+    opts.push({id:c, label:label, kind:'origin'});
+  });
+  return opts;
+}
+function cgcBalanceHtml(){
+  if(!SD || !SD.crops || !SD.crops.canola) return `<p class="legend-line">${na()}</p>`;
+  const C = SD.crops.canola, Y = C.years, fc = C.forecast_year, P = C.prior;
+  const statYears = Object.keys(Y).filter(cy=>Y[cy].src==='StatsCan' && cy!==fc).sort();
+  const estYears = (C.aafc_years||[]).filter(cy=>cy!==fc && Y[cy] && Y[cy].src==='AAFC');
+  const cols = [...statYears.slice(-5), ...estYears, fc].filter(cy=>Y[cy]);
+  const rows = [
+    {k:'ac_harv', n:'Area harvested (1000 ac)', d:0},
+    {k:'bu_ac', n:'Yield (bu/ac)', d:1},
+    {sec:'Supply'},
+    {k:'beg', n:'Beginning stocks'},
+    {k:'prod', n:'Production'},
+    {k:'imp', n:'Imports'},
+    {k:'supply', n:'Total supply', cls:'row-total'},
+    {sec:'Use'},
+    {k:'exp', n:'Exports'},
+    {k:'fi', n:'Crush / food & industrial'},
+    {k:'fwd', n:'Feed, waste & dockage'},
+    {k:'seed_other', n:'Seed / other'},
+    {k:'dom', n:'Total domestic', cls:'row-total'},
+    {k:'total_use', n:'Total use', cls:'row-total'},
+    {sec:'Balance'},
+    {k:'end', n:'Ending stocks', cls:'row-ending'},
+    {k:'su', n:'Stocks / use', cls:'row-stu', pct:true}
+  ];
+  const show = (v, row) => v==null ? na() : (row.pct ? Number(v).toFixed(1)+'%' : (row.d ? Number(v).toFixed(row.d) : Math.round(v).toLocaleString()));
+  const mark = cy => cy===fc ? ' f' : (estYears.includes(cy) ? ' e' : '');
+  let head = `<tr><th>Item</th>`;
+  cols.forEach(cy=>{ head += `<th class="${cy===fc?'latest':''}">${cy.slice(0,4)}${mark(cy)}</th>`; });
+  head += `<th class="grp-l">Prior</th><th>Chg</th></tr>`;
+  let body = '';
+  rows.forEach(row=>{
+    if(row.sec){ body += `<tr class="row-section"><td colspan="${cols.length+3}">${row.sec}</td></tr>`; return; }
+    body += `<tr class="${row.cls||''}"><td>${row.n}</td>`;
+    cols.forEach(cy=>{ body += `<td class="${cy===fc?'latest':''}">${show(Y[cy][row.k], row)}</td>`; });
+    const cur = Y[fc] ? Y[fc][row.k] : null;
+    const pv = P ? P[row.k] : null;
+    const chg = (cur!=null && pv!=null) ? cur-pv : null;
+    const dec = row.pct ? 1 : (row.d||0);
+    const pp = chg==null ? null : chg.toFixed(1);
+    const ppTxt = pp==null ? na() : (Number(pp)===0 ? '0.0pp' : (Number(pp)>0?'+':'')+pp+'pp');
+    body += `<td class="grp-l prior">${show(pv, row)}</td><td class="${chgClass(chg, dec)}">${chg==null?na():(row.pct?ppTxt:fmtChg(chg, dec))}</td></tr>`;
+  });
+  const dated = SD.aafc && SD.aafc.date ? SD.aafc.date : '';
+  return `<p class="legend-line">StatsCan and AAFC Outlook ${dated}. f is the forecast and e is an AAFC estimate. Thousand tonnes, crop year August to July.</p><table class="term-table bal-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+}
+function refreshBalance(){
+  const el = document.getElementById('balance-sheet');
+  if(!el || !DATA || !DATA[currentComm]) return;
+  const comm = currentComm;
+  const countries = DATA[comm] || {};
+  const opts = balanceOptions(comm);
+  if(!opts.length){ el.innerHTML = ''; return; }
+  if(!opts.some(o=>o.id===balancePick[comm])){
+    const home = HOME[comm];
+    balancePick[comm] = opts.some(o=>o.id===home) ? home : opts[0].id;
+  }
+  const selected = opts.find(o=>o.id===balancePick[comm]) || opts[0];
+  let html = `<div class="sec-hdr">Supply and demand</div><div class="toggle" id="balance-toggle" style="flex-wrap:wrap;overflow:visible;margin:8px 0">`;
+  opts.forEach(o=>{ html += `<button type="button" class="tbtn${o.id===selected.id?' active':''}" data-bal="${o.id}">${o.label}</button>`; });
+  html += `</div>`;
+  if(comm==='Rapeseed/Canola' && selected.id==='Canada'){
+    html += `<div class="toggle" id="sd-toggle" style="margin:0 0 8px"><button type="button" class="tbtn${canolaSheet==='usda'?' active':''}" data-sd="usda">USDA</button><button type="button" class="tbtn${canolaSheet==='cgc'?' active':''}" data-sd="cgc">CGC</button></div>`;
+  }
+  const yearsAll = [];
+  Object.values(countries).forEach(yrs=>Object.keys(yrs).forEach(y=>{ if(/^\d{4}$/.test(y) && !yearsAll.includes(y)) yearsAll.push(y); }));
+  yearsAll.sort();
+  const years = yearsAll.slice(-HIST_YEARS);
+  let inner = '';
+  if(selected.kind==='exporters'){
+    const names = (EXPORTERS[comm]||[]).filter(c=>countries[c]);
+    inner = buildExpandableAggregate(comm, countries, names, years, yearsAll);
+  } else if(comm==='Rapeseed/Canola' && selected.id==='Canada' && canolaSheet==='cgc'){
+    inner = cgcBalanceHtml();
+  } else if(selected.id){
+    inner = buildBalanceTable(comm, y=>((countries[selected.id]||{})[y]), years, true, yearsAll, selected.id==='World');
+  }
+  const title = selected.kind==='exporters' ? 'Major exporters' : selected.label;
+  html += panelWrap(title, selected.kind==='exporters' ? (EXPORTERS[comm]||[]).filter(c=>countries[c]).join(', ') : unitLabel(), inner);
+  el.innerHTML = html;
+  if(comm==='Rapeseed/Canola' && selected.id==='Canada' && canolaSheet==='cgc' && !SD) loadSd().then(()=>{ if(currentComm==='Rapeseed/Canola') refreshBalance(); });
+}
+function appendCanolaWeekly(root){
+  if(typeof renderCgc==='function') root.insertAdjacentHTML('beforeend', renderCgc());
+}
+function renderCommExports(comm){
+  const box = document.getElementById('comm-exports');
+  if(!box) return;
+  const series = (FAS_SERIES[comm]||[]).filter(name=>EXPORTS_DATA && EXPORTS_DATA.commodities && EXPORTS_DATA.commodities[name]);
+  if(comm==='Rapeseed/Canola'){ box.innerHTML = ''; return; }
+  if(!series.length){
+    box.innerHTML = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Exports</span></div><p class="legend-line">${na()}</p></div>`;
+    return;
+  }
+  if(!series.includes(commExportPick[comm])) commExportPick[comm] = series[0];
+  const name = commExportPick[comm];
+  const st = (typeof exportsStatus==='function') ? exportsStatus() : {parts:[], stale:null};
+  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Exports</span>${typeof provMark==='function'?provMark(st.parts, st.stale):''}</div>`;
+  if(series.length>1){
+    html += `<div class="toggle" id="exp-series" style="flex-wrap:wrap;overflow:visible;margin:8px 0">`;
+    series.forEach(s=>{ html += `<button type="button" class="tbtn exp-series-btn${s===name?' active':''}" data-series="${s}">${s}</button>`; });
+    html += `</div>`;
+  }
+  html += `<div class="toggle" style="display:inline-flex;margin:8px 0"><button type="button" class="tbtn exp-view-btn${commExportView==='country'?' active':''}" data-v="country">By country</button><button type="button" class="tbtn exp-view-btn${commExportView==='wow'?' active':''}" data-v="wow">Week over week</button></div>`;
+  html += (commExportView==='wow' && typeof buildExportsWowTable==='function') ? buildExportsWowTable(name) : (typeof buildExportsCountryTable==='function' ? buildExportsCountryTable(name) : '');
+  html += `</div>`;
+  box.innerHTML = html;
+  box.querySelectorAll('.exp-view-btn').forEach(b=>b.addEventListener('click', ()=>{ commExportView = b.dataset.v; renderCommExports(comm); }));
+  box.querySelectorAll('.exp-series-btn').forEach(b=>b.addEventListener('click', ()=>{ commExportPick[comm] = b.dataset.series; renderCommExports(comm); }));
+  if(commExportView==='wow' && typeof ensureExportHistory==='function') ensureExportHistory();
+}
+function renderCommWeather(comm){
+  const box = document.getElementById('comm-weather');
+  if(!box) return;
+  const names = WX_FOR[comm];
+  if(!names || !names.length){ box.innerHTML = ''; return; }
+  if(!WEATHER_DATA){
+    box.innerHTML = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Weather</span></div><p class="legend-line">${typeof weatherState!=='undefined' && weatherState==='failed' ? na() : 'Loading…'}</p></div>`;
+    if(typeof ensureWeather==='function') ensureWeather();
+    return;
+  }
+  const note = (typeof weatherContextLines==='function') ? weatherContextLines() : '';
+  box.innerHTML = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Weather</span></div><div class="tbl-wrap">${buildWeatherTable(names)}</div>${note}</div>`;
+}
+function appendCommodityTail(root, comm){
+  root.insertAdjacentHTML('beforeend', `<div id="comm-exports"></div>`);
+  renderCommExports(comm);
+  root.insertAdjacentHTML('beforeend', `<div id="comm-weather"></div>`);
+  renderCommWeather(comm);
+}
 function render(){
   const root = document.getElementById('root');
   root.innerHTML = '';
@@ -887,14 +1078,12 @@ function render(){
     const unitToggleEl = document.getElementById('unit-toggle');
     if(unitToggleEl) unitToggleEl.style.display = 'none';
     if(convLabel) convLabel.textContent = comm==='Energy' ? 'EIA weekly stocks' : 'USDA NASS and AMS cattle reports';
-    if(comm==='Energy' && typeof ensureEnergy==='function') ensureEnergy(root);
-    if(comm==='Cattle' && typeof ensureCattle==='function') ensureCattle(root);
-    return;
-  }
-  if(comm==='Rapeseed/Canola' && typeof usdaSource!=='undefined' && usdaSource==='cgc'){
-    const go = ()=>renderCanolaCgcPage(root);
-    if(SD) go();
-    else loadSd().then(go);
+    root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm) + seasonalMonthHtml(comm));
+    const slot = document.createElement('div');
+    root.appendChild(slot);
+    if(comm==='Energy' && typeof ensureEnergy==='function') ensureEnergy(slot);
+    if(comm==='Cattle' && typeof ensureCattle==='function') ensureCattle(slot);
+    appendCommodityTail(root, comm);
     return;
   }
 
@@ -907,13 +1096,17 @@ function render(){
   if(comm === 'Vegoils'){
     if(unitToggleEl) unitToggleEl.style.display = 'none';
     convLabel.textContent = '1000 MT — palm + soy + rapeseed + sunflower oil';
+    root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm) + seasonalMonthHtml(comm));
     renderVegoilsInto(root);
+    appendCommodityTail(root, comm);
     return;
   }
   if(comm === 'Meal'){
     if(unitToggleEl) unitToggleEl.style.display = 'none';
     convLabel.textContent = '1000 MT — soy + rapeseed + sunflower meal';
+    root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm) + seasonalMonthHtml(comm));
     renderMealInto(root);
+    appendCommodityTail(root, comm);
     return;
   }
   if(unitToggleEl) unitToggleEl.style.display = NO_BUSHEL_COMMS.has(comm) ? 'none' : '';
@@ -939,23 +1132,14 @@ function render(){
   const years10 = yearsAll.slice(-HIST_YEARS);
   if(!years10.length){ root.innerHTML = '<div id="err">No years of data available</div>'; return; }
 
-  const expList = originList(comm, countries);
   root.insertAdjacentHTML('beforeend', usdaBanner());
-  if(countries['World']){
-    root.insertAdjacentHTML('beforeend', `<div class="sec-hdr">World</div>`);
-    root.insertAdjacentHTML('beforeend', panelWrap('WORLD', unitLabel(),
-      buildBalanceTable(comm, y=>((countries['World']||{})[y]), years10, true, yearsAll, true)));
-  }
-  if(expList.length){
-    root.insertAdjacentHTML('beforeend', `<div class="sec-hdr">Major exporters</div>`);
-    root.insertAdjacentHTML('beforeend', panelWrap('MAJOR EXPORTERS', expList.join(', '),
-      buildExpandableAggregate(comm, countries, expList, years10, yearsAll)));
-  }
-  root.insertAdjacentHTML('beforeend', `<div class="sec-hdr">Origin</div>`);
-  root.insertAdjacentHTML('beforeend', `<div id="origin-sheet"></div>`);
-  refreshOrigin();
-  wireUsda(root);
   root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm));
+  root.insertAdjacentHTML('beforeend', seasonalMonthHtml(comm));
+  root.insertAdjacentHTML('beforeend', `<div id="balance-sheet"></div>`);
+  refreshBalance();
+  wireUsda(root);
+  if(comm==='Rapeseed/Canola') appendCanolaWeekly(root);
+  appendCommodityTail(root, comm);
   const want = new URLSearchParams(location.search).get('expand');
   if(want){
     want.split(',').forEach(key=>{
@@ -1017,6 +1201,18 @@ function wireUsda(root){
     if(origin && root.contains(origin)){
       originPick[currentComm] = origin.dataset.origin;
       refreshOrigin();
+      return;
+    }
+    const bal = ev.target.closest('#balance-toggle .tbtn');
+    if(bal && root.contains(bal)){
+      balancePick[currentComm] = bal.dataset.bal;
+      refreshBalance();
+      return;
+    }
+    const sd = ev.target.closest('#sd-toggle .tbtn');
+    if(sd && root.contains(sd)){
+      canolaSheet = sd.dataset.sd;
+      refreshBalance();
     }
   });
 }
@@ -2291,10 +2487,12 @@ function buildWeatherFootnote(){
   return txt;
 }
 
-function buildWeatherTable(){
+function buildWeatherTable(onlyNames){
   const regions = (WEATHER_DATA && WEATHER_DATA.regions) || {};
   const wxMeta = (WEATHER_DATA && WEATHER_DATA._meta) || {};
-  const names = (wxMeta.order && wxMeta.order.length) ? wxMeta.order : Object.keys(regions);
+  let names = (wxMeta.order && wxMeta.order.length) ? wxMeta.order.slice() : Object.keys(regions);
+  if(onlyNames) names = names.filter(n=>onlyNames.includes(n));
+  names = names.filter(n=>typeof WX_KEEP==='undefined' || !WX_KEEP.has(n));
   const outlookLabel = wxMeta.outlook_label || '3 mo';
   const groups = [
     {label:'Historical', tip:'Trailing windows ending today, versus the 10-year ERA5 mean of the same calendar dates. Temperatures are the daily mean of the high and the low, in UTC.', cols:['90D precip','30D precip','7D temp']},
@@ -2303,25 +2501,31 @@ function buildWeatherTable(){
     {label:'14-day', tip:'Highest forecast high and lowest forecast low over the next 14 days, °C.', cols:['Hi / lo']},
     {label:'SEAS5 '+outlookLabel, tip:'ECMWF SEAS5 ensemble mean versus the model climate over the next three months. Not a daily forecast.', cols:['Temp','Precip']},
   ];
-  const totalCols = 2 + groups.reduce((sum,g)=>sum+g.cols.length,0);
-  const pcts = colPercents([14, 11, 8, 8, 7, 7, 7, 7, 7, 7, 7, 7]);
+  const totalCols = 1 + groups.reduce((sum,g)=>sum+g.cols.length,0);
+  const pcts = colPercents([16, 8, 8, 8, 7, 7, 7, 7, 8, 7, 8, 8]);
   let html = `<table class="term-table weather-table"><colgroup>${pcts.map(pc=>`<col style="width:${pc}">`).join('')}</colgroup><thead>`;
-  html += `<tr><th rowspan="2" style="text-align:left">Station</th><th rowspan="2" style="text-align:left">Region</th>`;
+  html += `<tr><th rowspan="2" style="text-align:left">Region</th>`;
   groups.forEach(g=>{ html += `<th colspan="${g.cols.length}" class="grp-l" style="text-align:center;color:var(--amber);letter-spacing:.04em" title="${escHtml(g.tip||'')}">${g.label}</th>`; });
   html += `</tr><tr>`;
   groups.forEach(g=>{ g.cols.forEach((c,i)=>{ html += `<th class="${i===0?'grp-l':''}">${c}</th>`; }); });
   html += `</tr></thead><tbody>`;
   let curDiv = null;
+  const seenRegion = new Set();
   names.forEach(name=>{
     const d = regions[name];
     if(!d) return;
-    if(d.division && d.division !== curDiv){
-      curDiv = d.division;
+    const regionName = d.region || name;
+    if(seenRegion.has(regionName)) return;
+    seenRegion.add(regionName);
+    let division = d.division || '';
+    if(division==='China' || division==='Australia' || division==='SE Asia (palm)') division = 'Oceania';
+    if(division && division !== curDiv){
+      curDiv = division;
       html += `<tr class="cftc-row-section"><td colspan="${totalCols}">${escHtml(curDiv)}</td></tr>`;
     }
     const coords = (d.latitude==null || d.longitude==null) ? '' : `${Number(d.latitude).toFixed(1)}, ${Number(d.longitude).toFixed(1)}`;
-    const tip = 'Point reading' + (coords ? ' at ' + coords : '') + '. Not a provincial, state, or regional average. Normals are the 10-year ERA5 mean of the same calendar window.';
-    html += `<tr><td title="${escHtml(tip)}">${escHtml(name)}</td><td class="wx-region grp-l">${escHtml(d.region||na())}</td>`;
+    const tip = escHtml(name) + (coords ? ' ('+coords+')' : '') + '. One grid point, not a provincial or state average.';
+    html += `<tr><td title="${tip}">${escHtml(regionName)}</td>`;
     html += `<td class="grp-l ${wxPrecipClass(d.precip_90d_pct_normal)}">${fmtPctNormalWithMm(d.precip_90d_pct_normal, d.precip_90d_mm)}</td>`;
     html += `<td class="${wxPrecipClass(d.precip_30d_pct_normal)}">${fmtPctNormalWithMm(d.precip_30d_pct_normal, d.precip_30d_mm)}</td>`;
     html += `<td class="${wxTempClass(d.temp_dep_7d_c, 1, 3)}">${fmtTempDep(d.temp_dep_7d_c)}</td>`;
@@ -2355,10 +2559,8 @@ function weatherContextLines(){
     }).join(' · ');
     if(drought.week) dryTxt += ` · week of ${escHtml(drought.week)}`;
   }
-  return `<p class="wx-note">Precip: green above 120% (darker above 150%), brown below 80% (darker below 50%). Temp: red above +1° (darker above +3°), blue below −1° (darker below −3°). SEAS5 temp from ±0.3°.</p>`
-    + `<p class="wx-note">ENSO: ${ensoTxt}</p>`
-    + `<p class="wx-note">Drought D1+: ${dryTxt}</p>`
-    + `<details class="rules"><summary>Method</summary><p>Daily series are UTC. Normals are the 10-year ERA5 mean of the same calendar window. Days 1–7 and 8–14 are the forecast versus that normal. SEAS5 is the ECMWF ensemble mean versus the model climate. ENSO is the CPC discussion and the weekly Niño-3.4 anomaly. Drought is the USDM percent of state area in D1 or worse, and the change from the prior week. A precip figure above 500% is shown as &gt;500%. A dash is a missing value. Each station is one grid point, not a regional average.</p></details>`;
+  return `<p class="wx-note">ENSO: ${ensoTxt}</p>`
+    + `<details class="rules"><summary>Legend and method</summary><p>Precip is green above 120% of normal and darker above 150%, brown below 80% and darker below 50%. Temperature is red above +1° and darker above +3°, blue below −1° and darker below −3°. SEAS5 temperature starts at ±0.3°. Daily series are UTC. Normals are the 10-year ERA5 mean of the same calendar window. Days 1–7 and 8–14 are the forecast versus that normal. SEAS5 is the ECMWF ensemble mean versus the model climate. ENSO is the CPC discussion and the weekly Niño-3.4 anomaly. A precip figure above 500% is shown as &gt;500%. A dash is a missing value. The row name is the region. The station is in the hover.</p></details>`;
 }
 
 function commodityCalendarHtml(comm){
@@ -2406,9 +2608,17 @@ function buildCropCalendarTable(onlySection){
 
 function renderSummary(){
   const root = document.getElementById('summary-root');
-  root.innerHTML = '';
-  setMetaLines('summary-meta');
-  root.insertAdjacentHTML('beforeend', `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cross-market</span>${summaryProv()}</div>${buildSummaryTable()}</div>`);
+  if(!root) return;
+  const draw = ()=>{
+    setMetaLines('summary-meta');
+    if(typeof freshnessPanel==='function' && typeof SIGNALS!=='undefined' && SIGNALS && SIGNALS.freshness){
+      root.innerHTML = freshnessPanel(SIGNALS.freshness);
+    } else {
+      root.innerHTML = `<p class="legend-line">${na()}</p>`;
+    }
+  };
+  if(typeof SIGNALS!=='undefined' && SIGNALS){ draw(); return; }
+  fetch('data/signals.json').then(r=>r.ok?r.json():null).then(d=>{ SIGNALS = d; draw(); }).catch(draw);
 }
 
 // The Weather page: the weather table + the crop calendar (static reference). Independent of the Summary page.
@@ -2423,21 +2633,8 @@ function weatherProv(){
   return provMark(lines, weatherState==='ready' && st.stale===true);
 }
 function renderWeatherPage(){
-  const root = document.getElementById('weather-root');
-  if(!root) return;
-  root.innerHTML = '';
-  setMetaLines('weather-meta');
-  root.insertAdjacentHTML('beforeend', `<div class="panel"><div class="panel-hdr"><span class="panel-title">Weather</span>${weatherProv()}</div>`);
-  if(WEATHER_DATA){
-    root.insertAdjacentHTML('beforeend', `<div class="tbl-wrap">${buildWeatherTable()}</div>${weatherContextLines()}`);
-  } else {
-    root.insertAdjacentHTML('beforeend', `<div style="padding:14px 16px">${weatherState==='loading' ? 'Loading station readings…' : (weatherState==='failed' ? na() : 'Station readings load when this page is opened.')}</div>`);
-  }
-  root.insertAdjacentHTML('beforeend', `</div>`);
-  root.insertAdjacentHTML('beforeend', `<div id="seasonals-root"></div>`);
-  if(typeof renderSeasonals==='function') renderSeasonals();
+  if(typeof renderCommWeather==='function' && typeof currentComm!=='undefined') renderCommWeather(currentComm);
 }
-renderWeatherPage();   // the crop calendar is static, so draw the page right away; the weather table fills in when its data arrives
 </script>
 
 <style>
@@ -2806,7 +3003,7 @@ function ensureExportHistory(){
   exportHistoryState = 'loading';
   fetch('data/export_sales_history.json')
     .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-    .then(h=>{ EXPORTS_HISTORY = h; exportHistoryState = 'ready'; renderExportsDetail(); })
+    .then(h=>{ EXPORTS_HISTORY = h; exportHistoryState = 'ready'; if(typeof renderCommExports==='function') renderCommExports(currentComm); })
     .catch(()=>{ exportHistoryState = 'failed'; });
 }
 
@@ -2814,7 +3011,7 @@ fetch('data/export_sales.json')
   .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
   .then(data=>{
     EXPORTS_DATA = data;
-    renderExports();
+    if(typeof renderCommExports==='function' && typeof currentComm!=='undefined') renderCommExports(currentComm);
     exportsReady = true;
     checkSummaryReady();
   })
@@ -3021,20 +3218,14 @@ function renderCombinedComplex(root, list, exporters, title){
     });
   });
   const names = exporterOrder(exporters).filter(c=>countries[c] && Object.keys(countries[c]).length);
-  root.insertAdjacentHTML('beforeend', usdaBanner());
-  root.insertAdjacentHTML('beforeend', `<div class="sec-hdr">World</div>`);
-  root.insertAdjacentHTML('beforeend', panelWrap('WORLD', '1000 MT',
-    buildBalanceTable(title, y=>world.World[y], years, true, yearsAll, true)));
-  root.insertAdjacentHTML('beforeend', `<div class="sec-hdr">Major exporters</div>`);
-  root.insertAdjacentHTML('beforeend', panelWrap('MAJOR EXPORTERS', names.join(', '),
-    buildExpandableAggregate(title, countries, names, years, yearsAll)));
-  root.insertAdjacentHTML('beforeend', `<div class="sec-hdr">Origin</div><div id="origin-sheet"></div>`);
-  const fake = {};
-  names.forEach(c=>{ fake[c] = countries[c]; });
-  DATA[title] = fake;
-  HOME[title] = names[0];
+  const bag = {World: world.World};
+  names.forEach(c=>{ bag[c] = countries[c]; });
+  DATA[title] = bag;
+  HOME[title] = names.includes('United States') ? 'United States' : names[0];
   EXPORTERS[title] = names;
-  refreshOrigin();
+  root.insertAdjacentHTML('beforeend', usdaBanner());
+  root.insertAdjacentHTML('beforeend', `<div id="balance-sheet"></div>`);
+  refreshBalance();
   wireUsda(root);
 }
 function renderVegoilsInto(root){
@@ -3066,8 +3257,8 @@ function renderMealInto(root){
 function openPage(page, comm){
   if(page==='energy'){ page = 'usda'; comm = comm || 'Energy'; }
   if(page==='cattle'){ page = 'usda'; comm = comm || 'Cattle'; }
-  if(page==='seasonals') page = 'weather';
-  if(page==='progress') page = 'summary';
+  if(page==='seasonals' || page==='progress') page = 'summary';
+  if(page==='weather' || page==='exports') page = 'usda';
   if(comm && typeof currentComm!=='undefined' && (comm==='Energy' || comm==='Cattle' || comm==='Vegoils' || comm==='Meal' || (DATA && (DATA[comm]||comm==='Rapeseed/Canola')))){
     currentComm = comm;
     var ct = document.getElementById('comm-toggle');
@@ -3079,19 +3270,17 @@ function openPage(page, comm){
     b.classList.toggle('active', on);
     b.style.color = on ? '#f5a623' : '#6a5a4a';
   });
-  ['summary','usda','cftc','seasonals','exports','weather','energy','progress','cattle'].forEach(function(p){
+  ['summary','usda','cftc','energy','cattle'].forEach(function(p){
     var el = document.getElementById(p+'-page');
     if(el) el.style.display = p===page ? '' : 'none';
   });
   if(page==='energy' && typeof ensureEnergy==='function') ensureEnergy();
-  if(page==='progress' && typeof ensureProgress==='function') ensureProgress();
   if(page==='cattle' && typeof ensureCattle==='function') ensureCattle();
-  if(page==='weather' && typeof ensureWeather==='function') ensureWeather();
   if(page==='cftc' && typeof fitCftcTable==='function') fitCftcTable();
 }
 setTimeout(function(){
   var q = new URLSearchParams(location.search);
-  if(q.get('src')==='cgc' && typeof usdaSource!=='undefined') usdaSource = 'cgc';
+  if(q.get('src')==='cgc') canolaSheet = 'cgc';
   var page = q.get('page');
   if(q.get('theme')) setGlobalTheme(q.get('theme'));
   if(page) openPage(page, q.get('comm') || undefined);

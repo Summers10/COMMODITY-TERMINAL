@@ -36,8 +36,8 @@ USDM_URL = (
 )
 
 # division, station label, region, lat, lon, USDM state FIPS or None.
-# The 30 Research stations, in the order MJ asked for. Coffee, sugar and cocoa
-# origins are not on this page.
+# Grain and oilseed stations. One Western Corn Belt point. Brazil is Mato Grosso
+# and Paraná. Sumatra is not included. Coffee, sugar and cocoa origins are not here.
 REGIONS = [
     ("Canada", "Saskatoon, SK", "Central SK", 52.1, -106.7, None),
     ("Canada", "Regina, SK", "Southern SK", 50.5, -104.6, None),
@@ -47,14 +47,11 @@ REGIONS = [
     ("United States", "Fargo, ND", "Red River Valley", 46.9, -96.8, "38"),
     ("United States", "Redwood Falls, MN", "Northern Corn Belt", 44.5, -95.1, "27"),
     ("United States", "Ames, IA", "Western Corn Belt", 42.0, -93.5, "19"),
-    ("United States", "York, NE", "Western Corn Belt", 40.9, -97.6, "31"),
     ("United States", "Decatur, IL", "Eastern Corn Belt", 39.8, -89.0, "17"),
     ("United States", "Lyons, KS", "HRW Belt", 38.5, -98.0, "20"),
     ("United States", "Lubbock, TX", "Southern Plains", 33.5, -101.5, "48"),
     ("Brazil", "Lucas do Rio Verde, MT", "Mato Grosso", -13.0, -56.0, None),
-    ("Brazil", "Rio Verde, GO", "Center-West", -17.8, -50.9, None),
-    ("Brazil", "Cascavel, PR", "Southern Brazil", -24.9, -53.5, None),
-    ("Brazil", "Passo Fundo, RS", "Far South Brazil", -28.3, -52.4, None),
+    ("Brazil", "Cascavel, PR", "Paraná", -24.9, -53.5, None),
     ("Argentina", "Rosario, Santa Fe", "Core Pampas", -33.0, -61.0, None),
     ("Argentina", "Tres Arroyos, Buenos Aires", "Southern Pampas", -38.0, -60.3, None),
     ("Europe / Black Sea", "Melun, France", "Paris Basin", 48.5, 2.5, None),
@@ -65,7 +62,6 @@ REGIONS = [
     ("China", "Zhengzhou, Henan", "North China Plain", 34.5, 114.0, None),
     ("China", "Harbin, Heilongjiang", "Northeast China", 46.0, 126.5, None),
     ("SE Asia (palm)", "Kluang, Johor MY", "Peninsular Malaysia", 2.0, 103.3, None),
-    ("SE Asia (palm)", "Pekanbaru, Riau ID", "Sumatra", 0.5, 101.4, None),
     ("Australia", "Cunderdin, WA", "WA Wheatbelt", -31.5, 117.0, None),
     ("Australia", "Horsham, VIC", "Wimmera", -36.7, 142.2, None),
     ("Australia", "Dubbo, NSW", "Central West NSW", -32.5, 148.5, None),
