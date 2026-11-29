@@ -222,6 +222,23 @@ def test_saved_wheat_by_class_is_the_wasde_xml():
     assert "1984" in hrw and "im" not in hrw["1984"]
 
 
+def test_canola_sheet_marks_calculated_fields():
+    doc = json.loads((ROOT / "data" / "sd.json").read_text())
+    crop = doc["crops"]["canola"]
+    fc = crop["forecast_year"]
+    forecast = crop["years"][fc]
+    assert forecast["src"] == "AAFC"
+    for key in ("beg", "seed_other", "total_use", "su", "ac_harv", "bu_ac"):
+        assert key in forecast["derived"]
+    statcan = next(sheet for sheet in crop["years"].values() if sheet.get("src") == "StatsCan")
+    assert "beg" not in statcan["derived"]
+    assert "fi" in statcan["derived"]
+    assert "total_use" in statcan["derived"] and "su" in statcan["derived"]
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "StatCan/AAFC" in page
+    assert "rec.derived" in page
+
+
 def test_canola_balance_sheet_adds_up_every_year():
     from scripts.fetch_sd import TOL, check_sheet
     path = ROOT / "data" / "sd.json"
