@@ -294,7 +294,8 @@ def build(sd, ayp, latest, latest_date, latest_url, prior, prior_date):
             years[cy] = dict(sheet)
     for cy, sheet in years.items():
         area = ayp.get(cy)
-        if area and "ac_harv" in area:
+        area_published = bool(area and "ac_harv" in area)
+        if area_published:
             sheet["ac_harv"] = area["ac_harv"]
             sheet["bu_ac"] = area.get("bu_ac")
         elif sheet.get("ha_harv"):
@@ -303,6 +304,15 @@ def build(sd, ayp, latest, latest_date, latest_url, prior, prior_date):
                 sheet["bu_ac"] = sheet["t_ha"] * 2204.62262 / CROP["lb_bu"] / HA_TO_AC
         sheet["total_use"] = sheet["exp"] + sheet["dom"]
         sheet["su"] = sheet["end"] / sheet["total_use"] * 100 if sheet["total_use"] else None
+        # Kept for the balance check. The page must not print these.
+        derived = ["total_use", "su", "seed_other"]
+        if sheet.get("src") == "StatsCan":
+            derived.append("fi")  # Human food plus Industrial use
+        else:
+            derived.append("beg")  # total supply minus production minus imports
+        if not area_published:
+            derived.extend(["ac_harv", "bu_ac"])
+        sheet["derived"] = derived
     prior_fc = None
     if prior and forecast in prior:
         prev = dict(prior[forecast])
@@ -313,6 +323,7 @@ def build(sd, ayp, latest, latest_date, latest_url, prior, prior_date):
             prev["ac_harv"] = cur["ac_harv"] * prev["ha_harv"] / cur["ha_harv"]
         if prev.get("t_ha") and cur.get("t_ha") and cur.get("bu_ac"):
             prev["bu_ac"] = cur["bu_ac"] * prev["t_ha"] / cur["t_ha"]
+        prev["derived"] = ["total_use", "su", "seed_other", "beg", "ac_harv", "bu_ac"]
         prior_fc = prev
     elif prior:
         warns.append(f"prior AAFC report has no {forecast} column")
