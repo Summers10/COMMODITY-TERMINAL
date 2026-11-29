@@ -1078,7 +1078,6 @@ function canadaBalanceRows(){
     {k:'ind', n:'Industrial use', vol:true, line:'Industrial use'},
     {k:'fwd', n:'Feed, waste & dockage', vol:true, line:'Animal feed, waste and dockage', aafc:'Feed, waste and dockage, thousand tonnes'},
     {k:'seed', n:'Seed', vol:true, line:'Seed requirements'},
-    {k:'loss', n:'Loss in handling', vol:true, line:'Loss in handling'},
     {k:'dom', n:'Total domestic', cls:'row-total', vol:true, line:'Total domestic disappearance', aafc:'Total domestic use, thousand tonnes'},
     {k:'total_use', n:'Total use', cls:'row-total', vol:true, calc:true},
     {sec:'Balance'},
@@ -1087,6 +1086,31 @@ function canadaBalanceRows(){
   ];
 }
 const CANADA_CALC = 'Calculated from published StatCan/AAFC figures';
+function outlookDay(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso||'');
+  if(!m) return '';
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${Number(m[3])} ${months[Number(m[2])-1]} ${m[1]}`;
+}
+function cropSlash(cy){
+  const p = String(cy||'').split('-');
+  return p.length>1 ? `${p[0]}/${p[1].slice(-2)}` : String(cy||'');
+}
+function canadaBeginning(rec){
+  if(rec.aafc_carry_in!=null){
+    const when = outlookDay(rec.aafc_carry_in_date);
+    const yr = cropSlash(rec.aafc_carry_in_year);
+    const dated = when ? `, ${when}` : '';
+    return {v:Number(rec.aafc_carry_in), title:`Prior-year ending stocks (source: AAFC Canada Outlook${dated}, ${yr} carry-out)`, calc:true};
+  }
+  const fc = SD && SD.crops && SD.crops.canola && SD.crops.canola.forecast_year;
+  const start = Number(String(fc||'').slice(0,4));
+  const prev = start ? `${start-1}-${start}` : '';
+  const stat = prev && SD.crops.canola.years[prev];
+  const end = stat && stat.src==='StatsCan' && !(stat.derived||[]).includes('end') ? stat.end : null;
+  if(end==null) return {v:null, title:''};
+  return {v:Number(end), title:`Prior-year ending stocks (source: Statistics Canada 32-10-0013, ${cropSlash(prev)} total ending stocks)`, calc:true};
+}
 function canadaPublished(rec, key){
   if(!rec || rec[key]==null || (rec.derived||[]).includes(key)) return null;
   return Number(rec[key]);
@@ -1112,6 +1136,7 @@ function canadaLine(rec, row){
     }
     return {v:null, title:''};
   }
+  if(row.k==='beg' && rec.src==='AAFC') return canadaBeginning(rec);
   if(row.k==='ind' && rec.src==='AAFC'){
     const fi = canadaPublished(rec, 'fi');
     return fi==null ? {v:null, title:''} : {v:fi, title:'AAFC publishes food and industrial use as one line'};
