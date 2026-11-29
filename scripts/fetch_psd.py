@@ -477,6 +477,13 @@ WASDE_PAGE = (
 )
 
 
+def _wasde_code_key(code):
+    month, year = int(code[:2]), int(code[2:])
+    if not 1 <= month <= 12:
+        return (0, 0)
+    return (2000 + year, month)
+
+
 def latest_wasde_xml_url():
     """The newest wasdeMMYY.xml linked from the USDA WASDE report page."""
     req = urllib.request.Request(WASDE_PAGE, headers={"User-Agent": "Mozilla/5.0"})
@@ -485,27 +492,53 @@ def latest_wasde_xml_url():
     codes = re.findall(r"https://www\.usda\.gov/oce/commodity/wasde/wasde(\d{4})\.xml", page)
     if not codes:
         raise ValueError("the USDA WASDE page listed no oce/commodity/wasde XML file")
-
-    def key(code):
-        month, year = int(code[:2]), int(code[2:])
-        if not 1 <= month <= 12:
-            return (0, 0)
-        return (2000 + year, month)
-
-    best = max(codes, key=key)
+    best = max(codes, key=_wasde_code_key)
     return f"https://www.usda.gov/oce/commodity/wasde/wasde{best}.xml"
+
+
+def esmis_wasde_xml_url():
+    """Same wasdeMMYY.xml files, from the ESMIS release page the PDF fetch already uses."""
+    page_url = "https://esmis.nal.usda.gov/publication/world-agricultural-supply-and-demand-estimates"
+    req = urllib.request.Request(page_url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        page = resp.read().decode("utf-8", "replace")
+    hrefs = re.findall(r'href="([^"]*wasde(\d{4})\.xml)"', page)
+    if not hrefs:
+        raise ValueError("the ESMIS WASDE page listed no XML file")
+    href, code = max(hrefs, key=lambda item: _wasde_code_key(item[1]))
+    if href.startswith("/"):
+        href = "https://esmis.nal.usda.gov" + href
+    official = f"https://www.usda.gov/oce/commodity/wasde/wasde{code}.xml"
+    return href, official
+
+
+def resolve_wasde_xml():
+    """Prefer the usda.gov file. GitHub-hosted runners are often answered 403, so use the identical ESMIS copy."""
+    try:
+        url = latest_wasde_xml_url()
+        return url, url, None
+    except Exception as e:
+        blocked = f"usda.gov: {e}"
+    href, official = esmis_wasde_xml_url()
+    return href, official, blocked
 
 
 def fetch_wheat_by_class():
     """U.S. wheat by class from the official WASDE XML. Raises if the table is not there."""
     from wasde_tables import parse_wheat_by_class
-    url = latest_wasde_xml_url()
+    url, official, blocked = resolve_wasde_xml()
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        blob = resp.read()
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            blob = resp.read()
+    except Exception as e:
+        raise ValueError(f"WASDE XML was not downloaded from {url} ({e})" + (f"; {blocked}" if blocked else "")) from e
     if b"<Report" not in blob[:800] and b"<Report" not in blob[:4000]:
         raise ValueError(f"WASDE download was not XML ({len(blob)} bytes) from {url}")
     doc = parse_wheat_by_class(blob, url)
+    doc["official_url"] = official
+    if blocked:
+        doc["fetch_note"] = blocked
     doc["fetched_at"] = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
     return doc
 
