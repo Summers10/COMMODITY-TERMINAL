@@ -183,6 +183,7 @@ function renderCgc(){
   } else {
     const rows = [
       ['Producer deliveries', h.del_wk, h.del_cy, h.del_ya],
+      ['Crush', (g && g[cur] && g[cur].crush_wk) ? g[cur].crush_wk[(CGC.latest_week||1)-1] : null, (g && g[cur] && g[cur].crush_cy) ? g[cur].crush_cy[(CGC.latest_week||1)-1] : null, (g && ly && g[ly] && g[ly].crush_cy) ? g[ly].crush_cy[(CGC.latest_week||1)-1] : null],
       ['Domestic disappearance', h.dom_wk, h.dom_cy, h.dom_ya],
       ['Exports', h.exp_wk, h.exp_cy, h.exp_ya],
       ['Commercial stocks', h.stk, null, null],
@@ -197,7 +198,7 @@ function renderCgc(){
     const lyS = g && ly && g[ly];
     const n = CGC.latest_week || 0;
     const start = Math.max(1, n-7);
-    inner += `<table class="term-table bal-table" style="margin-top:8px">${fitColgroup([1.4,1,1,1,1,1])}<thead><tr><th>Week ending</th><th>Deliv wk</th><th>Deliv CY</th><th>Exp wk</th><th>Exp CY</th><th>Stocks</th></tr></thead><tbody>`;
+    inner += `<table class="term-table bal-table" style="margin-top:8px">${fitColgroup([1.5,1,1,1,1,1,1,1])}<thead><tr><th>Week ending</th><th>Deliv wk</th><th>Deliv CY</th><th>Crush wk</th><th>Crush CY</th><th>Exp wk</th><th>Exp CY</th><th>Stocks</th></tr></thead><tbody>`;
     for(let w=n; w>=start; w--){
       const i=w-1;
       const dt = (CGC.dates[cur]||[])[i] || na();
@@ -205,40 +206,11 @@ function renderCgc(){
         if(w===n && official!=null) return official.toLocaleString();
         return (arr && arr[i]!=null) ? arr[i].toLocaleString() : na();
       };
-      inner += `<tr class="${w===n?'row-ending':''}"><td>${dt}</td><td>${cell(series.del_wk,h.del_wk)}</td><td>${cell(series.del_cy,h.del_cy)}</td><td>${cell(series.exp_wk,h.exp_wk)}</td><td>${cell(series.exp_cy,h.exp_cy)}</td><td>${cell(series.stk,h.stk)}</td></tr>`;
+      inner += `<tr class="${w===n?'row-ending':''}"><td>${dt}</td><td>${cell(series.del_wk,h.del_wk)}</td><td>${cell(series.del_cy,h.del_cy)}</td><td>${cell(series.crush_wk,null)}</td><td>${cell(series.crush_cy,null)}</td><td>${cell(series.exp_wk,h.exp_wk)}</td><td>${cell(series.exp_cy,h.exp_cy)}</td><td>${cell(series.stk,h.stk)}</td></tr>`;
     }
     inner += `</tbody></table>`;
   }
   return `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC canola</span>${provMark(lines, null)}</div>${inner}</div>`;
 }
 
-function ensureSourceToggle(){
-  let el = document.getElementById('src-toggle');
-  if(el) return;
-  const bar = document.getElementById('topbar');
-  if(!bar) return;
-  el = document.createElement('div');
-  el.className = 'toggle';
-  el.id = 'src-toggle';
-  el.innerHTML = `<button class="tbtn active" data-s="usda">USDA</button><button class="tbtn" data-s="cgc">CGC</button>`;
-  const unit = document.getElementById('unit-toggle');
-  bar.insertBefore(el, unit || bar.querySelector('#meta'));
-  el.querySelectorAll('.tbtn').forEach(b=>b.addEventListener('click', ()=>{
-    usdaSource = b.dataset.s;
-    el.querySelectorAll('.tbtn').forEach(x=>x.classList.toggle('active', x===b));
-    render();
-  }));
-}
-const _initToggles = initToggles;
-initToggles = function(){
-  _initToggles();
-  ensureSourceToggle();
-  const src = document.getElementById('src-toggle');
-  const show = ()=>{
-    if(src) src.style.display = currentComm==='Rapeseed/Canola' ? '' : 'none';
-    if(currentComm!=='Rapeseed/Canola') usdaSource='usda';
-  };
-  window.syncCgcToggle = show;
-  document.getElementById('comm-toggle').addEventListener('click', ()=>setTimeout(show,0));
-  show();
-};
+window.syncCgcToggle = function(){};

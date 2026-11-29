@@ -24,11 +24,9 @@ A cell older than its cadence (WASDE and AAFC 45 days, the monthly Cattle on Fee
 
 ## Pages
 
-- Summary
-- Fundamentals (grains and oilseeds, softs, energy, cattle, and the crop calendar for the selected commodity)
+- Fundamentals opens first. The crop calendar and the monthly Peak scores are at the top. One supply-and-demand table switches among World, the major exporters, and each origin. Export sales for that commodity, then the weather for its regions, sit underneath. Canola can switch the Canada sheet between USDA and CGC, and the CGC weekly table stays on the page.
 - CFTC
-- Export sales
-- Weather glance for the grain and oilseed stations (station and region, 90-day and 30-day precip, 7-day temperature, forecast days 1–7 and 8–14, 14-day high/low, SEAS5, then ENSO and US drought), with the Peak seasonal table underneath. Coffee, sugar and cocoa origins are not on this page.
+- Data is the last tab: the freshness table and the typed Peak seasonal scores.
 
 Live cattle and feeder cattle positioning is only on the CFTC page.
 
@@ -38,7 +36,6 @@ Add these in the repository Actions secrets if the workflow should refresh that 
 
 | Secret | Used by |
 | --- | --- |
-| `NASS_API_KEY` | US crop progress (NASS Quick Stats). Cattle on feed does not need it. |
 | `EIA_API_KEY` | Not used. Energy is read from the public WPSR and WNGSR files. |
 | `FRED_API_KEY` | Not used. |
 
