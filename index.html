@@ -920,7 +920,7 @@ let commExportView = 'wow';
 
 function seasonalMonthRows(products){
   if(!products.length || typeof SEASONALS_DATA==='undefined' || typeof CAL_MONTHS==='undefined') return '';
-  const tip = 'Average of the typed Peak Trading Research weekly scores whose week falls in this month. The week of Dec 29 is counted in January. +1 or higher is bullish and −1 or lower is bearish. Otherwise there is no colour. A month with no typed score is a dash.';
+  const tip = 'Average of the typed Peak Trading Research weekly scores whose week falls in this month. The week of Dec 29 is counted in January. Colour is the seasonal-table scale: white at zero, deepening to green at +5 and red at −5. A month with no typed score is a dash.';
   const cur = new Date().getMonth()+1;
   let html = '';
   products.forEach(p=>{
@@ -937,13 +937,13 @@ function seasonalMonthRows(products){
       const xs = buckets[m];
       const avg = xs && xs.length ? xs.reduce((a,b)=>a+b,0)/xs.length : null;
       const curCls = (i+1===cur) ? ' cal-cur-month' : '';
+      const bg = typeof seasonalColor==='function' ? seasonalColor(avg) : '';
       if(avg==null){
-        html += `<td class="${curCls.trim()}" title="Not available">${na()}</td>`;
+        html += `<td class="${curCls.trim()}" style="background:${bg};color:#111" title="Not available">${na()}</td>`;
         return;
       }
-      const cls = avg>=1 ? 'seas-bull' : (avg<=-1 ? 'seas-bear' : '');
       const text = (avg>0?'+':'')+avg.toFixed(1);
-      html += `<td class="${cls}${curCls}" title="${tip}">${text}</td>`;
+      html += `<td class="${curCls.trim()}" style="background:${bg};color:#111" title="${tip}">${text}</td>`;
     });
     html += `</tr>`;
   });
@@ -1567,10 +1567,6 @@ details.rules summary{cursor:pointer;color:var(--amber);font-weight:800;letter-s
 .cal-table td:first-child{text-align:left;color:var(--text);font-weight:700;overflow-wrap:anywhere}
 .cal-cur-month{box-shadow:inset 0 0 0 2px var(--amber) !important}
 th.cal-cur-month{color:var(--amber) !important}
-body.light .cal-table td.seas-bull{background:#d8f0dc;color:#1a2e1c}
-body.dark .cal-table td.seas-bull{background:rgba(46,160,67,0.35);color:#e7f6ea}
-body.light .cal-table td.seas-bear{background:#f8d7d7;color:#4a1515}
-body.dark .cal-table td.seas-bear{background:rgba(218,54,51,0.35);color:#ffe8e6}
 </style>
 <script>
 const CFTC_GROUPS = [
