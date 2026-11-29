@@ -1510,10 +1510,11 @@ fetch('data/psd_data.json')
 .cftc-extreme-yellow{background:rgba(230,180,20,.32) !important;font-weight:800 !important}
 #cftc-err{padding:40px;text-align:center;color:var(--red);font-size:14px}
 .cal-table{border:1px solid var(--border2);background:var(--bg)}
-.weather-table{border:1px solid var(--border2);background:var(--bg)}
+#comm-weather,#comm-weather .panel,#comm-weather .tbl-wrap,#comm-weather .weather-table{width:100%;max-width:100%}
+.weather-table{border:1px solid var(--border2);background:var(--bg);width:100%;table-layout:fixed}
 .weather-table th{background:var(--th-bg);padding:4px 3px;text-align:right;letter-spacing:.02em;color:var(--text);border-bottom:2px solid var(--border2);white-space:normal;overflow-wrap:anywhere}
 .weather-table th:first-child{text-align:left}
-.weather-table td{padding:3px 3px;text-align:right;border-bottom:1px solid var(--border);color:var(--text2);white-space:nowrap;background:var(--bg)}
+.weather-table td{padding:3px 3px;text-align:right;border-bottom:1px solid var(--border);color:var(--text2);white-space:normal;overflow-wrap:anywhere;background:var(--bg)}
 .weather-table td:first-child,.weather-table td.wx-region{text-align:left;color:var(--text);font-weight:700;white-space:normal}
 .wx-wet{background:rgba(46,143,82,.22) !important}
 .wx-wet2{background:rgba(46,143,82,.45) !important}
@@ -2528,7 +2529,7 @@ function buildWeatherTable(onlyNames){
     {label:'SEAS5 '+outlookLabel, tip:'ECMWF SEAS5 ensemble mean versus the model climate over the next three months. Not a daily forecast.', cols:['Temp','Precip']},
   ];
   const totalCols = 1 + groups.reduce((sum,g)=>sum+g.cols.length,0);
-  const pcts = colPercents([16, 8, 8, 8, 7, 7, 7, 7, 8, 7, 8, 8]);
+  const pcts = colPercents([1.7, ...Array(totalCols-1).fill(1)]);
   let html = `<table class="term-table weather-table"><colgroup>${pcts.map(pc=>`<col style="width:${pc}">`).join('')}</colgroup><thead>`;
   html += `<tr><th rowspan="2" style="text-align:left">Region</th>`;
   groups.forEach(g=>{ html += `<th colspan="${g.cols.length}" class="grp-l" style="text-align:center;color:var(--amber);letter-spacing:.04em" title="${escHtml(g.tip||'')}">${g.label}</th>`; });
