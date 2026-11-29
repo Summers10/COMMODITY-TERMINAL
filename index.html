@@ -63,6 +63,7 @@ body.light{
 .bal-table th.latest{color:var(--amber);font-weight:900;border-bottom:2px solid var(--amber)}
 .bal-table th.yoy{color:var(--text3);font-style:italic}
 .bal-table td{padding:3px 3px;text-align:right;border-bottom:1px solid var(--border);color:var(--text2);white-space:normal;overflow-wrap:anywhere;background:var(--bg)}
+.calc-mark{color:var(--text3);font-size:9px;margin-left:1px}
 .bal-table td:first-child{text-align:left;color:var(--text);font-weight:700}
 td.latest{color:var(--amber) !important;font-weight:800 !important}
 .row-section td{background:var(--section-bg);color:var(--text3) !important;letter-spacing:.08em;text-transform:uppercase;padding:5px 10px 4px;border-top:1px solid var(--border2)}
@@ -983,7 +984,7 @@ function balanceOptions(comm){
     const label = c==='United States'?'US':(c==='European Union'?'EU':c);
     opts.push({id:c, label:label, kind:'origin'});
     if(comm==='Wheat' && c==='United States') opts.push({id:'__us_class', label:'US by class', kind:'class'});
-    if(comm==='Rapeseed/Canola' && c==='Canada') opts.push({id:'__statcan', label:'StatCan/AAFC', kind:'statcan'});
+    if(comm==='Rapeseed/Canola' && c==='Canada') opts.push({id:'__cgc', label:'CGC', kind:'cgcbal'});
   });
   return opts;
 }
@@ -1087,7 +1088,7 @@ function wheatClassHtml(){
   return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${short}</span><span class="panel-sub">${unit}</span>${provMark(lines, null)}</div><div style="padding:0 0 4px">${toggles}</div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([2.4, ...shown.map(()=>1), 1.1, 0.9])}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function statcanBalanceHtml(){
-  if(!SD || !SD.crops || !SD.crops.canola) return `<div class="panel"><div class="panel-hdr"><span class="panel-title">StatCan/AAFC</span></div><p class="legend-line">${na()}</p></div>`;
+  if(!SD || !SD.crops || !SD.crops.canola) return `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC</span></div><p class="legend-line">${na()}</p></div>`;
   const C = SD.crops.canola, Y = C.years, fc = C.forecast_year, P = C.prior || {};
   const statYears = Object.keys(Y).filter(cy=>Y[cy].src==='StatsCan' && cy!==fc).sort();
   const estYears = (C.aafc_years||[]).filter(cy=>cy!==fc && Y[cy] && Y[cy].src==='AAFC');
@@ -1101,20 +1102,25 @@ function statcanBalanceHtml(){
     {k:'imp', n:'Imports'},
     {k:'supply', n:'Total supply', cls:'row-total'},
     {sec:'Use'},
-    {k:'dom', n:'Domestic use', cls:'row-total'},
     {k:'exp', n:'Exports'},
+    {k:'fi', n:'Crush / food & industrial'},
+    {k:'fwd', n:'Feed, waste & dockage'},
+    {k:'seed_other', n:'Seed / other'},
+    {k:'dom', n:'Total domestic', cls:'row-total'},
     {k:'total_use', n:'Total use', cls:'row-total'},
     {sec:'Balance'},
     {k:'end', n:'Ending stocks', cls:'row-ending'},
-    {k:'su', n:'Stocks to use', cls:'row-stu', pct:true, tip:'Ending stocks divided by total use.'},
-    {k:'pctile', n:'S/U percentile rank', cls:'row-pctile'}
+    {k:'su', n:'Stocks to use', cls:'row-stu', pct:true, tip:'Ending stocks divided by total use.'}
   ];
-  const published = (rec, key) => {
-    if(!rec || key==='pctile') return null;
-    if((rec.derived||[]).includes(key) || rec[key]==null) return null;
-    return rec[key];
-  };
+  const CALC = 'Calculated from published StatCan/AAFC figures';
+  const isCalc = (rec, key) => !!(rec && (rec.derived||[]).includes(key));
   const show = (v, row) => v==null ? na() : (row.pct ? Number(v).toFixed(1)+'%' : (row.d ? Number(v).toFixed(row.d) : Math.round(v).toLocaleString()));
+  const cell = (rec, row, cls) => {
+    const v = rec ? rec[row.k] : null;
+    const text = show(v, row);
+    if(v==null || !isCalc(rec, row.k)) return `<td class="${cls}">${text}</td>`;
+    return `<td class="${cls}" title="${CALC}">${text}<sup class="calc-mark">*</sup></td>`;
+  };
   const mark = cy => cy===fc ? ' f' : (estYears.includes(cy) ? ' e' : '');
   let head = `<tr><th>Item</th>`;
   cols.forEach(cy=>{ head += `<th class="${cy===fc?'latest':''}" title="${cy}${cy===fc?' forecast':' estimate'}">${cy.slice(0,4)}${mark(cy)}</th>`; });
@@ -1123,21 +1129,24 @@ function statcanBalanceHtml(){
   rows.forEach(row=>{
     if(row.sec){ body += `<tr class="row-section"><td colspan="${cols.length+3}">${row.sec}</td></tr>`; return; }
     body += `<tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}>${row.n}</td>`;
-    cols.forEach(cy=>{ body += `<td class="${cy===fc?'latest':''}">${show(published(Y[cy], row.k), row)}</td>`; });
-    const cur = published(Y[fc], row.k);
-    const pv = published(P, row.k);
+    cols.forEach(cy=>{ body += cell(Y[cy], row, cy===fc?'latest':''); });
+    const cur = Y[fc] ? Y[fc][row.k] : null;
+    const pv = P ? P[row.k] : null;
     const chg = (cur!=null && pv!=null) ? cur-pv : null;
     const dec = row.pct ? 1 : (row.d||0);
-    body += `<td class="grp-l prior">${show(pv, row)}</td><td class="${chgClass(chg, dec)}">${chg==null?na():fmtChg(chg, dec)}</td></tr>`;
+    const chgTxt = chg==null ? na() : (row.pct ? ((Number(chg.toFixed(1))===0 ? '0.0pp' : (chg>0?'+':'')+chg.toFixed(1)+'pp')) : fmtChg(chg, dec));
+    const chgCalc = isCalc(Y[fc], row.k) || isCalc(P, row.k);
+    body += cell(P, row, 'grp-l prior');
+    body += `<td class="${chgClass(chg, dec)}"${chg!=null && chgCalc ? ` title="${CALC}"` : ''}>${chgTxt}${chg!=null && chgCalc ? '<sup class="calc-mark">*</sup>' : ''}</td></tr>`;
   });
   const dated = SD.aafc && SD.aafc.date ? SD.aafc.date : '';
   const lines = [
     'Statistics Canada 32-10-0013, supply and disposition, and 32-10-0359, area and yield.',
     'AAFC Canada Outlook for Principal Field Crops'+(dated?' '+dated:'')+'.',
     (SD.aafc && SD.aafc.url) || 'https://agriculture.canada.ca/en/sector/crops/reports-statistics',
-    'Thousand tonnes, crop year August to July. f is the AAFC forecast. A calculated field is a dash.'
+    'Thousand tonnes, crop year August to July. f is the AAFC forecast. A star is calculated from the published figures.'
   ];
-  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">StatCan/AAFC</span><span class="panel-sub">1000 t, as published</span>${provMark(lines, null)}</div><div class="tbl-wrap"><table class="term-table bal-table"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC</span><span class="panel-sub">1000 t</span>${provMark(lines, null)}</div><div class="tbl-wrap"><table class="term-table bal-table"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function refreshBalance(){
   const el = document.getElementById('balance-sheet');
@@ -1153,7 +1162,7 @@ function refreshBalance(){
   const selected = opts.find(o=>o.id===balancePick[comm]) || opts[0];
   let html = `<div class="sec-hdr">Supply and demand</div><div class="toggle" id="balance-toggle" style="flex-wrap:wrap;overflow:visible;margin:8px 0">`;
   opts.forEach(o=>{
-    const tip = o.kind==='statcan' ? ' title="Canada canola balance sheet - Statistics Canada 32-10-0013 and AAFC Canada Outlook" style="text-transform:none"' : '';
+    const tip = o.kind==='cgcbal' ? ' title="Canada balance sheet - StatCan/AAFC"' : '';
     html += `<button type="button" class="tbtn${o.id===selected.id?' active':''}" data-bal="${o.id}"${tip}>${o.label}</button>`;
   });
   html += `</div>`;
@@ -1165,10 +1174,10 @@ function refreshBalance(){
     el.innerHTML = html + wheatClassHtml();
     return;
   }
-  if(selected.kind==='statcan'){
+  if(selected.kind==='cgcbal'){
     if(!SD){
-      el.innerHTML = html + `<div class="panel"><div class="panel-hdr"><span class="panel-title">StatCan/AAFC</span></div><p class="legend-line">Loading…</p></div>`;
-      loadSd().then(()=>{ if(currentComm==='Rapeseed/Canola' && balancePick['Rapeseed/Canola']==='__statcan') refreshBalance(); });
+      el.innerHTML = html + `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC</span></div><p class="legend-line">Loading…</p></div>`;
+      loadSd().then(()=>{ if(currentComm==='Rapeseed/Canola' && balancePick['Rapeseed/Canola']==='__cgc') refreshBalance(); });
       return;
     }
     el.innerHTML = html + statcanBalanceHtml();

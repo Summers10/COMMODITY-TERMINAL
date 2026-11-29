@@ -235,8 +235,8 @@ def test_canola_sheet_marks_calculated_fields():
     assert "fi" in statcan["derived"]
     assert "total_use" in statcan["derived"] and "su" in statcan["derived"]
     page = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert "StatCan/AAFC" in page
-    assert "rec.derived" in page
+    assert "Canada balance sheet - StatCan/AAFC" in page
+    assert "Calculated from published StatCan/AAFC figures" in page
 
 
 def test_canola_balance_sheet_adds_up_every_year():
