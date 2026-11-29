@@ -2612,13 +2612,15 @@ function buildCropCalendarTable(onlySection, products){
   });
   html += `</tr></thead><tbody>`;
 
+  const span = 1 + CAL_MONTHS.length;
+  const sectionRow = label => `<tr class="cftc-row-section"><td colspan="${span}">${label}</td></tr>`;
   let curSection = null;
   if(onlySection){
     CROP_CALENDAR.forEach(row=>{
       if(row.section !== onlySection) return;
       if(row.section !== curSection){
-        curSection = row.section;
-        html += `<tr class="cftc-row-section"><td colspan="13">${curSection}</td></tr>`;
+        curSection = row.section || 'Crop calendar';
+        html += sectionRow(curSection);
       }
       html += `<tr><td>${row.origin}</td>`;
       for(let m=1; m<=12; m++){
@@ -2635,7 +2637,8 @@ function buildCropCalendarTable(onlySection, products){
       html += `</tr>`;
     });
   }
-  html += seasonalMonthRows(rows);
+  const seas = seasonalMonthRows(rows);
+  if(seas) html += sectionRow('Seasonals') + seas;
   html += `</tbody></table>`;
   return html;
 }
