@@ -865,6 +865,23 @@ function paceTable(forecast, fc){
   html += `</tbody></table>`;
   return `<div class="sec-hdr">At CGC pace</div>`+panelWrap('CGC PACE', `Week ${w}. Exports and crush follow the share of the crop year reached in earlier years.`, html);
 }
+const WHEAT_CLASS_LABEL = {
+  'ALL WHEAT': ['All wheat', 'All wheat'],
+  'WHEAT - HARD RED WINTER': ['HRW', 'Wheat - Hard Red Winter'],
+  'WHEAT - HARD RED SPRING': ['HRS', 'Wheat - Hard Red Spring'],
+  'WHEAT - SOFT RED WINTER': ['SRW', 'Wheat - Soft Red Winter'],
+  'WHEAT - WHITE': ['White', 'Wheat - White'],
+  'WHEAT - DURUM': ['Durum', 'Wheat - Durum'],
+  'Hard Red Winter': ['HRW', 'Hard Red Winter'],
+  'Hard Red Spring': ['HRS', 'Hard Red Spring'],
+  'Soft Red Winter': ['SRW', 'Soft Red Winter'],
+  'White': ['White', 'White'],
+  'Durum': ['Durum', 'Durum'],
+  'Total': ['Total', 'Total']
+};
+function wheatClassLabel(key){
+  return WHEAT_CLASS_LABEL[key] || [key, key];
+}
 const FAS_SERIES = {
   Wheat: ['ALL WHEAT','WHEAT - HARD RED WINTER','WHEAT - HARD RED SPRING','WHEAT - SOFT RED WINTER','WHEAT - WHITE','WHEAT - DURUM'],
   Corn: ['CORN - UNMILLED'],
@@ -1024,7 +1041,8 @@ function wheatClassHtml(){
   let body = '';
   (d.classes||[]).forEach(name=>{
     const series = d.series[name] || {};
-    body += `<tr class="cftc-row-section"><td colspan="${n}">${name}</td></tr>`;
+    const [short, full] = wheatClassLabel(name);
+    body += `<tr class="cftc-row-section"><td colspan="${n}" title="${full}" style="text-transform:none">${short}</td></tr>`;
     rows.forEach(row=>{
       if(row.sec){ body += `<tr class="row-section"><td colspan="${n}">${row.sec}</td></tr>`; return; }
       body += `<tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}>${row.n}</td>`;
@@ -1157,7 +1175,10 @@ function renderCommExports(comm){
   let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Exports</span>${typeof provMark==='function'?provMark(st.parts, st.stale):''}</div>`;
   if(series.length>1){
     html += `<div class="toggle" id="exp-series" style="flex-wrap:wrap;overflow:visible;margin:8px 0">`;
-    series.forEach(s=>{ html += `<button type="button" class="tbtn exp-series-btn${s===name?' active':''}" data-series="${s}">${s}</button>`; });
+    series.forEach(s=>{
+      const [short, full] = wheatClassLabel(s);
+      html += `<button type="button" class="tbtn exp-series-btn${s===name?' active':''}" data-series="${s}" title="${full}" style="text-transform:none">${short}</button>`;
+    });
     html += `</div>`;
   }
   html += `<div class="toggle" style="display:inline-flex;margin:8px 0"><button type="button" class="tbtn exp-view-btn${commExportView==='country'?' active':''}" data-v="country">By country</button><button type="button" class="tbtn exp-view-btn${commExportView==='wow'?' active':''}" data-v="wow">Week over week</button></div>`;
