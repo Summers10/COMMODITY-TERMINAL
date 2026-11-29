@@ -63,7 +63,6 @@ body.light{
 .bal-table th.latest{color:var(--amber);font-weight:900;border-bottom:2px solid var(--amber)}
 .bal-table th.yoy{color:var(--text3);font-style:italic}
 .bal-table td{padding:3px 3px;text-align:right;border-bottom:1px solid var(--border);color:var(--text2);white-space:normal;overflow-wrap:anywhere;background:var(--bg)}
-.calc-mark{color:var(--text3);font-size:9px;margin-left:1px}
 .bal-table td:first-child{text-align:left;color:var(--text);font-weight:700}
 td.latest{color:var(--amber) !important;font-weight:800 !important}
 .row-section td{background:var(--section-bg);color:var(--text3) !important;letter-spacing:.08em;text-transform:uppercase;padding:5px 10px 4px;border-top:1px solid var(--border2)}
@@ -768,27 +767,7 @@ function renderCanolaCgcPage(root){
   const statYears = Object.keys(Y).filter(cy=>Y[cy].src==='StatsCan' && cy!==fc).sort();
   const estYears = (C.aafc_years||[]).filter(cy=>cy!==fc && Y[cy] && Y[cy].src==='AAFC');
   const cols = [...statYears.slice(-5), ...estYears, fc].filter(cy=>Y[cy]);
-  const rows = [
-    {k:'ac_harv', n:'Area harvested (1000 ac)', d:0},
-    {k:'bu_ac', n:'Yield (bu/ac)', d:1},
-    {sec:'Supply'},
-    {k:'beg', n:'Beginning stocks'},
-    {k:'prod', n:'Production'},
-    {k:'imp', n:'Imports'},
-    {k:'supply', n:'Total supply', cls:'row-total'},
-    {sec:'Use'},
-    {k:'exp', n:'Exports'},
-    {k:'fi', n:'Crush / food & industrial'},
-    {k:'fwd', n:'Feed, waste & dockage'},
-    {k:'seed_other', n:'Seed / other'},
-    {k:'dom', n:'Total domestic', cls:'row-total'},
-    {k:'total_use', n:'Total use', cls:'row-total'},
-    {sec:'Balance'},
-    {k:'end', n:'Ending stocks', cls:'row-ending'},
-    {k:'su', n:'Stocks to use', cls:'row-stu', pct:true, tip:'Ending stocks divided by total use.'},
-    {k:'price', n:'AAFC avg price ($/t)', d:0},
-  ];
-  const show = (v, row) => v==null ? na() : (row.pct ? Number(v).toFixed(1)+'%' : (row.d ? Number(v).toFixed(row.d) : Math.round(v).toLocaleString()));
+  const rows = canadaBalanceRows();
   const mark = cy => cy===fc ? ' f' : (estYears.includes(cy) ? ' e' : '');
   let head = `<tr><th>Item</th>`;
   cols.forEach(cy=>{ head += `<th class="${cy===fc?'latest':''}">${cy.slice(0,4)}${mark(cy)}</th>`; });
@@ -796,15 +775,12 @@ function renderCanolaCgcPage(root){
   let body = '';
   rows.forEach(row=>{
     if(row.sec){ body += `<tr class="row-section"><td colspan="${cols.length+3}">${row.sec}</td></tr>`; return; }
-    body += `<tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}>${row.n}</td>`;
-    cols.forEach(cy=>{ body += `<td class="${cy===fc?'latest':''}">${show(Y[cy][row.k], row)}</td>`; });
-    const cur = Y[fc] ? Y[fc][row.k] : null;
-    const pv = P ? P[row.k] : null;
+    body += `<tr class="${row.cls||''}"><td>${row.n}</td>`;
+    cols.forEach(cy=>{ body += canadaCell(Y[cy], row, cy===fc?'latest':''); });
+    const cur = canadaShown(canadaLine(Y[fc], row).v, row);
+    const pv = canadaShown(canadaLine(P, row).v, row);
     const chg = (cur!=null && pv!=null) ? cur-pv : null;
-    const dec = row.pct ? 1 : (row.d||0);
-    const pp = chg==null ? null : chg.toFixed(1);
-    const ppTxt = pp==null ? na() : (Number(pp)===0 ? '0.0pp' : (Number(pp)>0?'+':'')+pp+'pp');
-    body += `<td class="grp-l prior">${show(pv, row)}</td><td class="${chgClass(chg, dec)}">${chg==null?na():(row.pct?ppTxt:fmtChg(chg, dec))}</td></tr>`;
+    body += canadaCell(P, row, 'grp-l prior')+`<td class="${chgClass(chg, 0)}">${canadaChgText(chg, row)}</td></tr>`;
   });
   const dated = SD.aafc && SD.aafc.date ? SD.aafc.date : '';
   const priorDated = SD.aafc && SD.aafc.prior_date ? SD.aafc.prior_date : '';
@@ -1087,66 +1063,120 @@ function wheatClassHtml(){
   ].filter(Boolean);
   return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${short}</span><span class="panel-sub">${unit}</span>${provMark(lines, null)}</div><div style="padding:0 0 4px">${toggles}</div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([2.4, ...shown.map(()=>1), 1.1, 0.9])}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 }
+function canadaBalanceRows(){
+  return [
+    {kind:'area', n:'Area harvested (1000 ha)'},
+    {kind:'yield', n:'Yield (t/ha)'},
+    {sec:'Supply'},
+    {k:'beg', n:'Beginning stocks', vol:true, line:'Total beginning stocks'},
+    {k:'prod', n:'Production', vol:true, line:'Production', aafc:'Production, thousand tonnes'},
+    {k:'imp', n:'Imports', vol:true, line:'Imports', aafc:'Imports, thousand tonnes'},
+    {k:'supply', n:'Total supply', cls:'row-total', vol:true, line:'Total supplies', aafc:'Total supply, thousand tonnes'},
+    {sec:'Use'},
+    {k:'exp', n:'Exports', vol:true, line:'Total exports', aafc:'Exports, thousand tonnes'},
+    {k:'food', n:'Human food', vol:true, line:'Human food'},
+    {k:'ind', n:'Industrial use', vol:true, line:'Industrial use'},
+    {k:'fi', n:'Food and industrial', vol:true, line:'Food and industrial use', aafc:'Food and industrial use, thousand tonnes'},
+    {k:'fwd', n:'Feed, waste & dockage', vol:true, line:'Animal feed, waste and dockage', aafc:'Feed, waste and dockage, thousand tonnes'},
+    {k:'seed', n:'Seed', vol:true, line:'Seed requirements'},
+    {k:'loss', n:'Loss in handling', vol:true, line:'Loss in handling'},
+    {k:'dom', n:'Total domestic', cls:'row-total', vol:true, line:'Total domestic disappearance', aafc:'Total domestic use, thousand tonnes'},
+    {k:'total_use', n:'Total use', cls:'row-total', vol:true, line:'Total use'},
+    {sec:'Balance'},
+    {k:'end', n:'Ending stocks', cls:'row-ending', vol:true, line:'Total ending stocks', aafc:'Carry-out stocks, thousand tonnes'},
+    {k:'su', n:'Stocks to use', cls:'row-stu', line:'Stocks to use'}
+  ];
+}
+function canadaLine(rec, row){
+  if(!rec) return {v:null, title:''};
+  const derived = rec.derived || [];
+  if(row.kind==='area'){
+    if(rec.src==='StatsCan' && rec.ha!=null){
+      return {v:Number(rec.ha)/1000, title:`Harvested area ${Number(rec.ha).toLocaleString()} hectares, Statistics Canada 32-10-0359, shown in thousands`};
+    }
+    if(rec.ha_harv!=null && !derived.includes('ha_harv')){
+      return {v:Number(rec.ha_harv), title:'Area harvested, thousand hectares, AAFC Canada Outlook'};
+    }
+    return {v:null, title:''};
+  }
+  if(row.kind==='yield'){
+    if(rec.src==='StatsCan' && rec.kg_ha!=null){
+      return {v:Number(rec.kg_ha)/1000, title:`Average yield ${Number(rec.kg_ha).toLocaleString()} kilograms per hectare, Statistics Canada 32-10-0359, shown as tonnes per hectare`};
+    }
+    if(rec.t_ha!=null && !derived.includes('t_ha')){
+      return {v:Number(rec.t_ha), title:'Yield, tonnes per hectare, AAFC Canada Outlook'};
+    }
+    return {v:null, title:''};
+  }
+  if(rec[row.k]==null || derived.includes(row.k)) return {v:null, title:''};
+  const who = rec.src==='AAFC' ? 'AAFC Canada Outlook' : 'Statistics Canada 32-10-0013';
+  const name = rec.src==='AAFC' && row.aafc ? row.aafc : row.line;
+  return {v:Number(rec[row.k]), title:`${name}, ${who}`};
+}
+function canadaText(v, row){
+  if(v==null || isNaN(v)) return na();
+  if(row.kind==='yield') return Number(v).toLocaleString(undefined, {maximumFractionDigits:3});
+  if(row.kind==='area' || (row.vol && currentUnit!=='bu')){
+    const t = Math.round(Number(v)*10)/10;
+    const dec = Math.abs(t-Math.round(t))<1e-9 ? 0 : 1;
+    return t.toLocaleString(undefined, {minimumFractionDigits:dec, maximumFractionDigits:dec});
+  }
+  return fmt(convertVal(v, currentUnit, 'Rapeseed/Canola'));
+}
+function canadaShown(v, row){
+  if(v==null) return null;
+  if(row.vol && currentUnit==='bu') return convertVal(v, 'bu', 'Rapeseed/Canola');
+  return v;
+}
+function canadaChgText(chg, row){
+  if(chg==null || isNaN(chg)) return na();
+  if(row.kind==='yield'){
+    const r = Number(chg.toFixed(3));
+    if(r===0) return '0';
+    return (r>0?'+':'')+r.toLocaleString(undefined, {maximumFractionDigits:3});
+  }
+  const dec = (row.vol && currentUnit==='bu') ? 0 : (Math.abs(chg-Math.round(chg))<1e-6 ? 0 : 1);
+  return fmtChg(chg, dec);
+}
+function canadaCell(rec, row, cls){
+  const got = canadaLine(rec, row);
+  const title = got.v==null ? '' : ` title="${String(got.title).replace(/"/g,'')}"`;
+  return `<td class="${cls}"${title}>${canadaText(got.v, row)}</td>`;
+}
 function statcanBalanceHtml(){
   if(!SD || !SD.crops || !SD.crops.canola) return `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC</span></div><p class="legend-line">${na()}</p></div>`;
   const C = SD.crops.canola, Y = C.years, fc = C.forecast_year, P = C.prior || {};
   const statYears = Object.keys(Y).filter(cy=>Y[cy].src==='StatsCan' && cy!==fc).sort();
   const estYears = (C.aafc_years||[]).filter(cy=>cy!==fc && Y[cy] && Y[cy].src==='AAFC');
   const cols = [...statYears.slice(-5), ...estYears, fc].filter(cy=>Y[cy]);
-  const rows = [
-    {k:'ac_harv', n:'Area harvested (1000 ac)', d:0},
-    {k:'bu_ac', n:'Yield (bu/ac)', d:1},
-    {sec:'Supply'},
-    {k:'beg', n:'Beginning stocks'},
-    {k:'prod', n:'Production'},
-    {k:'imp', n:'Imports'},
-    {k:'supply', n:'Total supply', cls:'row-total'},
-    {sec:'Use'},
-    {k:'exp', n:'Exports'},
-    {k:'fi', n:'Crush / food & industrial'},
-    {k:'fwd', n:'Feed, waste & dockage'},
-    {k:'seed_other', n:'Seed / other'},
-    {k:'dom', n:'Total domestic', cls:'row-total'},
-    {k:'total_use', n:'Total use', cls:'row-total'},
-    {sec:'Balance'},
-    {k:'end', n:'Ending stocks', cls:'row-ending'},
-    {k:'su', n:'Stocks to use', cls:'row-stu', pct:true, tip:'Ending stocks divided by total use.'}
-  ];
-  const CALC = 'Calculated from published StatCan/AAFC figures';
-  const isCalc = (rec, key) => !!(rec && (rec.derived||[]).includes(key));
-  const show = (v, row) => v==null ? na() : (row.pct ? Number(v).toFixed(1)+'%' : (row.d ? Number(v).toFixed(row.d) : Math.round(v).toLocaleString()));
-  const cell = (rec, row, cls) => {
-    const v = rec ? rec[row.k] : null;
-    const text = show(v, row);
-    if(v==null || !isCalc(rec, row.k)) return `<td class="${cls}">${text}</td>`;
-    return `<td class="${cls}" title="${CALC}">${text}<sup class="calc-mark">*</sup></td>`;
-  };
+  const rows = canadaBalanceRows();
   const mark = cy => cy===fc ? ' f' : (estYears.includes(cy) ? ' e' : '');
   let head = `<tr><th>Item</th>`;
-  cols.forEach(cy=>{ head += `<th class="${cy===fc?'latest':''}" title="${cy}${cy===fc?' forecast':' estimate'}">${cy.slice(0,4)}${mark(cy)}</th>`; });
+  cols.forEach(cy=>{
+    const who = Y[cy].src==='AAFC' ? 'AAFC Canada Outlook' : 'Statistics Canada 32-10-0013';
+    head += `<th class="${cy===fc?'latest':''}" title="${cy}${cy===fc?' forecast':''}, ${who}">${cy.slice(0,4)}${mark(cy)}</th>`;
+  });
   head += `<th class="grp-l" title="Previous AAFC Outlook">Prior</th><th>Chg</th></tr>`;
   let body = '';
   rows.forEach(row=>{
     if(row.sec){ body += `<tr class="row-section"><td colspan="${cols.length+3}">${row.sec}</td></tr>`; return; }
-    body += `<tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}>${row.n}</td>`;
-    cols.forEach(cy=>{ body += cell(Y[cy], row, cy===fc?'latest':''); });
-    const cur = Y[fc] ? Y[fc][row.k] : null;
-    const pv = P ? P[row.k] : null;
+    body += `<tr class="${row.cls||''}"><td>${row.n}</td>`;
+    cols.forEach(cy=>{ body += canadaCell(Y[cy], row, cy===fc?'latest':''); });
+    const cur = canadaShown(canadaLine(Y[fc], row).v, row);
+    const pv = canadaShown(canadaLine(P, row).v, row);
     const chg = (cur!=null && pv!=null) ? cur-pv : null;
-    const dec = row.pct ? 1 : (row.d||0);
-    const chgTxt = chg==null ? na() : (row.pct ? ((Number(chg.toFixed(1))===0 ? '0.0pp' : (chg>0?'+':'')+chg.toFixed(1)+'pp')) : fmtChg(chg, dec));
-    const chgCalc = isCalc(Y[fc], row.k) || isCalc(P, row.k);
-    body += cell(P, row, 'grp-l prior');
-    body += `<td class="${chgClass(chg, dec)}"${chg!=null && chgCalc ? ` title="${CALC}"` : ''}>${chgTxt}${chg!=null && chgCalc ? '<sup class="calc-mark">*</sup>' : ''}</td></tr>`;
+    body += canadaCell(P, row, 'grp-l prior');
+    body += `<td class="${chgClass(chg, 0)}">${canadaChgText(chg, row)}</td></tr>`;
   });
   const dated = SD.aafc && SD.aafc.date ? SD.aafc.date : '';
   const lines = [
-    'Statistics Canada 32-10-0013, supply and disposition, and 32-10-0359, area and yield.',
-    'AAFC Canada Outlook for Principal Field Crops'+(dated?' '+dated:'')+'.',
+    'Statistics Canada 32-10-0013, supply and disposition, thousand tonnes, and 32-10-0359, harvested area in hectares and yield in kilograms per hectare.',
+    'AAFC Canada Outlook for Principal Field Crops'+(dated?' '+dated:'')+'. Area is the printed thousand hectares and yield the printed tonnes per hectare.',
     (SD.aafc && SD.aafc.url) || 'https://agriculture.canada.ca/en/sector/crops/reports-statistics',
-    'Thousand tonnes, crop year August to July. f is the AAFC forecast. A star is calculated from the published figures.'
+    'The tonne rows follow the unit toggle. Area and yield stay in the published metric units. A line neither department prints is a dash.'
   ];
-  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC</span><span class="panel-sub">1000 t</span>${provMark(lines, null)}</div><div class="tbl-wrap"><table class="term-table bal-table"><thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+  const sub = currentUnit==='bu' ? 'Million bu' : '1000 t';
+  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC</span><span class="panel-sub">${sub}</span>${provMark(lines, null)}</div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([2.3, ...cols.map(()=>1), 1, 0.8])}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function refreshBalance(){
   const el = document.getElementById('balance-sheet');

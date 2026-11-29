@@ -222,21 +222,47 @@ def test_saved_wheat_by_class_is_the_wasde_xml():
     assert "1984" in hrw and "im" not in hrw["1984"]
 
 
-def test_canola_sheet_marks_calculated_fields():
+def test_canola_sheet_prints_published_lines_only():
     doc = json.loads((ROOT / "data" / "sd.json").read_text())
     crop = doc["crops"]["canola"]
     fc = crop["forecast_year"]
     forecast = crop["years"][fc]
     assert forecast["src"] == "AAFC"
-    for key in ("beg", "seed_other", "total_use", "su", "ac_harv", "bu_ac"):
+    for key in ("beg", "seed_other", "total_use", "su"):
         assert key in forecast["derived"]
-    statcan = next(sheet for sheet in crop["years"].values() if sheet.get("src") == "StatsCan")
+    assert "fi" not in forecast["derived"]
+    assert forecast["ha_harv"] == 9406
+    assert forecast["t_ha"] == 2.34
+    assert forecast["fi"] == 14000
+    assert forecast["end"] == 1868
+    assert "food" not in forecast and "seed" not in forecast
+    statcan = crop["years"]["2025-2026"]
+    assert statcan["src"] == "StatsCan"
     assert "beg" not in statcan["derived"]
     assert "fi" in statcan["derived"]
-    assert "total_use" in statcan["derived"] and "su" in statcan["derived"]
+    assert "seed" not in statcan["derived"]
+    assert statcan["food"] == 0
+    assert statcan["ind"] == 12890.5
+    assert statcan["seed"] == 68.1
+    assert statcan["loss"] == 0.7
+    assert statcan["ha"] == 8705100
+    assert statcan["kg_ha"] == 2553
+    earlier = crop["years"]["2021-2022"]
+    assert earlier["ind"] == 8555.4
+    assert earlier["seed"] == 62.2
+    assert earlier["ha"] == 8946200
+    assert earlier["kg_ha"] == 1593
+    prior = crop["prior"]
+    assert "beg" in prior["derived"] and "ha_harv" not in prior["derived"]
+    assert prior["ha_harv"] == 9406 and prior["t_ha"] == 2.34
     page = (ROOT / "index.html").read_text(encoding="utf-8")
+    fetcher = (ROOT / "scripts" / "fetch_sd.py").read_text(encoding="utf-8")
     assert "Canada balance sheet - StatCan/AAFC" in page
-    assert "Calculated from published StatCan/AAFC figures" in page
+    assert "Calculated from published StatCan/AAFC figures" not in page
+    assert "calc-mark" not in page
+    assert "derived.includes(row.k)" in page
+    assert "HA_TO_AC" not in fetcher
+    assert 'd.get("Seed requirements")' in fetcher
 
 
 def test_canola_balance_sheet_adds_up_every_year():
