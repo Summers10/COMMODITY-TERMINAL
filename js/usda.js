@@ -48,7 +48,7 @@ function balanceRows(comm){
     {k:'dc', label: cotton?'Mill use':'Domestic use'},
     {k:'ex', label:'Exports'},
     {k:'es', label:'Ending stocks', cls:'row-ending'},
-    {k:'stu', label:'Stocks / use', cls:'row-stu', dec:1},
+    {k:'stu', label:'Stocks to use', cls:'row-stu', dec:1},
   ];
 }
 function rowVal(row, rec, comm, world){
@@ -72,7 +72,8 @@ function balanceTable(comm, country, world){
   years.forEach(y=>{ html += `<th class="${y===latest?'latest':''}">${y}</th>`; });
   html += `<th>${priorHeader()}</th><th>MoM</th></tr></thead><tbody>`;
   rows.forEach(row=>{
-    html += `<tr class="${row.cls||''}"><td>${row.label}</td>`;
+    const tip = row.k==='stu' ? ` title="${world ? 'Ending stocks divided by domestic use.' : 'Ending stocks divided by domestic use plus exports.'}"` : '';
+    html += `<tr class="${row.cls||''}"><td${tip}>${row.label}</td>`;
     years.forEach(y=>{
       const recd = rec(comm, country, y);
       let v = rowVal(row, recd, comm, world);
@@ -103,14 +104,15 @@ function exporterTable(comm){
     {k:'pr', label:'Production'},
     {k:'ex', label:'Exports'},
     {k:'es', label:'Ending stocks'},
-    {k:'stu', label:'Stocks / use'},
+    {k:'stu', label:'Stocks to use'},
   ];
   const colW = [2.2, ...years.map(()=>1), 1.1, 0.8];
   let html = `<table class="term-table bal-table">${fitColgroup(colW)}<thead><tr><th>Origin</th>`;
   years.forEach(y=>html += `<th class="${y===latest?'latest':''}">${y}</th>`);
   html += `<th>${priorHeader()}</th><th>MoM</th></tr></thead><tbody>`;
   metrics.forEach(metric=>{
-    html += `<tr class="row-section"><td colspan="${years.length+3}">${metric.label}</td></tr>`;
+    const tip = metric.k==='stu' ? ' title="Ending stocks divided by domestic use plus exports."' : '';
+    html += `<tr class="row-section"><td colspan="${years.length+3}"${tip}>${metric.label}</td></tr>`;
     const names = ordered.concat(['__total']);
     names.forEach(name=>{
       const label = name==='__total' ? 'Listed origins' : name;

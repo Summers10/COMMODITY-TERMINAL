@@ -296,7 +296,12 @@ function getStu(yearData, world){
   }
   return denom>0 ? (end/denom)*100 : null;
 }
-const STU_DEF = 'World stocks-to-use is ending stocks / domestic use. Country and group rows are ending stocks / (domestic use + exports). A missing input shows as an em dash.';
+function stuTip(world){
+  return world
+    ? 'Ending stocks divided by domestic use.'
+    : 'Ending stocks divided by domestic use plus exports.';
+}
+const STU_DEF = 'World stocks to use is ending stocks divided by domestic use. A country or a group is ending stocks divided by domestic use plus exports. A missing input shows as a dash.';
 // Commodities with no bushel weight — no MT/BU toggle makes sense for these; Cotton also
 // stays in its native bales unit, while Cocoa/Coffee/Sugar stay in MT (just no bushel toggle).
 const NO_BUSHEL_COMMS = new Set(['Cotton', 'Cocoa', 'Coffee', 'Sugar']);
@@ -400,7 +405,7 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
     {type:'total', keys: worldStu ? ['dc'] : ['dc','ex'], label:'Total use'},
     {type:'section', label:'Balance'},
     {type:'row', key:'es', label:'Ending stocks', cls:'row-ending'},
-    {type:'stu', label: worldStu ? 'Stocks / use % — ending / domestic use' : 'Stocks / use % — ending / (domestic use + exports)', cls:'row-stu'},
+    {type:'stu', label:'Stocks to use', tip:stuTip(worldStu), cls:'row-stu'},
     {type:'stu_pctile', label:'S/U percentile rank (' + fullYears.length + 'yr hist)', cls:'row-pctile'},
   ];
 
@@ -456,7 +461,7 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
       alt=false; continue;
     }
     const cls=[row.cls||'', alt?'row-alt':''].filter(Boolean).join(' ');
-    html += `<tr class="${cls}"><td>${row.label}</td>`;
+    html += `<tr class="${cls}"><td${row.tip?` title="${row.tip}"`:''}>${row.label}</td>`;
     alt=!alt;
     const vals = years.map(y=>displayVal(row,y));
     for(let i=0;i<years.length;i++){
@@ -538,7 +543,7 @@ function buildExpandableAggregate(comm, countries, names, years, yearsAll){
     {type:'total', keys:['dc','ex'], label:'Total use'},
     {type:'section', label:'Balance'},
     {type:'row', key:'es', label:'Ending stocks', cls:'row-ending'},
-    {type:'stu', label:'Stocks / use', cls:'row-stu'},
+    {type:'stu', label:'Stocks to use', tip:stuTip(false), cls:'row-stu'},
     {type:'stu_pctile', label:'S/U percentile rank ('+yearsAll.length+'yr hist)'}
   ];
   const additive = r => (r.type==='row' || r.type==='total') && !r.yield;
@@ -631,7 +636,7 @@ function buildExpandableAggregate(comm, countries, names, years, yearsAll){
     const cur = byYear[latest];
     const chg = (cur!=null && prior!=null) ? cur-prior : null;
     const d = decOf(row);
-    html += `<tbody><tr class="${row.cls||''}"><td><button type="button" class="row-exp" aria-expanded="false" aria-controls="${id}"><span class="caret">▸</span>${row.label}</button></td>`;
+    html += `<tbody><tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}><button type="button" class="row-exp" aria-expanded="false" aria-controls="${id}"><span class="caret">▸</span>${row.label}</button></td>`;
     years.forEach(y=>{ html += `<td class="${y===latest?'latest':''}">${paint(row, byYear[y])}</td>`; });
     html += `<td class="grp-l prior">${paint(row, prior)}</td><td class="${chgClass(chg,d)}">${chg==null?na():fmtChg(chg,d)+(row.type==='stu'&&Number(chg.toFixed(1))!==0?'pp':'')}</td></tr></tbody>`;
     html += `<tbody id="${id}" hidden>`;
@@ -779,7 +784,7 @@ function renderCanolaCgcPage(root){
     {k:'total_use', n:'Total use', cls:'row-total'},
     {sec:'Balance'},
     {k:'end', n:'Ending stocks', cls:'row-ending'},
-    {k:'su', n:'Stocks / use', cls:'row-stu', pct:true},
+    {k:'su', n:'Stocks to use', cls:'row-stu', pct:true, tip:'Ending stocks divided by total use.'},
     {k:'price', n:'AAFC avg price ($/t)', d:0},
   ];
   const show = (v, row) => v==null ? na() : (row.pct ? Number(v).toFixed(1)+'%' : (row.d ? Number(v).toFixed(row.d) : Math.round(v).toLocaleString()));
@@ -790,7 +795,7 @@ function renderCanolaCgcPage(root){
   let body = '';
   rows.forEach(row=>{
     if(row.sec){ body += `<tr class="row-section"><td colspan="${cols.length+3}">${row.sec}</td></tr>`; return; }
-    body += `<tr class="${row.cls||''}"><td>${row.n}</td>`;
+    body += `<tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}>${row.n}</td>`;
     cols.forEach(cy=>{ body += `<td class="${cy===fc?'latest':''}">${show(Y[cy][row.k], row)}</td>`; });
     const cur = Y[fc] ? Y[fc][row.k] : null;
     const pv = P ? P[row.k] : null;
@@ -846,7 +851,7 @@ function paceTable(forecast, fc){
     ['Total domestic', 'dom', 0],
     ['Total use', 'total_use', 0],
     ['Ending stocks', 'end', 0],
-    ['Stocks / use', 'su', 1],
+    ['Stocks to use', 'su', 1],
   ];
   let html = `<table class="term-table bal-table">${fitColgroup([2.2,1.2,1])}<thead><tr><th>${fc} at CGC pace</th><th>Pace</th><th>vs forecast</th></tr></thead><tbody>`;
   lines.forEach(([name, key, dec])=>{
@@ -854,7 +859,8 @@ function paceTable(forecast, fc){
     const dlt = (pace!=null && base!=null) ? pace-base : null;
     const txt = pace==null ? na() : (key==='su' ? pace.toFixed(1)+'%' : Math.round(pace).toLocaleString());
     const vs = dlt==null ? na() : (key==='su' ? (dlt>=0?'+':'')+dlt.toFixed(1)+'pp' : fmtChg(dlt, dec));
-    html += `<tr><td>${name}</td><td class="latest">${txt}</td><td class="${chgClass(dlt, dec)}">${vs}</td></tr>`;
+    const tip = key==='su' ? ' title="Ending stocks divided by total use."' : '';
+    html += `<tr><td${tip}>${name}</td><td class="latest">${txt}</td><td class="${chgClass(dlt, dec)}">${vs}</td></tr>`;
   });
   html += `</tbody></table>`;
   return `<div class="sec-hdr">At CGC pace</div>`+panelWrap('CGC PACE', `Week ${w}. Exports and crush follow the share of the crop year reached in earlier years.`, html);
@@ -984,7 +990,7 @@ function cgcBalanceHtml(){
     {k:'total_use', n:'Total use', cls:'row-total'},
     {sec:'Balance'},
     {k:'end', n:'Ending stocks', cls:'row-ending'},
-    {k:'su', n:'Stocks / use', cls:'row-stu', pct:true}
+    {k:'su', n:'Stocks to use', cls:'row-stu', pct:true, tip:'Ending stocks divided by total use.'}
   ];
   const show = (v, row) => v==null ? na() : (row.pct ? Number(v).toFixed(1)+'%' : (row.d ? Number(v).toFixed(row.d) : Math.round(v).toLocaleString()));
   const mark = cy => cy===fc ? ' f' : (estYears.includes(cy) ? ' e' : '');
@@ -994,7 +1000,7 @@ function cgcBalanceHtml(){
   let body = '';
   rows.forEach(row=>{
     if(row.sec){ body += `<tr class="row-section"><td colspan="${cols.length+3}">${row.sec}</td></tr>`; return; }
-    body += `<tr class="${row.cls||''}"><td>${row.n}</td>`;
+    body += `<tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}>${row.n}</td>`;
     cols.forEach(cy=>{ body += `<td class="${cy===fc?'latest':''}">${show(Y[cy][row.k], row)}</td>`; });
     const cur = Y[fc] ? Y[fc][row.k] : null;
     const pv = P ? P[row.k] : null;
@@ -2257,9 +2263,8 @@ function summaryPctileText(p){ return p===null||p===undefined ? na() : cftcOrdin
 // Stocks-to-use cell: just the rank vs history (the actual stocks/use % is in the hover text)
 function summaryStuCell(o, first, world){
   const cls = (first ? 'grp-l ' : '') + summaryPctileClass(o ? o.p : null);
-  const def = world ? 'ending stocks / domestic use' : 'ending stocks / (domestic use + exports)';
   if(!o) return `<td class="${cls}">${na()}</td>`;
-  return `<td class="${cls}" title="Rank vs history (higher = looser) · ${def} ${fmtStu(o.v)}">${summaryPctileText(o.p)}</td>`;
+  return `<td class="${cls}" title="Rank vs history (higher means looser). ${stuTip(world)} ${fmtStu(o.v)}">${summaryPctileText(o.p)}</td>`;
 }
 
 // This week and the week after it. After the last slot ("Dec 28") the next week is early January; slot 0 ("Dec 29") is
@@ -3141,7 +3146,7 @@ function buildOilBalanceTable(yearDataFn, years, includeYoy, allYearsFull, world
     {type:'total', keys:['dc','ex'], label:'Total use'},
     {type:'section', label:'Balance'},
     {type:'row', key:'es', label:'Ending stocks', cls:'row-ending'},
-    {type:'stu', label: worldStu ? 'Stocks / use % — ending / domestic use' : 'Stocks / use % — ending / (domestic use + exports)', cls:'row-stu'},
+    {type:'stu', label:'Stocks to use', tip:stuTip(worldStu), cls:'row-stu'},
     {type:'stu_pctile', label:'S/U percentile rank (' + fullYears.length + 'yr hist)', cls:'row-pctile'},
   ];
 
@@ -3190,7 +3195,7 @@ function buildOilBalanceTable(yearDataFn, years, includeYoy, allYearsFull, world
       alt = false; return;
     }
     const cls = [row.cls||'', alt?'row-alt':''].filter(Boolean).join(' ');
-    html += `<tr class="${cls}"><td>${row.label}</td>`;
+    html += `<tr class="${cls}"><td${row.tip?` title="${row.tip}"`:''}>${row.label}</td>`;
     alt = !alt;
     const vals = years.map(y=>displayVal(row,y));
     for(let i=0;i<years.length;i++){
