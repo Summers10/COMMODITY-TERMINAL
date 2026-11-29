@@ -938,6 +938,7 @@ const WX_FOR = {
 };
 let balancePick = {};
 let WHEAT_CLASS = null;
+let wheatClassPick = 'Hard Red Winter';
 let commExportPick = {};
 let commExportView = 'wow';
 
@@ -1001,10 +1002,16 @@ function wheatClassHtml(){
   if(!d || !d.series){
     return `<div class="panel"><div class="panel-hdr"><span class="panel-title">US by class</span></div><p class="legend-line">${na()}</p></div>`;
   }
-  const cols = d.columns || [];
-  const priorCol = cols.find(c=>c.role==='prior');
-  const curCol = cols.find(c=>c.role==='current');
-  const n = 1 + cols.length + (priorCol?1:0);
+  const classes = (d.classes||[]).filter(name=>name!=='Total');
+  if(!classes.length){
+    return `<div class="panel"><div class="panel-hdr"><span class="panel-title">US by class</span></div><p class="legend-line">${na()}</p></div>`;
+  }
+  if(!classes.includes(wheatClassPick)) wheatClassPick = classes[0];
+  const series = (d.series||{})[wheatClassPick] || {};
+  const yearIds = (d.years||Object.keys(series).filter(id=>/^\d{4}$/.test(id))).filter(id=>series[id]).sort();
+  const shown = yearIds.slice(-HIST_YEARS);
+  const latest = shown[shown.length-1];
+  const wasdeYears = new Set(d.wasde_years||[]);
   const rows = [
     {sec:'Supply'},
     {k:'bs', n:'Beginning stocks'},
@@ -1027,50 +1034,56 @@ function wheatClassHtml(){
     if(currentUnit==='bu') return v;
     return Math.round(v * 1000 / BU_PER_MT.Wheat);
   };
+  const stuOf = bucket => (!bucket || bucket.es==null || bucket.use==null || !bucket.use) ? null : (bucket.es/bucket.use)*100;
   const txt = v => {
     if(v==null) return na();
-    if(typeof v==='number' && !Number.isInteger(v)) return v.toLocaleString(undefined,{minimumFractionDigits:1, maximumFractionDigits:1});
-    return Number(v).toLocaleString();
+    return Number(v).toLocaleString(undefined,{maximumFractionDigits:3});
   };
-  const stuOf = bucket => (!bucket || bucket.es==null || bucket.use==null || !bucket.use) ? null : (bucket.es/bucket.use)*100;
-  let head = `<tr><th>Item</th>`;
-  cols.forEach(c=>{ head += `<th class="${c.role==='current'?'latest':''}" title="${c.title||''}">${c.label}</th>`; });
-  if(priorCol) head += `<th>Chg</th>`;
-  head += `</tr>`;
-  let body = '';
-  (d.classes||[]).forEach(name=>{
-    const series = d.series[name] || {};
+  let toggles = `<div class="toggle" id="wheat-class-toggle" style="flex-wrap:wrap;overflow:visible;margin:8px 0">`;
+  classes.forEach(name=>{
     const [short, full] = wheatClassLabel(name);
-    body += `<tr class="cftc-row-section"><td colspan="${n}" title="${full}" style="text-transform:none">${short}</td></tr>`;
-    rows.forEach(row=>{
-      if(row.sec){ body += `<tr class="row-section"><td colspan="${n}">${row.sec}</td></tr>`; return; }
-      body += `<tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}>${row.n}</td>`;
-      const shown = {};
-      cols.forEach(c=>{
-        const bucket = series[c.id] || {};
-        const v = row.k==='stu' ? stuOf(bucket) : vol(bucket[row.k]);
-        shown[c.id] = v;
-        body += `<td class="${c.role==='current'?'latest':''}">${row.k==='stu'?fmtStu(v):txt(v)}</td>`;
-      });
-      if(priorCol && curCol){
-        const a = shown[curCol.id], b = shown[priorCol.id];
-        const chg = (a==null || b==null) ? null : a-b;
-        const dec = row.k==='stu' ? 1 : (Number.isInteger(a) && Number.isInteger(b) ? 0 : 1);
-        const cell = chg==null ? na() : (row.k==='stu' ? ((chg>0?'+':'')+chg.toFixed(1)+'pp') : fmtChg(chg, dec));
-        body += `<td class="${chgClass(chg, dec)}">${cell}</td>`;
-      }
-      body += `</tr>`;
-    });
+    toggles += `<button type="button" class="tbtn wheat-class-btn${name===wheatClassPick?' active':''}" data-wclass="${name}" title="${full}" style="text-transform:none">${short}</button>`;
   });
+  toggles += `</div>`;
+  const n = 1 + shown.length + 2;
+  let head = `<tr><th>Item</th>`;
+  shown.forEach(y=>{
+    const my = `${y}/${String((Number(y)+1)%100).padStart(2,'0')}`;
+    const src = wasdeYears.has(y) ? `WASDE-${d.wasde_number||''}` : 'USDA ERS Wheat Data';
+    head += `<th class="${y===latest?'latest':''}" title="${my}, ${src}">${y}</th>`;
+  });
+  head += `<th class="grp-l" title="${d.prior_title||'WASDE previous-month column, where it is printed'}">Prior</th><th>Chg</th></tr>`;
+  let body = '';
+  const prior = series.prior || {};
+  rows.forEach(row=>{
+    if(row.sec){ body += `<tr class="row-section"><td colspan="${n}">${row.sec}</td></tr>`; return; }
+    body += `<tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}>${row.n}</td>`;
+    const shownVals = {};
+    shown.forEach(y=>{
+      const bucket = series[y] || {};
+      const v = row.k==='stu' ? stuOf(bucket) : vol(bucket[row.k]);
+      shownVals[y] = v;
+      body += `<td class="${y===latest?'latest':''}">${row.k==='stu'?fmtStu(v):txt(v)}</td>`;
+    });
+    const pv = row.k==='stu' ? stuOf(prior) : vol(prior[row.k]);
+    const cv = shownVals[latest];
+    const chg = (cv==null || pv==null) ? null : cv-pv;
+    const dec = row.k==='stu' ? 1 : 0;
+    const cell = chg==null ? na() : (row.k==='stu' ? ((chg>0?'+':'')+chg.toFixed(1)+'pp') : fmtChg(chg, dec));
+    body += `<td class="grp-l">${row.k==='stu'?fmtStu(pv):txt(pv)}</td><td class="${chgClass(chg, dec)}">${cell}</td></tr>`;
+  });
+  const ers = d.ers || {};
+  const [short, full] = wheatClassLabel(wheatClassPick);
   const unit = currentUnit==='bu' ? 'Million bu, as printed' : '1000 MT, converted from the printed million bushels';
   const lines = [
-    (d.title||'U.S. Wheat by Class: Supply and Use')+' · USDA WASDE'+(d.wasde_number?'-'+d.wasde_number:'')+'.',
-    d.official_url || d.source_url || 'Source: —',
-    d.source_url && d.official_url && d.source_url!==d.official_url ? ('Fetched from '+d.source_url) : '',
+    `${full}. ${d.overlap||''}`,
+    d.official_url || d.source_url || 'WASDE: —',
+    d.source_url && d.official_url && d.source_url!==d.official_url ? ('WASDE file read from '+d.source_url) : '',
+    `ERS: ${ers.file_url||ers.page||'—'} (${ers.member||'tables 5–11'}), ${ers.via||'—'}, dated ${ers.dated||'—'}.`,
     'Release: '+(d.report_month||'—')+'. Last fetch: '+fmtStamp(d.fetched_at)+'.',
     'Stocks to use is ending stocks divided by total use in that column. A cell the file does not print is a dash.'
   ].filter(Boolean);
-  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">US by class</span><span class="panel-sub">${unit}</span>${provMark(lines, null)}</div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([2.2, ...cols.map(()=>1), ...(priorCol?[0.9]:[])])}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${short}</span><span class="panel-sub">${unit}</span>${provMark(lines, null)}</div><div style="padding:0 0 4px">${toggles}</div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([2.4, ...shown.map(()=>1), 1.1, 0.9])}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function cgcBalanceHtml(){
   if(!SD || !SD.crops || !SD.crops.canola) return `<p class="legend-line">${na()}</p>`;
@@ -1348,6 +1361,11 @@ function wireUsda(root){
       balancePick[currentComm] = bal.dataset.bal;
       refreshBalance();
       return;
+    }
+    const wclass = ev.target.closest('#wheat-class-toggle .tbtn');
+    if(wclass && root.contains(wclass)){
+      wheatClassPick = wclass.dataset.wclass;
+      refreshBalance();
     }
   });
 }
