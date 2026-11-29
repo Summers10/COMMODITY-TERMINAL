@@ -196,7 +196,9 @@ def test_saved_wheat_by_class_is_the_wasde_xml():
     assert "Ending stocks divided by total use." in page
     doc = json.loads((ROOT / "data" / "wheat_class.json").read_text())
     psd = json.loads((ROOT / "data" / "psd_data.json").read_text())
-    assert doc["source_url"].startswith("https://www.usda.gov/oce/commodity/wasde/wasde")
+    source = doc.get("official_url") or doc["source_url"]
+    assert source.startswith("https://www.usda.gov/oce/commodity/wasde/wasde")
+    assert source.endswith(".xml")
     assert doc["source_url"].endswith(".xml")
     assert doc["wasde_number"] == str(psd["_meta"]["wasde_number"])
     assert doc["classes"] == [

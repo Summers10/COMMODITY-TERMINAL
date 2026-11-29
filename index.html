@@ -1048,10 +1048,11 @@ function wheatClassHtml(){
   const unit = currentUnit==='bu' ? 'Million bu, as printed' : '1000 MT, converted from the printed million bushels';
   const lines = [
     (d.title||'U.S. Wheat by Class: Supply and Use')+' · USDA WASDE'+(d.wasde_number?'-'+d.wasde_number:'')+'.',
-    d.source_url || 'Source: —',
+    d.official_url || d.source_url || 'Source: —',
+    d.source_url && d.official_url && d.source_url!==d.official_url ? ('Fetched from '+d.source_url) : '',
     'Release: '+(d.report_month||'—')+'. Last fetch: '+fmtStamp(d.fetched_at)+'.',
     'Stocks to use is ending stocks divided by total use in that column. A cell the file does not print is a dash.'
-  ];
+  ].filter(Boolean);
   return `<div class="panel"><div class="panel-hdr"><span class="panel-title">US by class</span><span class="panel-sub">${unit}</span>${provMark(lines, null)}</div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([2.2, ...cols.map(()=>1), ...(priorCol?[0.9]:[])])}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function cgcBalanceHtml(){
