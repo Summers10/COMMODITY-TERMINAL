@@ -81,7 +81,7 @@ def test_yield_rows_are_not_treated_as_additive():
 
 def test_canola_sheet_balances_and_matches_the_october_outlook():
     sd = load("sd.json")
-    assert sd["aafc"]["date"] == "2026-10-20"
+    assert sd["aafc"]["date"] == "2026-11-19"
     assert age(sd["aafc"]["date"]) <= 45
     canola = sd["crops"]["canola"]
     for year, row in canola["years"].items():
@@ -96,10 +96,10 @@ def test_canola_sheet_balances_and_matches_the_october_outlook():
     assert fc["src"] == "AAFC"
     assert fc["prod"] == 22051
     assert fc["exp"] == 7700
-    assert fc["fi"] == 13900
-    assert fc["end"] == 1968
+    assert fc["fi"] == 14000
+    assert fc["end"] == 1868
     mom = fc["end"] - canola["prior"]["end"]
-    assert mom == fc["end"] - 1979
+    assert mom == fc["end"] - 1968
 
 
 def test_cftc_latest_week_change_matches_the_previous_row():

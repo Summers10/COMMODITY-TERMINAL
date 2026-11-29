@@ -32,9 +32,7 @@ CROP = {
     "sd": "Canola",
     "ayp": "Canola (rapeseed)",
     "aafc": r"^canola",
-    "lb_bu": 50.0,
 }
-HA_TO_AC = 2.471053814
 TOL = 3.0
 
 
@@ -94,9 +92,13 @@ def parse_statcan_sd(blob):
     for cy, d in years.items():
         def g(n, d=d):
             return d.get(n, 0.0)
-        fi = g("Human food") + g("Industrial use")
+        food = d.get("Human food")
+        industrial = d.get("Industrial use")
         fwd = g("Animal feed, waste and dockage")
         dom = g("Total domestic disappearance")
+        # Kept so the sheet still balances. The page prints food and industrial
+        # as the two published lines, never this sum.
+        fi = (food or 0.0) + (industrial or 0.0)
         out[cy] = {
             "beg": g("Total beginning stocks"),
             "prod": g("Production"),
@@ -104,7 +106,11 @@ def parse_statcan_sd(blob):
             "supply": g("Total supplies"),
             "exp": g("Total exports"),
             "fi": fi,
+            "food": food,
+            "ind": industrial,
             "fwd": fwd,
+            "seed": d.get("Seed requirements"),
+            "loss": d.get("Loss in handling"),
             "seed_other": dom - fi - fwd,
             "dom": dom,
             "end": g("Total ending stocks"),
@@ -116,7 +122,9 @@ def parse_statcan_sd(blob):
 def parse_statcan_ayp(blob):
     keep = {
         "Harvested area (acres)": "ac_harv",
+        "Harvested area (hectares)": "ha",
         "Average yield (bushels per acre)": "bu_ac",
+        "Average yield (kilograms per hectare)": "kg_ha",
     }
     out = {}
     for r, ix in statcan_rows(blob, CROP["ayp"], "Type of crop"):
@@ -126,7 +134,9 @@ def parse_statcan_ayp(blob):
             continue
         cy = cy_label(int(r[ix["REF_DATE"]][:4]))
         slot = out.setdefault(cy, {})
-        slot[metric] = float(v) / 1000.0 if metric.startswith("ac_") else float(v)
+        # Acres are stored in thousands, matching the old sheet. Hectares and
+        # kilograms per hectare stay as 32-10-0359 prints them.
+        slot[metric] = float(v) / 1000.0 if metric == "ac_harv" else float(v)
     return out
 
 
@@ -293,37 +303,31 @@ def build(sd, ayp, latest, latest_date, latest_url, prior, prior_date):
         else:
             years[cy] = dict(sheet)
     for cy, sheet in years.items():
-        area = ayp.get(cy)
-        area_published = bool(area and "ac_harv" in area)
-        if area_published:
+        # 32-10-0359 belongs on a finalised StatCan year. An AAFC column
+        # keeps the outlook's own area and yield.
+        area = ayp.get(cy) if sheet.get("src") == "StatsCan" else None
+        if area and "ac_harv" in area:
             sheet["ac_harv"] = area["ac_harv"]
             sheet["bu_ac"] = area.get("bu_ac")
-        elif sheet.get("ha_harv"):
-            sheet["ac_harv"] = sheet["ha_harv"] * HA_TO_AC
-            if sheet.get("t_ha"):
-                sheet["bu_ac"] = sheet["t_ha"] * 2204.62262 / CROP["lb_bu"] / HA_TO_AC
+        if area and area.get("ha") is not None:
+            sheet["ha"] = area["ha"]
+        if area and area.get("kg_ha") is not None:
+            sheet["kg_ha"] = area["kg_ha"]
         sheet["total_use"] = sheet["exp"] + sheet["dom"]
         sheet["su"] = sheet["end"] / sheet["total_use"] * 100 if sheet["total_use"] else None
-        # Kept for the balance check. The page must not print these.
+        # Kept for the balance check and the summary rank. The page must not print these.
         derived = ["total_use", "su", "seed_other"]
         if sheet.get("src") == "StatsCan":
             derived.append("fi")  # Human food plus Industrial use
         else:
             derived.append("beg")  # total supply minus production minus imports
-        if not area_published:
-            derived.extend(["ac_harv", "bu_ac"])
         sheet["derived"] = derived
     prior_fc = None
     if prior and forecast in prior:
         prev = dict(prior[forecast])
         prev["total_use"] = prev["exp"] + prev["dom"]
         prev["su"] = prev["end"] / prev["total_use"] * 100 if prev["total_use"] else None
-        cur = years[forecast]
-        if prev.get("ha_harv") and cur.get("ha_harv") and cur.get("ac_harv"):
-            prev["ac_harv"] = cur["ac_harv"] * prev["ha_harv"] / cur["ha_harv"]
-        if prev.get("t_ha") and cur.get("t_ha") and cur.get("bu_ac"):
-            prev["bu_ac"] = cur["bu_ac"] * prev["t_ha"] / cur["t_ha"]
-        prev["derived"] = ["total_use", "su", "seed_other", "beg", "ac_harv", "bu_ac"]
+        prev["derived"] = ["total_use", "su", "seed_other", "beg"]
         prior_fc = prev
     elif prior:
         warns.append(f"prior AAFC report has no {forecast} column")
