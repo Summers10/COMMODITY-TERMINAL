@@ -191,7 +191,7 @@ def test_wheat_by_class_parser_leaves_blank_cells_blank():
 
 def test_saved_wheat_by_class_is_the_wasde_xml():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert "US by class" in page and "__cgc" in page
+    assert "US by class" in page and "appendCanolaWeekly(root)" in page
     assert "sd-toggle" not in page
     assert "Ending stocks divided by total use." in page
     doc = json.loads((ROOT / "data" / "wheat_class.json").read_text())

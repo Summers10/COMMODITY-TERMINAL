@@ -240,7 +240,7 @@ function loadGlance(){
   ]).then(([e,c,g])=>{
     ENERGY = e; CATTLE = c; CGC = g;
     if(typeof renderSummary==='function' && usdaReady && cftcReady && exportsReady) renderSummary();
-    if(typeof refreshBalance==='function' && typeof currentComm!=='undefined' && currentComm==='Rapeseed/Canola' && balancePick['Rapeseed/Canola']==='__cgc') refreshBalance();
+    if(typeof appendCanolaWeekly==='function' && typeof currentComm!=='undefined' && currentComm==='Rapeseed/Canola') appendCanolaWeekly(document.getElementById('root'));
   });
 }
 loadGlance();
