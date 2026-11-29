@@ -63,6 +63,7 @@ body.light{
 .bal-table th.latest{color:var(--amber);font-weight:900;border-bottom:2px solid var(--amber)}
 .bal-table th.yoy{color:var(--text3);font-style:italic}
 .bal-table td{padding:3px 3px;text-align:right;border-bottom:1px solid var(--border);color:var(--text2);white-space:normal;overflow-wrap:anywhere;background:var(--bg)}
+.calc-mark{color:var(--text3);font-size:9px;margin-left:1px}
 .bal-table td:first-child{text-align:left;color:var(--text);font-weight:700}
 td.latest{color:var(--amber) !important;font-weight:800 !important}
 .row-section td{background:var(--section-bg);color:var(--text3) !important;letter-spacing:.08em;text-transform:uppercase;padding:5px 10px 4px;border-top:1px solid var(--border2)}
@@ -777,10 +778,10 @@ function renderCanolaCgcPage(root){
     if(row.sec){ body += `<tr class="row-section"><td colspan="${cols.length+3}">${row.sec}</td></tr>`; return; }
     body += `<tr class="${row.cls||''}"><td>${row.n}</td>`;
     cols.forEach(cy=>{ body += canadaCell(Y[cy], row, cy===fc?'latest':''); });
-    const cur = canadaShown(canadaLine(Y[fc], row).v, row);
-    const pv = canadaShown(canadaLine(P, row).v, row);
+    const curL = canadaLine(Y[fc], row), pvL = canadaLine(P, row);
+    const cur = canadaShown(curL.v, row), pv = canadaShown(pvL.v, row);
     const chg = (cur!=null && pv!=null) ? cur-pv : null;
-    body += canadaCell(P, row, 'grp-l prior')+`<td class="${chgClass(chg, 0)}">${canadaChgText(chg, row)}</td></tr>`;
+    body += canadaCell(P, row, 'grp-l prior')+canadaChgCell(chg, row, !!(curL.calc||pvL.calc))+`</tr>`;
   });
   const dated = SD.aafc && SD.aafc.date ? SD.aafc.date : '';
   const priorDated = SD.aafc && SD.aafc.prior_date ? SD.aafc.prior_date : '';
@@ -1074,18 +1075,21 @@ function canadaBalanceRows(){
     {k:'supply', n:'Total supply', cls:'row-total', vol:true, line:'Total supplies', aafc:'Total supply, thousand tonnes'},
     {sec:'Use'},
     {k:'exp', n:'Exports', vol:true, line:'Total exports', aafc:'Exports, thousand tonnes'},
-    {k:'food', n:'Human food', vol:true, line:'Human food'},
     {k:'ind', n:'Industrial use', vol:true, line:'Industrial use'},
-    {k:'fi', n:'Food and industrial', vol:true, line:'Food and industrial use', aafc:'Food and industrial use, thousand tonnes'},
     {k:'fwd', n:'Feed, waste & dockage', vol:true, line:'Animal feed, waste and dockage', aafc:'Feed, waste and dockage, thousand tonnes'},
     {k:'seed', n:'Seed', vol:true, line:'Seed requirements'},
     {k:'loss', n:'Loss in handling', vol:true, line:'Loss in handling'},
     {k:'dom', n:'Total domestic', cls:'row-total', vol:true, line:'Total domestic disappearance', aafc:'Total domestic use, thousand tonnes'},
-    {k:'total_use', n:'Total use', cls:'row-total', vol:true, line:'Total use'},
+    {k:'total_use', n:'Total use', cls:'row-total', vol:true, calc:true},
     {sec:'Balance'},
     {k:'end', n:'Ending stocks', cls:'row-ending', vol:true, line:'Total ending stocks', aafc:'Carry-out stocks, thousand tonnes'},
-    {k:'su', n:'Stocks to use', cls:'row-stu', line:'Stocks to use'}
+    {k:'su', n:'Stocks to use', cls:'row-stu', pct:true, calc:true}
   ];
+}
+const CANADA_CALC = 'Calculated from published StatCan/AAFC figures';
+function canadaPublished(rec, key){
+  if(!rec || rec[key]==null || (rec.derived||[]).includes(key)) return null;
+  return Number(rec[key]);
 }
 function canadaLine(rec, row){
   if(!rec) return {v:null, title:''};
@@ -1108,6 +1112,21 @@ function canadaLine(rec, row){
     }
     return {v:null, title:''};
   }
+  if(row.k==='ind' && rec.src==='AAFC'){
+    const fi = canadaPublished(rec, 'fi');
+    return fi==null ? {v:null, title:''} : {v:fi, title:'AAFC publishes food and industrial use as one line'};
+  }
+  if(row.k==='total_use'){
+    const exp = canadaPublished(rec, 'exp'), dom = canadaPublished(rec, 'dom');
+    if(exp==null || dom==null) return {v:null, title:''};
+    return {v:exp+dom, title:CANADA_CALC, calc:true};
+  }
+  if(row.k==='su'){
+    const exp = canadaPublished(rec, 'exp'), dom = canadaPublished(rec, 'dom'), end = canadaPublished(rec, 'end');
+    const use = (exp==null || dom==null) ? null : exp+dom;
+    if(end==null || !use) return {v:null, title:''};
+    return {v:end/use*100, title:CANADA_CALC, calc:true};
+  }
   if(rec[row.k]==null || derived.includes(row.k)) return {v:null, title:''};
   const who = rec.src==='AAFC' ? 'AAFC Canada Outlook' : 'Statistics Canada 32-10-0013';
   const name = rec.src==='AAFC' && row.aafc ? row.aafc : row.line;
@@ -1115,6 +1134,7 @@ function canadaLine(rec, row){
 }
 function canadaText(v, row){
   if(v==null || isNaN(v)) return na();
+  if(row.pct) return Number(v).toFixed(1)+'%';
   if(row.kind==='yield') return Number(v).toLocaleString(undefined, {maximumFractionDigits:3});
   if(row.kind==='area' || (row.vol && currentUnit!=='bu')){
     const t = Math.round(Number(v)*10)/10;
@@ -1130,6 +1150,10 @@ function canadaShown(v, row){
 }
 function canadaChgText(chg, row){
   if(chg==null || isNaN(chg)) return na();
+  if(row.pct){
+    const r = Number(chg.toFixed(1));
+    return (r===0 ? '0.0' : (r>0?'+':'')+r.toFixed(1))+'pp';
+  }
   if(row.kind==='yield'){
     const r = Number(chg.toFixed(3));
     if(r===0) return '0';
@@ -1141,7 +1165,14 @@ function canadaChgText(chg, row){
 function canadaCell(rec, row, cls){
   const got = canadaLine(rec, row);
   const title = got.v==null ? '' : ` title="${String(got.title).replace(/"/g,'')}"`;
-  return `<td class="${cls}"${title}>${canadaText(got.v, row)}</td>`;
+  const star = got.calc && got.v!=null ? '<sup class="calc-mark">*</sup>' : '';
+  return `<td class="${cls}"${title}>${canadaText(got.v, row)}${star}</td>`;
+}
+function canadaChgCell(chg, row, calc){
+  const marked = calc && chg!=null;
+  const title = marked ? ` title="${CANADA_CALC}"` : '';
+  const star = marked ? '<sup class="calc-mark">*</sup>' : '';
+  return `<td class="${chgClass(chg, row.pct?1:0)}"${title}>${canadaChgText(chg, row)}${star}</td>`;
 }
 function statcanBalanceHtml(){
   if(!SD || !SD.crops || !SD.crops.canola) return `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC</span></div><p class="legend-line">${na()}</p></div>`;
@@ -1162,18 +1193,18 @@ function statcanBalanceHtml(){
     if(row.sec){ body += `<tr class="row-section"><td colspan="${cols.length+3}">${row.sec}</td></tr>`; return; }
     body += `<tr class="${row.cls||''}"><td>${row.n}</td>`;
     cols.forEach(cy=>{ body += canadaCell(Y[cy], row, cy===fc?'latest':''); });
-    const cur = canadaShown(canadaLine(Y[fc], row).v, row);
-    const pv = canadaShown(canadaLine(P, row).v, row);
+    const curL = canadaLine(Y[fc], row), pvL = canadaLine(P, row);
+    const cur = canadaShown(curL.v, row), pv = canadaShown(pvL.v, row);
     const chg = (cur!=null && pv!=null) ? cur-pv : null;
     body += canadaCell(P, row, 'grp-l prior');
-    body += `<td class="${chgClass(chg, 0)}">${canadaChgText(chg, row)}</td></tr>`;
+    body += canadaChgCell(chg, row, !!(curL.calc||pvL.calc))+`</tr>`;
   });
   const dated = SD.aafc && SD.aafc.date ? SD.aafc.date : '';
   const lines = [
     'Statistics Canada 32-10-0013, supply and disposition, thousand tonnes, and 32-10-0359, harvested area in hectares and yield in kilograms per hectare.',
     'AAFC Canada Outlook for Principal Field Crops'+(dated?' '+dated:'')+'. Area is the printed thousand hectares and yield the printed tonnes per hectare.',
     (SD.aafc && SD.aafc.url) || 'https://agriculture.canada.ca/en/sector/crops/reports-statistics',
-    'The tonne rows follow the unit toggle. Area and yield stay in the published metric units. A line neither department prints is a dash.'
+    'The tonne rows follow the unit toggle. Area and yield stay in the published metric units. A line neither department prints is a dash. A star is calculated from the published figures in that column.'
   ];
   const sub = currentUnit==='bu' ? 'Million bu' : '1000 t';
   return `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC</span><span class="panel-sub">${sub}</span>${provMark(lines, null)}</div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([2.3, ...cols.map(()=>1), 1, 0.8])}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
