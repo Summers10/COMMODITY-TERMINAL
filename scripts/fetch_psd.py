@@ -540,7 +540,16 @@ def fetch_wheat_by_class():
     if blocked:
         doc["fetch_note"] = blocked
     doc["fetched_at"] = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
-    return doc
+    from wheat_class import load_ers_supply_text, merge_wheat_class
+
+    def _get(target):
+        req = urllib.request.Request(target, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            return resp.read()
+
+    ers_text, ers_meta = load_ers_supply_text(_get)
+    print(f"  ERS wheat history via {ers_meta.get('via')}: {ers_meta.get('file_url')}")
+    return merge_wheat_class(doc, ers_text, ers_meta)
 
 
 def write_wheat_class(doc):

@@ -202,20 +202,24 @@ def test_saved_wheat_by_class_is_the_wasde_xml():
     assert doc["source_url"].endswith(".xml")
     assert doc["wasde_number"] == str(psd["_meta"]["wasde_number"])
     assert doc["classes"] == [
-        "Hard Red Winter", "Hard Red Spring", "Soft Red Winter", "White", "Durum", "Total"
+        "Hard Red Winter", "Hard Red Spring", "Soft Red Winter", "White", "Durum"
     ]
+    assert "Total" not in doc["classes"]
+    assert "wheat-class-btn" in page
+    assert doc["years"][0] == "1984" and doc["years"][-1] == "2026"
+    assert set(doc["wasde_years"]) == {"2025", "2026"}
     needed = {"bs", "pr", "im", "ts", "food", "seed", "feed", "dc", "ex", "use", "es"}
-    year_ids = [c["id"] for c in doc["columns"] if c["role"] != "prior"]
-    assert year_ids
-    for name in doc["classes"]:
-        for year in year_ids:
-            assert needed <= set(doc["series"][name][year])
-            assert "stu" not in doc["series"][name][year]
-        parts = [doc["series"][c][year_ids[0]]["bs"] for c in doc["classes"] if c != "Total"]
-        assert abs(sum(parts) - doc["series"]["Total"][year_ids[0]]["bs"]) <= 1
-    prior = doc["series"]["Total"].get("prior") or {}
-    assert prior.get("es") is not None
-    assert "use" not in prior
+    hrw = doc["series"]["Hard Red Winter"]
+    for year in [str(y) for y in range(2021, 2027)]:
+        assert needed <= set(hrw[year])
+        assert "stu" not in hrw[year]
+    # 2021/22 is the ERS figure. 2026/27 production is the WASDE integer, not the ERS decimal.
+    assert hrw["2021"]["pr"] == 749.878
+    assert hrw["2026"]["pr"] == 466
+    assert hrw["2026"]["es"] == 344
+    assert hrw["prior"] == {"es": 333}
+    assert doc["ers"]["member"].endswith("05_11_US_Supply_And_Disappearance.csv")
+    assert "1984" in hrw and "im" not in hrw["1984"]
 
 
 def test_canola_balance_sheet_adds_up_every_year():
