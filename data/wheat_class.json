@@ -1,5 +1,5 @@
 {
-  "source_url": "https://www.usda.gov/oce/commodity/wasde/wasde1126.xml",
+  "source_url": "https://esmis.nal.usda.gov/sites/default/release-files/796142/wasde1126.xml",
   "wasde_number": "677",
   "report_month": "November 2026",
   "title": "U.S. Wheat by Class: Supply and Use",
@@ -221,5 +221,7 @@
       }
     }
   },
-  "fetched_at": "2026-11-29T13:46:18Z"
+  "official_url": "https://www.usda.gov/oce/commodity/wasde/wasde1126.xml",
+  "fetch_note": "usda.gov: HTTP Error 403: Forbidden",
+  "fetched_at": "2026-11-29T13:53:06Z"
 }
