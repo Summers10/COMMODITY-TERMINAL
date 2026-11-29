@@ -257,8 +257,16 @@ def test_canola_sheet_prints_published_lines_only():
     assert prior["ha_harv"] == 9406 and prior["t_ha"] == 2.34
     assert forecast["exp"] + forecast["dom"] == 22201
     assert abs(forecast["end"] / 22201 * 100 - 8.4140354038) < 1e-6
+    assert forecast["aafc_carry_in"] == 1889
+    assert forecast["aafc_carry_in_year"] == "2025-2026"
+    assert forecast["aafc_carry_in_date"] == "2026-11-19"
+    assert forecast["supply"] == 24069
+    assert forecast["aafc_carry_in"] + forecast["prod"] + forecast["imp"] - forecast["supply"] == 1
     assert prior["exp"] + prior["dom"] == 22101
     assert abs(prior["end"] / 22101 * 100 - 8.9045744536) < 1e-6
+    assert prior["aafc_carry_in"] == 1889
+    assert prior["aafc_carry_in_date"] == "2026-10-20"
+    assert prior["aafc_carry_in"] + prior["prod"] + prior["imp"] - prior["supply"] == 1
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     fetcher = (ROOT / "scripts" / "fetch_sd.py").read_text(encoding="utf-8")
     assert "Canada balance sheet - StatCan/AAFC" in page
@@ -267,6 +275,8 @@ def test_canola_sheet_prints_published_lines_only():
     assert "AAFC publishes food and industrial use as one line" in page
     assert "n:'Human food'" not in page
     assert "n:'Food and industrial'" not in page
+    assert "n:'Loss in handling'" not in page
+    assert "Prior-year ending stocks (source: AAFC Canada Outlook" in page
     assert "return {v:exp+dom, title:CANADA_CALC, calc:true}" in page
     assert "return {v:end/use*100, title:CANADA_CALC, calc:true}" in page
     assert "derived.includes(row.k)" in page

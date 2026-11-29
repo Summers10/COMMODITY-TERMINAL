@@ -269,6 +269,20 @@ def aafc_report_urls():
     return out
 
 
+def previous_crop_year(cy):
+    start = int(str(cy).split("-")[0])
+    return f"{start - 1}-{start}"
+
+
+def outlook_carry_in(table, forecast):
+    """Carry-out the same outlook prints for the previous crop year."""
+    prev = previous_crop_year(forecast)
+    end = ((table or {}).get(prev) or {}).get("end")
+    if end is None:
+        return None
+    return {"year": prev, "value": end}
+
+
 def check_sheet(tag, sheet, errs):
     supply = sheet["beg"] + sheet["prod"] + sheet["imp"]
     use = sheet["exp"] + sheet["dom"] + sheet["end"]
@@ -322,12 +336,23 @@ def build(sd, ayp, latest, latest_date, latest_url, prior, prior_date):
         else:
             derived.append("beg")  # total supply minus production minus imports
         sheet["derived"] = derived
+    forecast_sheet = years.get(forecast)
+    carried = outlook_carry_in(latest, forecast)
+    if forecast_sheet and forecast_sheet.get("src") == "AAFC" and carried:
+        forecast_sheet["aafc_carry_in"] = carried["value"]
+        forecast_sheet["aafc_carry_in_year"] = carried["year"]
+        forecast_sheet["aafc_carry_in_date"] = latest_date
     prior_fc = None
     if prior and forecast in prior:
         prev = dict(prior[forecast])
         prev["total_use"] = prev["exp"] + prev["dom"]
         prev["su"] = prev["end"] / prev["total_use"] * 100 if prev["total_use"] else None
         prev["derived"] = ["total_use", "su", "seed_other", "beg"]
+        carried = outlook_carry_in(prior, forecast)
+        if carried:
+            prev["aafc_carry_in"] = carried["value"]
+            prev["aafc_carry_in_year"] = carried["year"]
+            prev["aafc_carry_in_date"] = prior_date
         prior_fc = prev
     elif prior:
         warns.append(f"prior AAFC report has no {forecast} column")
