@@ -982,7 +982,6 @@ function balanceOptions(comm){
     const label = c==='United States'?'US':(c==='European Union'?'EU':c);
     opts.push({id:c, label:label, kind:'origin'});
     if(comm==='Wheat' && c==='United States') opts.push({id:'__us_class', label:'US by class', kind:'class'});
-    if(comm==='Rapeseed/Canola' && c==='Canada') opts.push({id:'__cgc', label:'CGC', kind:'cgc'});
   });
   return opts;
 }
@@ -1142,10 +1141,6 @@ function refreshBalance(){
     el.innerHTML = html + wheatClassHtml();
     return;
   }
-  if(selected.kind==='cgc'){
-    el.innerHTML = html + (typeof renderCgc==='function' ? renderCgc() : `<p class="legend-line">${na()}</p>`);
-    return;
-  }
   let inner = '';
   if(selected.kind==='exporters'){
     const names = (EXPORTERS[comm]||[]).filter(c=>countries[c]);
@@ -1158,7 +1153,13 @@ function refreshBalance(){
   el.innerHTML = html;
 }
 function appendCanolaWeekly(root){
-  if(typeof renderCgc==='function') root.insertAdjacentHTML('beforeend', renderCgc());
+  if(!root) return;
+  let box = document.getElementById('canola-weekly');
+  if(!box){
+    root.insertAdjacentHTML('beforeend', `<div id="canola-weekly"></div>`);
+    box = document.getElementById('canola-weekly');
+  }
+  box.innerHTML = (typeof renderCgc==='function') ? renderCgc() : '';
 }
 function renderCommExports(comm){
   const box = document.getElementById('comm-exports');
@@ -1277,6 +1278,7 @@ function render(){
   root.insertAdjacentHTML('beforeend', `<div id="balance-sheet"></div>`);
   refreshBalance();
   wireUsda(root);
+  if(comm==='Rapeseed/Canola') appendCanolaWeekly(root);
   appendCommodityTail(root, comm);
   const want = new URLSearchParams(location.search).get('expand');
   if(want){
@@ -3423,7 +3425,6 @@ function openPage(page, comm){
 }
 setTimeout(function(){
   var q = new URLSearchParams(location.search);
-  if(q.get('src')==='cgc') balancePick['Rapeseed/Canola'] = '__cgc';
   if(q.get('bal') && q.get('comm')) balancePick[q.get('comm')] = q.get('bal');
   var page = q.get('page');
   if(q.get('theme')) setGlobalTheme(q.get('theme'));
