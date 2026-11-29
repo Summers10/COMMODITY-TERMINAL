@@ -4,7 +4,7 @@ from pathlib import Path
 
 from scripts.fetch_cattle import parse_cof, parse_cutout, parse_inventory
 from scripts.fetch_psd import fill_world_prior_gaps
-from scripts.wasde_tables import parse_wasde
+from scripts.wasde_tables import parse_wasde, parse_wheat_by_class
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -124,6 +124,96 @@ def test_aggregate_yield_is_production_over_area_not_a_sum_of_yields():
     summed = sum((r["pr"] / r["ah"]) * bu / acres for r in records)
     assert abs(ratio - (2 * bu / acres)) < 1e-9
     assert abs(ratio - summed) > 1
+
+
+WHEAT_CLASS_XML = """<?xml version="1.0"?>
+<Report Name="wasde">
+<sr11><Report Name="sr11" Report_Month="November 2026" page_title=" WASDE - 677 - 11" sub_report_title2="U.S. Wheat by Class: Supply and Use">
+<matrix2><m2_year_group_Collection>
+<m2_year_group market_year2="2025/26 (Est.) "><m2_month_group_Collection>
+<m2_month_group attribute2="Beginning Stocks"><m2_attribute_group_Collection><m2_attribute_group forecast_month2="">
+<m2_attribute_order_Collection>
+<m2_attribute_order attribute_group2="Hard Red Winter"><m2_unit_descr1><Cell cell_value2="10" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Hard Red Spring"><m2_unit_descr1><Cell cell_value2="20" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Soft Red Winter"><m2_unit_descr1><Cell cell_value2="30" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="White"><m2_unit_descr1><Cell cell_value2="4" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Durum"><m2_unit_descr1><Cell cell_value2="1" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Total"><m2_unit_descr1><Cell cell_value2="65" /></m2_unit_descr1></m2_attribute_order>
+</m2_attribute_order_Collection></m2_attribute_group></m2_attribute_group_Collection></m2_month_group>
+<m2_month_group attribute2="Feed and Residual"><m2_attribute_group_Collection><m2_attribute_group forecast_month2="">
+<m2_attribute_order_Collection>
+<m2_attribute_order attribute_group2="Hard Red Winter"><m2_unit_descr1><Cell cell_value2="1" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Hard Red Spring"><m2_unit_descr1><Cell /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Soft Red Winter"><m2_unit_descr1><Cell cell_value2="2" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="White"><m2_unit_descr1><Cell cell_value2="-4" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Durum"><m2_unit_descr1><Cell cell_value2="1" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Total"><m2_unit_descr1><Cell cell_value2="0" /></m2_unit_descr1></m2_attribute_order>
+</m2_attribute_order_Collection></m2_attribute_group></m2_attribute_group_Collection></m2_month_group>
+</m2_month_group_Collection></m2_year_group>
+<m2_year_group market_year2="2026/27 (Proj.)"><m2_month_group_Collection>
+<m2_month_group attribute2="Ending Stocks, Total"><m2_attribute_group_Collection><m2_attribute_group forecast_month2="Nov">
+<m2_attribute_order_Collection>
+<m2_attribute_order attribute_group2="Hard Red Winter"><m2_unit_descr1><Cell cell_value2="11" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Hard Red Spring"><m2_unit_descr1><Cell cell_value2="12" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Soft Red Winter"><m2_unit_descr1><Cell cell_value2="13" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="White"><m2_unit_descr1><Cell cell_value2="14" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Durum"><m2_unit_descr1><Cell cell_value2="15" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Total"><m2_unit_descr1><Cell cell_value2="65" /></m2_unit_descr1></m2_attribute_order>
+</m2_attribute_order_Collection></m2_attribute_group></m2_attribute_group_Collection></m2_month_group>
+</m2_month_group_Collection></m2_year_group>
+<m2_year_group market_year2="2026/27 (Proj.)"><m2_month_group_Collection>
+<m2_month_group attribute2="Ending Stocks, Total"><m2_attribute_group_Collection><m2_attribute_group forecast_month2="Oct">
+<m2_attribute_order_Collection>
+<m2_attribute_order attribute_group2="Hard Red Winter"><m2_unit_descr1><Cell cell_value2="9" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Hard Red Spring"><m2_unit_descr1><Cell cell_value2="8" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Soft Red Winter"><m2_unit_descr1><Cell cell_value2="7" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="White"><m2_unit_descr1><Cell cell_value2="6" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Durum"><m2_unit_descr1><Cell cell_value2="5" /></m2_unit_descr1></m2_attribute_order>
+<m2_attribute_order attribute_group2="Total"><m2_unit_descr1><Cell cell_value2="35" /></m2_unit_descr1></m2_attribute_order>
+</m2_attribute_order_Collection></m2_attribute_group></m2_attribute_group_Collection></m2_month_group>
+</m2_month_group_Collection></m2_year_group>
+</m2_year_group_Collection></matrix2>
+</Report></sr11></Report>
+"""
+
+
+def test_wheat_by_class_parser_leaves_blank_cells_blank():
+    doc = parse_wheat_by_class(WHEAT_CLASS_XML.encode(), "https://www.usda.gov/oce/commodity/wasde/wasde1126.xml")
+    white = doc["series"]["White"]
+    assert white["2025"]["feed"] == -4
+    assert "feed" not in doc["series"]["Hard Red Spring"]["2025"]
+    assert doc["series"]["Hard Red Winter"]["2026"]["es"] == 11
+    assert doc["series"]["Hard Red Winter"]["prior"] == {"es": 9}
+    assert "stu" not in white["2025"]
+    assert doc["prior_month"] == "Oct"
+    assert doc["wasde_number"] == "677"
+
+
+def test_saved_wheat_by_class_is_the_wasde_xml():
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "US by class" in page and "__cgc" in page
+    assert "sd-toggle" not in page
+    assert "Ending stocks divided by total use." in page
+    doc = json.loads((ROOT / "data" / "wheat_class.json").read_text())
+    psd = json.loads((ROOT / "data" / "psd_data.json").read_text())
+    assert doc["source_url"].startswith("https://www.usda.gov/oce/commodity/wasde/wasde")
+    assert doc["source_url"].endswith(".xml")
+    assert doc["wasde_number"] == str(psd["_meta"]["wasde_number"])
+    assert doc["classes"] == [
+        "Hard Red Winter", "Hard Red Spring", "Soft Red Winter", "White", "Durum", "Total"
+    ]
+    needed = {"bs", "pr", "im", "ts", "food", "seed", "feed", "dc", "ex", "use", "es"}
+    year_ids = [c["id"] for c in doc["columns"] if c["role"] != "prior"]
+    assert year_ids
+    for name in doc["classes"]:
+        for year in year_ids:
+            assert needed <= set(doc["series"][name][year])
+            assert "stu" not in doc["series"][name][year]
+        parts = [doc["series"][c][year_ids[0]]["bs"] for c in doc["classes"] if c != "Total"]
+        assert abs(sum(parts) - doc["series"]["Total"][year_ids[0]]["bs"]) <= 1
+    prior = doc["series"]["Total"].get("prior") or {}
+    assert prior.get("es") is not None
+    assert "use" not in prior
 
 
 def test_canola_balance_sheet_adds_up_every_year():

@@ -423,3 +423,201 @@ def apply_to_psd(result: dict, parsed: dict) -> dict:
         for line in warnings:
             print(line)
     return prior
+
+
+# U.S. Wheat by Class, from the WASDE XML (matrix2 on the wheat supply page).
+# A cell the file does not print is omitted. Callers must not fill it.
+WHEAT_CLASS_ORDER = (
+    "Hard Red Winter",
+    "Hard Red Spring",
+    "Soft Red Winter",
+    "White",
+    "Durum",
+    "Total",
+)
+_WHEAT_CLASS_ROWS = {
+    "Beginning Stocks": "bs",
+    "Production": "pr",
+    "Imports": "im",
+    "Supply, Total": "ts",
+    "Food": "food",
+    "Seed": "seed",
+    "Feed and Residual": "feed",
+    "Domestic Use": "dc",
+    "Exports": "ex",
+    "Use, Total": "use",
+    "Ending Stocks, Total": "es",
+    "Ending Stocks": "es",
+}
+_MONTHS = {
+    "Jan": "January", "Feb": "February", "Mar": "March", "Apr": "April",
+    "May": "May", "Jun": "June", "Jul": "July", "Aug": "August",
+    "Sep": "September", "Oct": "October", "Nov": "November", "Dec": "December",
+}
+
+
+def _norm_label(value: str) -> str:
+    text = re.sub(r"[\r\n]+", " ", value or "")
+    text = re.sub(r"\s+", " ", text).strip()
+    return re.sub(r"\s+\d+/$", "", text)
+
+
+def _printed_number(raw):
+    if raw is None:
+        return None
+    text = str(raw).strip().replace(",", "")
+    if not text:
+        return None
+    val = float(text)
+    return int(val) if val.is_integer() else val
+
+
+def _year_bits(label: str):
+    m = re.search(r"(\d{4})/(\d{2})", label)
+    if not m:
+        raise ValueError(f"WASDE wheat-by-class year was not read: {label!r}")
+    return m.group(1), f"{m.group(1)}/{m.group(2)}", "Proj" in label
+
+
+def parse_wheat_by_class(xml_bytes: bytes, source_url: str) -> dict:
+    """U.S. Wheat by Class from the official WASDE XML. No filled-in cells."""
+    import xml.etree.ElementTree as ET
+
+    try:
+        root = ET.fromstring(xml_bytes)
+    except ET.ParseError as e:
+        raise ValueError(f"WASDE XML did not parse: {e}") from e
+    report = None
+    for rep in root.iter("Report"):
+        if "Wheat by Class" in (rep.attrib.get("sub_report_title2") or ""):
+            report = rep
+            break
+    if report is None:
+        raise ValueError('WASDE XML has no "U.S. Wheat by Class: Supply and Use" table')
+    matrix = report.find("matrix2")
+    if matrix is None:
+        raise ValueError("WASDE wheat-by-class matrix is missing")
+    report_month = (report.attrib.get("Report_Month") or "").strip()
+    month_abbr = report_month.split()[0][:3] if report_month else ""
+    number = re.search(r"WASDE - (\d+)", report.attrib.get("page_title") or "")
+
+    obs = []
+    year_order = []
+    for yg in matrix.findall("m2_year_group_Collection/m2_year_group"):
+        year = _norm_label(yg.attrib.get("market_year2"))
+        if year not in year_order:
+            year_order.append(year)
+        for mg in yg.findall("m2_month_group_Collection/m2_month_group"):
+            attr = _WHEAT_CLASS_ROWS.get(_norm_label(mg.attrib.get("attribute2")))
+            if not attr:
+                continue
+            groups = mg.findall("m2_attribute_group_Collection/m2_attribute_group")
+            for ag in groups:
+                month = (ag.attrib.get("forecast_month2") or "").strip()
+                for order in ag.findall("m2_attribute_order_Collection/m2_attribute_order"):
+                    cls = _norm_label(order.attrib.get("attribute_group2"))
+                    cell = order.find(".//Cell")
+                    raw = cell.attrib.get("cell_value2") if cell is not None else None
+                    obs.append((year, month, attr, cls, _printed_number(raw)))
+
+    if not obs:
+        raise ValueError("WASDE wheat-by-class table had no figures")
+    classes_seen = {row[3] for row in obs}
+    missing = [name for name in WHEAT_CLASS_ORDER if name not in classes_seen]
+    if missing:
+        raise ValueError("WASDE wheat-by-class table is missing " + ", ".join(missing))
+
+    def bucket(year, month, attr):
+        out = {}
+        for y, m, a, cls, val in obs:
+            if y == year and m == month and a == attr and val is not None and cls in WHEAT_CLASS_ORDER:
+                out[cls] = val
+        return out
+
+    columns = []
+    series = {name: {} for name in WHEAT_CLASS_ORDER}
+    prior_month = None
+    for year in year_order:
+        year_id, year_label, proj = _year_bits(year)
+        attrs = []
+        for _y, _m, attr, _c, _v in obs:
+            if _y == year and attr not in attrs:
+                attrs.append(attr)
+        current_id = year_id
+        if not proj:
+            columns.append({
+                "id": year_id,
+                "label": year_label,
+                "role": "year",
+                "title": f"{year_label} estimate",
+            })
+            for attr in attrs:
+                values = bucket(year, "", attr) or bucket(year, month_abbr, attr)
+                for cls, val in values.items():
+                    series[cls].setdefault(year_id, {})[attr] = val
+            continue
+        columns.append({
+            "id": current_id,
+            "label": year_label,
+            "role": "current",
+            "title": f"{year_label} projection" + (f", {report_month}" if report_month else ""),
+        })
+        prior_values = {name: {} for name in WHEAT_CLASS_ORDER}
+        for attr in attrs:
+            months = []
+            for _y, m, a, _c, _v in obs:
+                if _y == year and a == attr and m not in months:
+                    months.append(m)
+            named = [m for m in months if m]
+            if month_abbr and month_abbr in named:
+                current_month = month_abbr
+                others = [m for m in named if m != month_abbr]
+            elif "" in months and not named:
+                current_month = ""
+                others = []
+            elif len(named) == 1:
+                current_month = named[0]
+                others = []
+            else:
+                raise ValueError(f"WASDE wheat-by-class {year} {attr} months were {months}")
+            if len(others) > 1:
+                raise ValueError(f"WASDE wheat-by-class {year} {attr} has more than one prior month: {others}")
+            for cls, val in bucket(year, current_month, attr).items():
+                series[cls].setdefault(current_id, {})[attr] = val
+            if others:
+                if prior_month and prior_month != others[0]:
+                    raise ValueError(f"WASDE wheat-by-class prior month changed from {prior_month} to {others[0]}")
+                prior_month = others[0]
+                for cls, val in bucket(year, others[0], attr).items():
+                    prior_values[cls][attr] = val
+        if prior_month:
+            for cls, fields in prior_values.items():
+                if fields:
+                    series[cls]["prior"] = fields
+
+    if prior_month:
+        full = _MONTHS.get(prior_month, prior_month)
+        current = next(c for c in columns if c["role"] == "current")
+        columns.append({
+            "id": "prior",
+            "label": "Prior",
+            "role": "prior",
+            "title": f"{full} projection of {current['label']}, where WASDE prints it",
+        })
+
+    for name in WHEAT_CLASS_ORDER:
+        got = series[name]
+        if not any(got.get(c["id"]) for c in columns if c["role"] != "prior"):
+            raise ValueError(f"WASDE wheat-by-class row {name} had no figures")
+
+    return {
+        "source_url": source_url,
+        "wasde_number": number.group(1) if number else None,
+        "report_month": report_month or None,
+        "title": "U.S. Wheat by Class: Supply and Use",
+        "unit": "million bushels",
+        "prior_month": prior_month,
+        "columns": columns,
+        "classes": list(WHEAT_CLASS_ORDER),
+        "series": series,
+    }

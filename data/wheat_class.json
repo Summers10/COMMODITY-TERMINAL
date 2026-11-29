@@ -1,0 +1,225 @@
+{
+  "source_url": "https://www.usda.gov/oce/commodity/wasde/wasde1126.xml",
+  "wasde_number": "677",
+  "report_month": "November 2026",
+  "title": "U.S. Wheat by Class: Supply and Use",
+  "unit": "million bushels",
+  "prior_month": "Oct",
+  "columns": [
+    {
+      "id": "2025",
+      "label": "2025/26",
+      "role": "year",
+      "title": "2025/26 estimate"
+    },
+    {
+      "id": "2026",
+      "label": "2026/27",
+      "role": "current",
+      "title": "2026/27 projection, November 2026"
+    },
+    {
+      "id": "prior",
+      "label": "Prior",
+      "role": "prior",
+      "title": "October projection of 2026/27, where WASDE prints it"
+    }
+  ],
+  "classes": [
+    "Hard Red Winter",
+    "Hard Red Spring",
+    "Soft Red Winter",
+    "White",
+    "Durum",
+    "Total"
+  ],
+  "series": {
+    "Hard Red Winter": {
+      "2025": {
+        "bs": 402,
+        "pr": 806,
+        "im": 5,
+        "ts": 1214,
+        "food": 383,
+        "seed": 25,
+        "feed": 50,
+        "dc": 457,
+        "ex": 320,
+        "use": 777,
+        "es": 437
+      },
+      "2026": {
+        "bs": 437,
+        "pr": 466,
+        "im": 20,
+        "ts": 923,
+        "food": 369,
+        "seed": 25,
+        "feed": 20,
+        "dc": 414,
+        "ex": 165,
+        "use": 579,
+        "es": 344
+      },
+      "prior": {
+        "es": 333
+      }
+    },
+    "Hard Red Spring": {
+      "2025": {
+        "bs": 218,
+        "pr": 460,
+        "im": 61,
+        "ts": 738,
+        "food": 255,
+        "seed": 14,
+        "feed": 5,
+        "dc": 273,
+        "ex": 233,
+        "use": 506,
+        "es": 232
+      },
+      "2026": {
+        "bs": 232,
+        "pr": 416,
+        "im": 70,
+        "ts": 718,
+        "food": 266,
+        "seed": 14,
+        "feed": 15,
+        "dc": 295,
+        "ex": 225,
+        "use": 520,
+        "es": 198
+      },
+      "prior": {
+        "es": 197
+      }
+    },
+    "Soft Red Winter": {
+      "2025": {
+        "bs": 127,
+        "pr": 353,
+        "im": 4,
+        "ts": 484,
+        "food": 152,
+        "seed": 11,
+        "feed": 67,
+        "dc": 230,
+        "ex": 122,
+        "use": 352,
+        "es": 132
+      },
+      "2026": {
+        "bs": 132,
+        "pr": 294,
+        "im": 5,
+        "ts": 431,
+        "food": 153,
+        "seed": 11,
+        "feed": 60,
+        "dc": 224,
+        "ex": 100,
+        "use": 324,
+        "es": 106
+      },
+      "prior": {
+        "es": 105
+      }
+    },
+    "White": {
+      "2025": {
+        "bs": 80,
+        "pr": 284,
+        "im": 7,
+        "ts": 371,
+        "food": 83,
+        "seed": 6,
+        "feed": -4,
+        "dc": 85,
+        "ex": 200,
+        "use": 285,
+        "es": 86
+      },
+      "2026": {
+        "bs": 86,
+        "pr": 292,
+        "im": 5,
+        "ts": 383,
+        "food": 83,
+        "seed": 6,
+        "feed": -10,
+        "dc": 79,
+        "ex": 235,
+        "use": 314,
+        "es": 70
+      },
+      "prior": {
+        "es": 80
+      }
+    },
+    "Durum": {
+      "2025": {
+        "bs": 28,
+        "pr": 86,
+        "im": 48,
+        "ts": 162,
+        "food": 87,
+        "seed": 3,
+        "feed": 6,
+        "dc": 96,
+        "ex": 33,
+        "use": 128,
+        "es": 33
+      },
+      "2026": {
+        "bs": 33,
+        "pr": 65,
+        "im": 45,
+        "ts": 143,
+        "food": 86,
+        "seed": 3,
+        "feed": 5,
+        "dc": 94,
+        "ex": 25,
+        "use": 119,
+        "es": 24
+      },
+      "prior": {
+        "es": 24
+      }
+    },
+    "Total": {
+      "2025": {
+        "bs": 855,
+        "pr": 1989,
+        "im": 125,
+        "ts": 2969,
+        "food": 960,
+        "seed": 58,
+        "feed": 124,
+        "dc": 1141,
+        "ex": 908,
+        "use": 2049,
+        "es": 920
+      },
+      "2026": {
+        "bs": 920,
+        "pr": 1534,
+        "im": 145,
+        "ts": 2599,
+        "food": 957,
+        "seed": 59,
+        "feed": 90,
+        "dc": 1106,
+        "ex": 750,
+        "use": 1856,
+        "es": 743
+      },
+      "prior": {
+        "es": 740
+      }
+    }
+  },
+  "fetched_at": "2026-11-29T13:46:18Z"
+}
