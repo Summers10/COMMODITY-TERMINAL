@@ -175,7 +175,7 @@ function renderCgc(){
   const ly = CGC && CGC.years && CGC.years[1];
   const lines = [
     'Canadian Grain Commission Grain Statistics Weekly, Summary tab, canola only.',
-    'Week, crop-year and year-ago cells are the published Summary figures. Crush is the Process sheet.',
+    'Week, crop-year and year-ago cells are the published Summary figures. The week-over-week crush columns are the Process sheet.',
     h ? `Week ${CGC.latest_week} ending ${CGC.latest_date}.` : 'Release: —',
     'Last fetch: '+fmtStamp(CGC && CGC.updated)
   ];
@@ -185,7 +185,6 @@ function renderCgc(){
   } else {
     const rows = [
       ['Producer deliveries', h.del_wk, h.del_cy, h.del_ya],
-      ['Crush', (g && g[cur] && g[cur].crush_wk) ? g[cur].crush_wk[(CGC.latest_week||1)-1] : null, (g && g[cur] && g[cur].crush_cy) ? g[cur].crush_cy[(CGC.latest_week||1)-1] : null, (g && ly && g[ly] && g[ly].crush_cy) ? g[ly].crush_cy[(CGC.latest_week||1)-1] : null],
       ['Domestic disappearance', h.dom_wk, h.dom_cy, h.dom_ya],
       ['Exports', h.exp_wk, h.exp_cy, h.exp_ya],
       ['Commercial stocks', h.stk, null, null],
