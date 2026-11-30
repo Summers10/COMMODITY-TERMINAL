@@ -172,10 +172,9 @@ function renderCgc(){
   const h = CGC && CGC.headline && CGC.headline.grains && CGC.headline.grains.canola;
   const g = CGC && CGC.grains && CGC.grains.canola;
   const cur = CGC && CGC.current;
-  const ly = CGC && CGC.years && CGC.years[1];
   const lines = [
     'Canadian Grain Commission Grain Statistics Weekly, Summary tab, canola only.',
-    'Week, crop-year and year-ago cells are the published Summary figures. The week-over-week crush columns are the Process sheet.',
+    'Week, crop-year and year-ago cells are the published Summary figures.',
     h ? `Week ${CGC.latest_week} ending ${CGC.latest_date}.` : 'Release: —',
     'Last fetch: '+fmtStamp(CGC && CGC.updated)
   ];
@@ -196,10 +195,9 @@ function renderCgc(){
     });
     inner += `</tbody></table>`;
     const series = (g && g[cur]) || {};
-    const lyS = g && ly && g[ly];
     const n = CGC.latest_week || 0;
     const start = Math.max(1, n-7);
-    inner += `<table class="term-table bal-table" style="margin-top:8px">${fitColgroup([1.5,1,1,1,1,1,1,1])}<thead><tr><th>Week ending</th><th>Deliv wk</th><th>Deliv CY</th><th>Crush wk</th><th>Crush CY</th><th>Exp wk</th><th>Exp CY</th><th>Stocks</th></tr></thead><tbody>`;
+    inner += `<table class="term-table bal-table" style="margin-top:8px">${fitColgroup([1.7,1,1.15,1,1.15,1.1])}<thead><tr><th>Week ending</th><th>Deliv wk</th><th>Deliv CY</th><th>Exp wk</th><th>Exp CY</th><th>Stocks</th></tr></thead><tbody>`;
     for(let w=n; w>=start; w--){
       const i=w-1;
       const dt = (CGC.dates[cur]||[])[i] || na();
@@ -207,7 +205,7 @@ function renderCgc(){
         if(w===n && official!=null) return official.toLocaleString();
         return (arr && arr[i]!=null) ? arr[i].toLocaleString() : na();
       };
-      inner += `<tr class="${w===n?'row-ending':''}"><td>${dt}</td><td>${cell(series.del_wk,h.del_wk)}</td><td>${cell(series.del_cy,h.del_cy)}</td><td>${cell(series.crush_wk,null)}</td><td>${cell(series.crush_cy,null)}</td><td>${cell(series.exp_wk,h.exp_wk)}</td><td>${cell(series.exp_cy,h.exp_cy)}</td><td>${cell(series.stk,h.stk)}</td></tr>`;
+      inner += `<tr class="${w===n?'row-ending':''}"><td>${dt}</td><td>${cell(series.del_wk,h.del_wk)}</td><td>${cell(series.del_cy,h.del_cy)}</td><td>${cell(series.exp_wk,h.exp_wk)}</td><td>${cell(series.exp_cy,h.exp_cy)}</td><td>${cell(series.stk,h.stk)}</td></tr>`;
     }
     inner += `</tbody></table>`;
   }
