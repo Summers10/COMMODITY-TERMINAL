@@ -277,6 +277,17 @@ def test_canola_sheet_prints_published_lines_only():
     assert "n:'Food and industrial'" not in page
     assert "n:'Loss in handling'" not in page
     assert "Prior-year ending stocks (source: AAFC Canada Outlook" in page
+    assert "Area harvested (1000 ha)" not in page and "Yield (t/ha)" not in page
+    assert "Converted from published hectares" in page
+    assert "Converted from published t/ha (50 lb bushel)" in page
+    assert "rec.ac_harv" in page and "rec.bu_ac" in page
+    acres_per_ha = 2.471054
+    bu_per_t_ha = 2204.6226 / 50 / acres_per_ha
+    assert round(forecast["ha_harv"] * acres_per_ha) == 23243
+    assert round(forecast["t_ha"] * bu_per_t_ha, 1) == 41.8
+    assert round(prior["ha_harv"] * acres_per_ha) == 23243
+    statcan_area = crop["years"]["2025-2026"]
+    assert statcan_area["ac_harv"] == 21510.7 and statcan_area["bu_ac"] == 45.6
     assert "return {v:exp+dom, title:CANADA_CALC, calc:true}" in page
     assert "return {v:end/use*100, title:CANADA_CALC, calc:true}" in page
     assert "derived.includes(row.k)" in page
