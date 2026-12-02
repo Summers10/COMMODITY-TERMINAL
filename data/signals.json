@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-02T15:09:02+00:00",
+ "generated_at": "2026-12-02T16:24:53+00:00",
  "config": {
   "stu_bull_pct": 33,
   "stu_bear_pct": 67,
@@ -105,8 +105,8 @@
   },
   {
    "feed": "EIA",
-   "as_of": "2026-11-20",
-   "last_run": "2026-12-02 13:16",
+   "as_of": "2026-11-27",
+   "last_run": "2026-12-02 16:24",
    "cadence_days": 14
   },
   {
@@ -1606,26 +1606,26 @@
       "energy_level": {
        "state": "neutral",
        "rule_id": "energy_level",
-       "as_of": "2026-11-20",
+       "as_of": "2026-11-27",
        "inputs": {
-        "vs_avg_pct": -2.9
+        "vs_avg_pct": -1.5
        },
-       "detail": "Stocks 418.906 versus the 5-year average 431.447 (-2.9%). computed from EIA weekly levels.",
+       "detail": "Stocks 422.194 versus the 5-year average 428.535 (-1.5%). computed from EIA weekly levels.",
        "reason": null,
-       "text": "-2.9%"
+       "text": "-1.5%"
       },
       "energy_change": {
        "state": "neutral",
        "rule_id": "energy_change",
-       "as_of": "2026-11-20",
+       "as_of": "2026-11-27",
        "inputs": {
-        "delta_pp": 0.7733,
-        "change_pct": 0.2654,
-        "norm_pct": -0.5078
+        "delta_pp": 1.4595,
+        "change_pct": 0.7849,
+        "norm_pct": -0.6746
        },
-       "detail": "This week's stock change is +0.27% of the prior week. The same week of the prior five years averaged -0.51%. Difference +0.77 pp.",
+       "detail": "This week's stock change is +0.78% of the prior week. The same week of the prior five years averaged -0.67%. Difference +1.46 pp.",
        "reason": null,
-       "text": "+0.8 pp"
+       "text": "+1.5 pp"
       },
       "mm_extension": {
        "state": "neutral",
@@ -1657,15 +1657,15 @@
      "figures": [
       {
        "label": "Stocks",
-       "value": "418.906"
+       "value": "422.194"
       },
       {
        "label": "Week change",
-       "value": "+1.11"
+       "value": "+3.287"
       },
       {
        "label": "Vs 5-yr",
-       "value": "-2.9%"
+       "value": "-1.5%"
       }
      ],
      "page": "usda",
@@ -1677,26 +1677,26 @@
       "energy_level": {
        "state": "neutral",
        "rule_id": "energy_level",
-       "as_of": "2026-11-20",
+       "as_of": "2026-11-27",
        "inputs": {
-        "vs_avg_pct": 1.8
+        "vs_avg_pct": 0.3
        },
-       "detail": "Stocks 217.682 versus the 5-year average 213.904 (+1.8%). computed from EIA weekly levels.",
+       "detail": "Stocks 218.82 versus the 5-year average 218.204 (+0.3%). computed from EIA weekly levels.",
        "reason": null,
-       "text": "+1.8%"
+       "text": "+0.3%"
       },
       "energy_change": {
        "state": "neutral",
        "rule_id": "energy_change",
-       "as_of": "2026-11-20",
+       "as_of": "2026-11-27",
        "inputs": {
-        "delta_pp": -0.5638,
-        "change_pct": 0.8025,
-        "norm_pct": 1.3663
+        "delta_pp": -1.4852,
+        "change_pct": 0.5228,
+        "norm_pct": 2.0079
        },
-       "detail": "This week's stock change is +0.80% of the prior week. The same week of the prior five years averaged +1.37%. Difference -0.56 pp.",
+       "detail": "This week's stock change is +0.52% of the prior week. The same week of the prior five years averaged +2.01%. Difference -1.49 pp.",
        "reason": null,
-       "text": "-0.6 pp"
+       "text": "-1.5 pp"
       },
       "mm_extension": {
        "state": "bearish",
@@ -1728,15 +1728,15 @@
      "figures": [
       {
        "label": "Stocks",
-       "value": "217.682"
+       "value": "218.82"
       },
       {
        "label": "Week change",
-       "value": "+1.733"
+       "value": "+1.138"
       },
       {
        "label": "Vs 5-yr",
-       "value": "+1.8%"
+       "value": "+0.3%"
       }
      ],
      "page": "usda",
@@ -1748,24 +1748,24 @@
       "energy_level": {
        "state": "bullish",
        "rule_id": "energy_level",
-       "as_of": "2026-11-20",
+       "as_of": "2026-11-27",
        "inputs": {
-        "vs_avg_pct": -8.0
+        "vs_avg_pct": -9.5
        },
-       "detail": "Stocks 105.616 versus the 5-year average 114.849 (-8.0%). computed from EIA weekly levels.",
+       "detail": "Stocks 106.809 versus the 5-year average 117.97 (-9.5%). computed from EIA weekly levels.",
        "reason": null,
-       "text": "\u25b2 -8.0%"
+       "text": "\u25b2 -9.5%"
       },
       "energy_change": {
        "state": "neutral",
        "rule_id": "energy_change",
-       "as_of": "2026-11-20",
+       "as_of": "2026-11-27",
        "inputs": {
-        "delta_pp": -1.5913,
-        "change_pct": 0.6816,
-        "norm_pct": 2.2729
+        "delta_pp": -1.5907,
+        "change_pct": 1.1296,
+        "norm_pct": 2.7202
        },
-       "detail": "This week's stock change is +0.68% of the prior week. The same week of the prior five years averaged +2.27%. Difference -1.59 pp.",
+       "detail": "This week's stock change is +1.13% of the prior week. The same week of the prior five years averaged +2.72%. Difference -1.59 pp.",
        "reason": null,
        "text": "-1.6 pp"
       },
@@ -1799,15 +1799,15 @@
      "figures": [
       {
        "label": "Stocks",
-       "value": "105.616"
+       "value": "106.809"
       },
       {
        "label": "Week change",
-       "value": "+0.715"
+       "value": "+1.193"
       },
       {
        "label": "Vs 5-yr",
-       "value": "-8.0%"
+       "value": "-9.5%"
       }
      ],
      "page": "usda",
