@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-03T16:30:59+00:00",
+ "generated_at": "2026-12-03T17:29:47+00:00",
  "config": {
   "stu_bull_pct": 33,
   "stu_bear_pct": 67,
@@ -106,7 +106,7 @@
   {
    "feed": "EIA",
    "as_of": "2026-11-27",
-   "last_run": "2026-12-02 17:28",
+   "last_run": "2026-12-03 17:29",
    "cadence_days": 14
   },
   {
@@ -1819,26 +1819,26 @@
       "energy_level": {
        "state": "neutral",
        "rule_id": "energy_level",
-       "as_of": "2026-11-20",
+       "as_of": "2026-11-27",
        "inputs": {
-        "vs_avg_pct": 2.1
+        "vs_avg_pct": 2.6
        },
-       "detail": "Stocks 3858 versus the 5-year average 3778 (+2.1%). WNGSR published 5-year average.",
+       "detail": "Stocks 3834 versus the 5-year average 3738 (+2.6%). WNGSR published 5-year average.",
        "reason": null,
-       "text": "+2.1%"
+       "text": "+2.6%"
       },
       "energy_change": {
        "state": "neutral",
        "rule_id": "energy_change",
-       "as_of": "2026-11-20",
+       "as_of": "2026-11-27",
        "inputs": {
-        "delta_pp": 0.1808,
-        "change_pct": -0.6182,
-        "norm_pct": -0.799
+        "delta_pp": 0.6469,
+        "change_pct": -0.6221,
+        "norm_pct": -1.269
        },
-       "detail": "This week's stock change is -0.62% of the prior week. The same week of the prior five years averaged -0.80%. Difference +0.18 pp.",
+       "detail": "This week's stock change is -0.62% of the prior week. The same week of the prior five years averaged -1.27%. Difference +0.65 pp.",
        "reason": null,
-       "text": "+0.2 pp"
+       "text": "+0.6 pp"
       },
       "mm_extension": {
        "state": "bullish",
@@ -1870,7 +1870,7 @@
      "figures": [
       {
        "label": "Stocks",
-       "value": "3,858"
+       "value": "3,834"
       },
       {
        "label": "Week change",
@@ -1878,7 +1878,7 @@
       },
       {
        "label": "Vs 5-yr",
-       "value": "+2.1%"
+       "value": "+2.6%"
       }
      ],
      "page": "usda",
