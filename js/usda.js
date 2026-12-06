@@ -197,8 +197,7 @@ function renderCgc(){
     const series = (g && g[cur]) || {};
     const n = CGC.latest_week || 0;
     const start = Math.max(1, n-7);
-    const at = (arr, idx) => (arr && idx>=0 && arr[idx]!=null) ? arr[idx] : null;
-    inner += `<table class="term-table bal-table" style="margin-top:8px">${fitColgroup([1.7,1,1.15,1,1,0.85,1.15,1,1.15,1])}<thead><tr><th>Week ending</th><th>Deliv wk</th><th>Deliv CY</th><th title="Domestic disappearance this week">Dom wk</th><th title="Domestic disappearance the previous week">Prior wk</th><th title="Change from the previous week">Dom chg</th><th title="Domestic disappearance, crop year to date">Dom CY</th><th>Exp wk</th><th>Exp CY</th><th>Stocks</th></tr></thead><tbody>`;
+    inner += `<table class="term-table bal-table cgc-wow" style="margin-top:8px">${fitColgroup([1.6,1,1.15,1,1.15,1,1.15,1.05])}<thead><tr><th>Week ending</th><th class="grp-l">Deliv wk</th><th>Deliv CY</th><th class="grp-l" title="Domestic disappearance this week">Dom wk</th><th title="Domestic disappearance, crop year to date">Dom CY</th><th class="grp-l">Exp wk</th><th>Exp CY</th><th class="grp-l">Stocks</th></tr></thead><tbody>`;
     for(let w=n; w>=start; w--){
       const i=w-1;
       const dt = (CGC.dates[cur]||[])[i] || na();
@@ -206,12 +205,7 @@ function renderCgc(){
         if(w===n && official!=null) return official.toLocaleString();
         return (arr && arr[i]!=null) ? arr[i].toLocaleString() : na();
       };
-      const domThis = (w===n && h.dom_wk!=null) ? h.dom_wk : at(series.dom_wk, i);
-      const domPrior = at(series.dom_wk, i-1);
-      const domChg = (domThis!=null && domPrior!=null) ? domThis-domPrior : null;
-      const domCy = (w===n && h.dom_cy!=null) ? h.dom_cy : at(series.dom_cy, i);
-      const num = v => v==null ? na() : v.toLocaleString();
-      inner += `<tr class="${w===n?'row-ending':''}"><td>${dt}</td><td>${cell(series.del_wk,h.del_wk)}</td><td>${cell(series.del_cy,h.del_cy)}</td><td>${num(domThis)}</td><td>${num(domPrior)}</td><td class="${dir(domChg)}">${domChg==null?na():signed(domChg,1)}</td><td>${num(domCy)}</td><td>${cell(series.exp_wk,h.exp_wk)}</td><td>${cell(series.exp_cy,h.exp_cy)}</td><td>${cell(series.stk,h.stk)}</td></tr>`;
+      inner += `<tr class="${w===n?'row-ending':''}"><td>${dt}</td><td class="grp-l">${cell(series.del_wk,h.del_wk)}</td><td>${cell(series.del_cy,h.del_cy)}</td><td class="grp-l">${cell(series.dom_wk,h.dom_wk)}</td><td>${cell(series.dom_cy,h.dom_cy)}</td><td class="grp-l">${cell(series.exp_wk,h.exp_wk)}</td><td>${cell(series.exp_cy,h.exp_cy)}</td><td class="grp-l">${cell(series.stk,h.stk)}</td></tr>`;
     }
     inner += `</tbody></table>`;
   }

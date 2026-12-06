@@ -138,23 +138,23 @@ function drawCof(hist, gaps){
   const x = m => M.l + (m - 1) / 11 * plotW;
   const yOf = v => M.t + (hi - v) / (hi - lo) * plotH;
   const bandLabel = bandYears.length ? `${bandYears[0]}–${bandYears[bandYears.length - 1]} min–max` : 'No prior years';
-  let html = `<div class="cof-chart"><div class="cof-hd">Cattle on feed, first of the month</div><div class="cof-src">USDA NASS Cattle on Feed · on-feed headcount · 000 head · a month with no report is left blank</div><div class="cof-legend"><span><i class="cof-sw-band"></i>${bandLabel}</span>${byYear[last] ? `<span><i class="cof-sw-ly"></i>${last}</span>` : ''}<span><i class="cof-sw-cy"></i>${current}</span></div>`;
+  let html = `<div class="cof-chart"><div class="cof-hd">Cattle on feed, first of the month</div><div class="cof-src" title="Five earlier years form the range. Last year and this year are the lines. A month with no report is left blank.">USDA NASS Cattle on Feed · 000 head</div><div class="cof-legend"><span><i class="cof-sw-band"></i>${bandLabel}</span>${byYear[last] ? `<span><i class="cof-sw-ly"></i>${last}</span>` : ''}<span><i class="cof-sw-cy"></i>${current}</span></div>`;
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="USDA NASS Cattle on Feed, cattle on feed, 000 head">`;
   cofTicks(lo, hi, 5).forEach(t=>{
-    svg += `<line x1="${M.l}" x2="${M.l + plotW}" y1="${yOf(t)}" y2="${yOf(t)}" style="stroke:var(--border);stroke-width:1"/>`;
-    svg += `<text x="${M.l - 8}" y="${yOf(t) + 4}" text-anchor="end" style="fill:var(--text3);font-size:13px">${Math.round(t).toLocaleString()}</text>`;
+    svg += `<line x1="${M.l}" x2="${M.l + plotW}" y1="${yOf(t)}" y2="${yOf(t)}" style="stroke:var(--border2);stroke-width:1"/>`;
+    svg += `<text x="${M.l - 8}" y="${yOf(t) + 4}" text-anchor="end" style="fill:var(--text3);font-size:12px;font-family:Courier New,Courier,monospace">${Math.round(t).toLocaleString()}</text>`;
   });
-  svg += `<text transform="rotate(-90)" x="${-(M.t + plotH / 2)}" y="16" text-anchor="middle" style="fill:var(--text3);font-size:13px">000 head</text>`;
+  svg += `<text transform="rotate(-90)" x="${-(M.t + plotH / 2)}" y="16" text-anchor="middle" style="fill:var(--text3);font-size:12px;font-family:Courier New,Courier,monospace">000 head</text>`;
   let run = [];
   const flush = ()=>{
     if(!run.length) return;
     if(run.length === 1){
       const p = run[0], w = 16, top = yOf(p.hi), bot = yOf(p.lo);
-      svg += `<rect x="${(x(p.m) - w / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${w}" height="${Math.max(2, bot - top).toFixed(1)}" fill="rgba(91,111,148,.35)" stroke="#5b6f94" stroke-width="1"/>`;
+      svg += `<rect x="${(x(p.m) - w / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${w}" height="${Math.max(2, bot - top).toFixed(1)}" fill="var(--amber)" fill-opacity="0.16" stroke="none"/>`;
     } else {
       const upper = run.map(p=>`${x(p.m).toFixed(1)},${yOf(p.hi).toFixed(1)}`);
       const lower = run.slice().reverse().map(p=>`${x(p.m).toFixed(1)},${yOf(p.lo).toFixed(1)}`);
-      svg += `<polygon points="${upper.concat(lower).join(' ')}" fill="rgba(91,111,148,.35)" stroke="#5b6f94" stroke-width="1"/>`;
+      svg += `<polygon points="${upper.concat(lower).join(' ')}" fill="var(--amber)" fill-opacity="0.16" stroke="none"/>`;
     }
     run = [];
   };
@@ -178,8 +178,8 @@ function drawCof(hist, gaps){
     }
     draw();
   };
-  stroke(last, 'var(--text2)', 1.8);
-  stroke(current, 'var(--amber)', 2.6);
+  stroke(last, 'var(--text3)', 1.4);
+  stroke(current, 'var(--amber)', 2.2);
   const notes = {};
   (gaps || []).forEach(g=>{
     if(!g || !g.as_of || !g.reason) return;
@@ -189,7 +189,7 @@ function drawCof(hist, gaps){
   ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].forEach((name, i)=>{
     const note = notes[i + 1] ? notes[i + 1].join(' ') : '';
     const safe = note.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-    svg += `<text x="${x(i + 1)}" y="${H - 10}" text-anchor="middle" style="fill:var(--text3);font-size:13px">${name}${safe ? `<title>${safe}</title>` : ''}</text>`;
+    svg += `<text x="${x(i + 1)}" y="${H - 10}" text-anchor="middle" style="fill:var(--text3);font-size:12px;font-family:Courier New,Courier,monospace">${name}${safe ? `<title>${safe}</title>` : ''}</text>`;
     if(safe) svg += `<rect x="${(x(i + 1) - 22).toFixed(1)}" y="${H - 26}" width="44" height="24" fill="transparent"><title>${safe}</title></rect>`;
   });
   svg += `</svg></div>`;
