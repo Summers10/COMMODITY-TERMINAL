@@ -399,7 +399,7 @@ function unitLabel(){
   return currentUnit==='bu' ? 'Million Bu' : '1000 MT';
 }
 
-function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, worldStu){
+function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, worldStu, breakout){
   const latestYear = years[years.length-1];
   const prevYear = years.length>1 ? years[years.length-2] : null;
 
@@ -457,12 +457,19 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
   }
   const latestYd = yearDataFn(latestYear);
   const priorYd = latestYd && latestYd._p ? latestYd._p : null;
+  function metricText(row, v){
+    if(row.type==='stu') return fmtStu(v);
+    if(row.type==='stu_pctile') return v===null ? na() : ordinal(v);
+    if(row.yield) return fmt2(v);
+    return fmt(v);
+  }
   // prior-WASDE cells for one row; a total is only compared when every component exists in BOTH vintages
-  function priorCells(row){
+  function priorCellsFor(row, latestRec){
+    const priorRec = latestRec && latestRec._p ? latestRec._p : null;
     const blank = `<td class="grp-l prior">${na()}</td><td class="prior">${na()}</td>`;
-    if(row.type==='stu_pctile' || !priorYd) return blank;
-    if(row.type==='total' && !row.keys.every(k=>getRaw(priorYd,k)!==null && getRaw(latestYd,k)!==null)) return blank;
-    const pv = valFromYd(row, priorYd), cv = valFromYd(row, latestYd);
+    if(row.type==='stu_pctile' || !priorRec) return blank;
+    if(row.type==='total' && !row.keys.every(k=>getRaw(priorRec,k)!==null && getRaw(latestRec,k)!==null)) return blank;
+    const pv = valFromYd(row, priorRec), cv = valFromYd(row, latestRec);
     if(pv===null) return blank;
     const d = (row.type==='stu' || row.yield) ? 1 : 0;
     const chg = cv!==null ? cv - pv : null;
@@ -470,36 +477,76 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
     const cText = chg===null ? na() : fmtChg(chg, d) + (row.type==='stu' && chg!==null && Number(chg.toFixed(1))!==0 ? 'pp' : '');
     return `<td class="grp-l prior">${pText}</td><td class="${chgClass(chg, d)}">${cText}</td>`;
   }
+  function priorCells(row){ return priorCellsFor(row, latestYd); }
+
+  const products = breakout && breakout.products && breakout.products.length>1 ? breakout.products : null;
+  function productRecord(product, y){
+    const bag = DATA && DATA[product] && breakout && DATA[product][breakout.country];
+    return bag ? (bag[y] || null) : null;
+  }
+  // Same rank as the sheet total, run on that one product's own history.
+  function productStuPctile(product, y){
+    const hist = fullYears.map(yy => getStu(productRecord(product, yy), worldStu)).filter(v => v!==null);
+    const v = getStu(productRecord(product, y), worldStu);
+    if(v===null || hist.length===0) return null;
+    return (hist.filter(x => x<=v).length / hist.length)*100;
+  }
+  function productVal(product, row, y){
+    if(row.type==='stu_pctile') return productStuPctile(product, y);
+    return valFromYd(row, productRecord(product, y));
+  }
 
   const colW = [3.4];
   years.forEach(()=>colW.push(1));
   if(includeYoy) colW.push(1.2, 0.9);
+  const span = years.length+1+(includeYoy?2:0);
   let html = `<div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup(colW)}<thead><tr><th>ITEM</th>`;
   for(const y of years) html += `<th class="${y===latestYear?'latest':''}">${y}</th>`;
   if(includeYoy) html += `<th class="grp-l">Prior</th><th>Chg</th>`;
-  html += `</tr></thead><tbody>`;
+  html += `</tr></thead>${products?'':'<tbody>'}`;
 
   let alt=false;
   for(const row of ROWS){
     if(row.type==='section'){
-      html += `<tr class="row-section"><td colspan="${years.length+1+(includeYoy?2:0)}">${row.label}</td></tr>`;
+      const tr = `<tr class="row-section"><td colspan="${span}">${row.label}</td></tr>`;
+      html += products ? `<tbody>${tr}</tbody>` : tr;
       alt=false; continue;
     }
     if((row.area || row.yield) && years.every(y=>displayVal(row,y)===null) && (!priorYd || valFromYd(row, priorYd)===null)) continue;
-    const cls=[row.cls||'', alt?'row-alt':''].filter(Boolean).join(' ');
-    html += `<tr class="${cls}"><td${row.tip?` title="${row.tip}"`:''}>${row.label}</td>`;
-    alt=!alt;
     const vals = years.map(y=>displayVal(row,y));
+    let cells = '';
     for(let i=0;i<years.length;i++){
-      const v=vals[i];
       const tdCls = years[i]===latestYear?'latest':'';
-      const text = row.type==='stu' ? fmtStu(v) : (row.type==='stu_pctile' ? (v===null?na():ordinal(v)) : (row.yield ? fmt2(v) : fmt(v)));
-      html += `<td class="${tdCls}">${text}</td>`;
+      cells += `<td class="${tdCls}">${metricText(row, vals[i])}</td>`;
     }
-    if(includeYoy) html += priorCells(row);
-    html += '</tr>';
+    if(includeYoy) cells += priorCells(row);
+    const splits = products && !row.area && !row.yield;
+    if(!splits){
+      const cls=[row.cls||'', alt?'row-alt':''].filter(Boolean).join(' ');
+      const tr = `<tr class="${cls}"><td${row.tip?` title="${row.tip}"`:''}>${row.label}</td>${cells}</tr>`;
+      html += products ? `<tbody>${tr}</tbody>` : tr;
+      alt=!alt;
+      continue;
+    }
+    const slug = s => String(s).replace(/[^a-z0-9]+/gi,'');
+    const id = 'sub-'+slug(comm)+'-'+slug(breakout.country)+'-'+(row.key||row.type);
+    html += `<tbody><tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}><button type="button" class="row-exp" aria-expanded="false" aria-controls="${id}"><span class="caret">▸</span>${row.label}</button></td>${cells}</tr></tbody>`;
+    html += `<tbody id="${id}" hidden>`;
+    products.forEach(product=>{
+      html += `<tr class="xsub"><td>${product}</td>`;
+      years.forEach(y=>{
+        html += `<td class="${y===latestYear?'latest':''}">${metricText(row, productVal(product, row, y))}</td>`;
+      });
+      if(includeYoy) html += priorCellsFor(row, productRecord(product, latestYear));
+      html += `</tr>`;
+    });
+    // Component rows and their totals add. Stocks to use and the rank do not.
+    if(row.type==='row' || row.type==='total'){
+      html += `<tr class="xsub row-total"><td>Sum</td>${cells}</tr>`;
+    }
+    html += `</tbody>`;
   }
-  html += '</tbody></table></div>';
+  html += `${products?'':'</tbody>'}</table></div>`;
   return html;
 }
 
@@ -1324,7 +1371,9 @@ function refreshBalance(){
     const names = (EXPORTERS[comm]||[]).filter(c=>countries[c]);
     inner = buildExpandableAggregate(comm, countries, names, years, yearsAll);
   } else if(selected.id){
-    inner = buildBalanceTable(comm, y=>((countries[selected.id]||{})[y]), years, true, yearsAll, selected.id==='World');
+    const named = selected.kind==='origin' ? ((SHEET_PRODUCTS[comm]||{})[selected.id]||[]) : [];
+    const breakout = named.length>1 ? {country:selected.id, products:named} : null;
+    inner = buildBalanceTable(comm, y=>((countries[selected.id]||{})[y]), years, true, yearsAll, selected.id==='World', breakout);
   }
   const title = selected.kind==='exporters' ? 'Major exporters' : selected.label;
   const sub = selected.kind==='exporters'
@@ -3621,6 +3670,13 @@ function renderCombinedComplex(root, list, exporters, title){
   root.insertAdjacentHTML('beforeend', `<div id="balance-sheet"></div>`);
   refreshBalance();
   wireUsda(root);
+  const want = new URLSearchParams(location.search).get('expand');
+  if(want){
+    want.split(',').forEach(key=>{
+      const btn = root.querySelector('button[aria-controls$="-'+key+'"]');
+      if(btn && btn.getAttribute('aria-expanded')!=='true') btn.click();
+    });
+  }
 }
 function renderVegoilsInto(root){
   renderCombinedComplex(root, VEGOILS, VEGOIL_EXPORTERS, 'Vegoils');

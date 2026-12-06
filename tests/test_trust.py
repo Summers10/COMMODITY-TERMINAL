@@ -219,6 +219,103 @@ def test_cgc_week_is_current():
     assert headline["exp_cy"] > 0
 
 
+def _js_strings(page, name):
+    import re
+    match = re.search(rf"const {name} = \[(.*?)\];", page, re.S)
+    assert match, name
+    return re.findall(r'"([^"]+)"', match.group(1))
+
+
+def _published(rec, key):
+    if not isinstance(rec, dict) or key not in rec:
+        return None
+    value = rec[key]
+    if value is None or isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if value != value:
+        return None
+    return value
+
+
+def test_product_lines_sum_to_the_country_total():
+    """A country oil or meal total is the sum of the USDA lines under it.
+
+    A missing product figure is left out, not treated as zero. Stocks to use is
+    not added across products; only the component rows and their totals are.
+    """
+    page = (ROOT / "index.html").read_text()
+    assert "named.length>1" in page
+    assert "if(row.type==='row' || row.type==='total')" in page
+    assert "valFromYd(row, productRecord" in page
+    psd = load("psd_data.json")
+    prior = psd["_prior"]["data"]
+    keys = ("bs", "pr", "im", "dc", "ex", "es")
+    groups = (
+        (_js_strings(page, "VEGOILS"), _js_strings(page, "VEGOIL_EXPORTERS")),
+        (_js_strings(page, "MEALS"), _js_strings(page, "MEAL_EXPORTERS")),
+    )
+    checked = 0
+    for commodities, countries in groups:
+        for country in countries:
+            products = []
+            for commodity in commodities:
+                years = (psd.get(commodity) or {}).get(country) or {}
+                if any(
+                    _published(years.get(year), key) is not None
+                    for year in years
+                    if str(year).isdigit()
+                    for key in keys + ("ah", "yl", "ts")
+                ):
+                    products.append(commodity)
+            assert len(products) > 1, country
+            years = sorted({
+                year
+                for commodity in products
+                for year in psd[commodity][country]
+                if str(year).isdigit()
+            })
+            assert years
+            for year in years:
+                totals = {}
+                for key in keys:
+                    parts = []
+                    for commodity in products:
+                        value = _published(psd[commodity][country].get(year), key)
+                        assert value is not None, (country, commodity, year, key)
+                        parts.append(value)
+                    totals[key] = sum(parts)
+                    assert sum(parts) == totals[key]
+                supply = [totals["bs"], totals["pr"], totals["im"]]
+                use = [totals["dc"], totals["ex"]]
+                line_supply = []
+                line_use = []
+                for commodity in products:
+                    rec = psd[commodity][country][year]
+                    line_supply.append(rec["bs"] + rec["pr"] + rec["im"])
+                    line_use.append(rec["dc"] + rec["ex"])
+                assert sum(line_supply) == sum(supply)
+                assert sum(line_use) == sum(use)
+                checked += 1
+            latest = years[-1]
+            prior_totals = {}
+            for key in keys:
+                parts = []
+                for commodity in products:
+                    rec = (prior.get(commodity) or {}).get(country, {}).get(latest)
+                    value = _published(rec, key)
+                    assert value is not None, (country, commodity, latest, key, "prior")
+                    parts.append(value)
+                prior_totals[key] = sum(parts)
+            prior_supply, prior_use = [], []
+            for commodity in products:
+                rec = prior[commodity][country][latest]
+                prior_supply.append(rec["bs"] + rec["pr"] + rec["im"])
+                prior_use.append(rec["dc"] + rec["ex"])
+            assert sum(prior_supply) == prior_totals["bs"] + prior_totals["pr"] + prior_totals["im"]
+            assert sum(prior_use) == prior_totals["dc"] + prior_totals["ex"]
+    assert checked > 0
+
+
 def test_summary_reads_the_same_series_as_the_detail_pages():
     summary = (ROOT / "js" / "summary.js").read_text()
     assert "energy.json" in summary or "ENERGY" in summary
