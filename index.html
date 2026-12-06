@@ -556,7 +556,17 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
       cells += `<td class="${tdCls}">${metricText(row, vals[i])}</td>`;
     }
     if(includeYoy) cells += priorCells(row);
-    const splits = products && !row.area && !row.yield;
+    // A line is listed only when this row is non-zero in a year on the sheet.
+    // A published zero adds nothing, so the remaining lines still match the total.
+    function rowLive(product){
+      return years.some(y=>{
+        const v = productVal(product, row, y);
+        return v!==null && Number(v)!==0;
+      });
+    }
+    const rowProducts = products ? products.filter(rowLive) : [];
+    const otherProducts = products ? hidden.filter(rowLive) : [];
+    const splits = !!(products && !row.area && !row.yield && (rowProducts.length || otherProducts.length));
     if(!splits){
       const cls=[row.cls||'', alt?'row-alt':''].filter(Boolean).join(' ');
       const tr = `<tr class="${cls}"><td${row.tip?` title="${row.tip}"`:''}>${row.label}</td>${cells}</tr>`;
@@ -568,7 +578,7 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
     const id = 'sub-'+slug(comm)+'-'+slug(breakout.country)+'-'+(row.key||row.type);
     html += `<tbody><tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}><button type="button" class="row-exp" aria-expanded="false" aria-controls="${id}"><span class="caret">▸</span>${row.label}</button></td>${cells}</tr></tbody>`;
     html += `<tbody id="${id}" hidden>`;
-    products.forEach(product=>{
+    rowProducts.forEach(product=>{
       html += `<tr class="xsub"><td>${product}</td>`;
       years.forEach(y=>{
         html += `<td class="${y===latestYear?'latest':''}">${metricText(row, productVal(product, row, y))}</td>`;
@@ -576,8 +586,8 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
       if(includeYoy) html += priorCellsFor(row, productRecord(product, latestYear));
       html += `</tr>`;
     });
-    if(hidden.length){
-      const tip = escAttr(hidden.join(', ')+', below 0.1% of supply');
+    if(otherProducts.length){
+      const tip = escAttr(otherProducts.join(', ')+', below 0.1% of supply');
       html += `<tr class="xsub xother"><td title="${tip}">Other</td>`;
       years.forEach(y=>{
         html += `<td>${metricText(row, otherVal(row, y))}</td>`;
@@ -1776,7 +1786,7 @@ function usdaProv(){
   return provMark(['Source: USDA PSD', ...s.parts, STU_DEF], s.stale);
 }
 function balanceProv(){
-  const cut = 'A product is omitted from the header and the breakdown when its total supply is below 0.1% of the country total in every year shown. It remains in the country total. Other is the published sum of those products.';
+  const cut = 'A product is omitted from the header and the breakdown when its total supply is below 0.1% of the country total in every year shown. It remains in the country total. Other is the published sum of those products. A breakdown lists a product only when that row is non-zero in at least one year shown.';
   if(!DATA || !DATA._meta) return provMark(['Source: USDA PSD','Release: —','Last fetch: —', STU_DEF, cut], null);
   const s = usdaStatus(typeof currentComm==='undefined' ? 'Wheat' : currentComm);
   return provMark(['Source: USDA PSD', ...s.parts, STU_DEF, cut], s.stale);
