@@ -480,8 +480,7 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
   function priorCells(row){ return priorCellsFor(row, latestYd); }
 
   const listed = breakout && breakout.products ? breakout.products : [];
-  const hiddenCount = (breakout && breakout.hidden && breakout.hidden.length) || 0;
-  const products = (listed.length + hiddenCount) > 1 ? listed : null;
+  const products = listed.length>1 ? listed : null;
   function productRecord(product, y){
     const bag = DATA && DATA[product] && breakout && DATA[product][breakout.country];
     return bag ? (bag[y] || null) : null;
@@ -523,7 +522,7 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
     }
     if(includeYoy) cells += priorCells(row);
     // A line is listed only when this row is non-zero in a year on the sheet.
-    // Products under the supply cut are not listed. They stay in the row total.
+    // A published zero adds nothing, so the listed lines equal the row total.
     function rowLive(product){
       return years.some(y=>{
         const v = productVal(product, row, y);
@@ -561,8 +560,9 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
   return html;
 }
 
-function panelWrap(title, sub, innerHtml, prov){
-  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub">${sub}</span>`:''}${prov||''}</div>${innerHtml}</div>`;
+function panelWrap(title, sub, innerHtml, prov, subTip){
+  const tip = subTip ? ` title="${escAttr(subTip)}"` : '';
+  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub"${tip}>${sub}</span>`:''}${prov||''}</div>${innerHtml}</div>`;
 }
 function usdaBanner(){
   const meta = (DATA && DATA._meta) || {};
@@ -1012,28 +1012,16 @@ function productsPublished(list, country){
     });
   });
 }
-function productSupply(rec){
-  return getTotalRaw(rec, ['bs','pr','im']);
-}
-// Hide a product only when its total supply is under 0.1% of the country total
-// in every year on the sheet. The country total still includes it.
-function supplyBelowCut(product, country, years, products){
-  if(!years || !years.length || !products || products.length<2) return false;
-  return years.every(y=>{
-    const bag = DATA[product] && DATA[product][country];
-    const mine = productSupply(bag && bag[y]);
-    let total = 0, any = false;
-    products.forEach(p=>{
-      const row = DATA[p] && DATA[p][country];
-      const v = productSupply(row && row[y]);
-      if(v!==null){ total += v; any = true; }
-    });
-    if(mine===null || !any || total<=0) return false;
-    return mine / total < 0.001;
-  });
+function producedProducts(products, country, years){
+  return products.filter(p=>years.some(y=>{
+    const bag = DATA[p] && DATA[p][country];
+    const v = getRaw(bag && bag[y], 'pr');
+    return v!==null && Number(v)!==0;
+  }));
 }
 function originProductSub(comm, country, names){
-  const named = names && names.length ? names : (SHEET_PRODUCTS[comm]||{})[country];
+  if(Array.isArray(names)) return names.length ? unitLabel()+' · '+names.join(', ') : unitLabel();
+  const named = (SHEET_PRODUCTS[comm]||{})[country];
   const products = named && named.length ? named : [comm];
   return unitLabel()+' · '+products.join(', ');
 }
@@ -1398,23 +1386,23 @@ function refreshBalance(){
     return;
   }
   let inner = '';
-  let shown = null;
+  let allNamed = [];
   if(selected.kind==='exporters'){
     const names = (EXPORTERS[comm]||[]).filter(c=>countries[c]);
     inner = buildExpandableAggregate(comm, countries, names, years, yearsAll);
   } else if(selected.id){
-    const allNamed = selected.kind==='origin' ? ((SHEET_PRODUCTS[comm]||{})[selected.id]||[]) : [];
-    const hidden = allNamed.filter(p=>supplyBelowCut(p, selected.id, years, allNamed));
-    shown = allNamed.filter(p=>hidden.indexOf(p)<0);
-    const breakout = allNamed.length>1 ? {country:selected.id, products:shown, hidden:hidden} : null;
+    allNamed = selected.kind==='origin' ? ((SHEET_PRODUCTS[comm]||{})[selected.id]||[]) : [];
+    const breakout = allNamed.length>1 ? {country:selected.id, products:allNamed} : null;
     inner = buildBalanceTable(comm, y=>((countries[selected.id]||{})[y]), years, true, yearsAll, selected.id==='World', breakout);
   }
+  const produced = allNamed.length ? producedProducts(allNamed, selected.id, years) : null;
   const title = selected.kind==='exporters' ? 'Major exporters' : selected.label;
   const sub = selected.kind==='exporters'
     ? (EXPORTERS[comm]||[]).filter(c=>countries[c]).join(', ')
-    : (selected.kind==='origin' ? originProductSub(comm, selected.id, shown) : unitLabel());
-  const prov = (selected.kind==='origin' && shown && (SHEET_PRODUCTS[comm]||{})[selected.id] && (SHEET_PRODUCTS[comm]||{})[selected.id].length>1) ? balanceProv() : '';
-  html += panelWrap(title, sub, inner, prov);
+    : (selected.kind==='origin' ? originProductSub(comm, selected.id, produced) : unitLabel());
+  const prov = (selected.kind==='origin' && allNamed.length>1) ? usdaProv() : '';
+  const subTip = (selected.kind==='origin' && allNamed.length>1) ? 'Products with non-zero production in a year shown.' : '';
+  html += panelWrap(title, sub, inner, prov, subTip);
   el.innerHTML = html;
 }
 function appendCanolaWeekly(root){
@@ -1740,12 +1728,6 @@ function usdaProv(){
   if(!DATA || !DATA._meta) return provMark(['Source: USDA PSD','Release: —','Last fetch: —', STU_DEF], null);
   const s = usdaStatus(typeof currentComm==='undefined' ? 'Wheat' : currentComm);
   return provMark(['Source: USDA PSD', ...s.parts, STU_DEF], s.stale);
-}
-function balanceProv(){
-  const cut = 'A product is omitted from the header and the breakdown when its total supply is below 0.1% of the country total in every year shown. It remains in the country total. A breakdown lists a product only when that row is non-zero in at least one year shown.';
-  if(!DATA || !DATA._meta) return provMark(['Source: USDA PSD','Release: —','Last fetch: —', STU_DEF, cut], null);
-  const s = usdaStatus(typeof currentComm==='undefined' ? 'Wheat' : currentComm);
-  return provMark(['Source: USDA PSD', ...s.parts, STU_DEF, cut], s.stale);
 }
 function cftcStatus(){
   const asOf = (typeof CFTC_DATA!=='undefined' && CFTC_DATA) ? latestCftcDate() : null;
