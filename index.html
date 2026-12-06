@@ -479,9 +479,9 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
   }
   function priorCells(row){ return priorCellsFor(row, latestYd); }
 
-  const hidden = (breakout && breakout.hidden) || [];
   const listed = breakout && breakout.products ? breakout.products : [];
-  const products = (listed.length + hidden.length) > 1 ? listed : null;
+  const hiddenCount = (breakout && breakout.hidden && breakout.hidden.length) || 0;
+  const products = (listed.length + hiddenCount) > 1 ? listed : null;
   function productRecord(product, y){
     const bag = DATA && DATA[product] && breakout && DATA[product][breakout.country];
     return bag ? (bag[y] || null) : null;
@@ -496,40 +496,6 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
   function productVal(product, row, y){
     if(row.type==='stu_pctile') return productStuPctile(product, y);
     return valFromYd(row, productRecord(product, y));
-  }
-  function hiddenRecord(y){
-    const keys = ['bs','pr','im','dc','ex','es'];
-    const out = {};
-    let any = false;
-    const prior = {};
-    let pAny = false;
-    keys.forEach(k=>{
-      let s = 0, has = false, ps = 0, pHas = false, pMissing = false;
-      hidden.forEach(p=>{
-        const yd = productRecord(p, y);
-        const v = getRaw(yd, k);
-        if(v===null) return;
-        s += v; has = true; any = true;
-        const pv = yd && yd._p ? getRaw(yd._p, k) : null;
-        if(pv===null) pMissing = true;
-        else { ps += pv; pHas = true; }
-      });
-      if(has) out[k] = s;
-      if(has && pHas && !pMissing){ prior[k] = ps; pAny = true; }
-    });
-    if(!any) return null;
-    if(pAny) out._p = prior;
-    return out;
-  }
-  function otherStuPctile(y){
-    const hist = fullYears.map(yy => getStu(hiddenRecord(yy), worldStu)).filter(v => v!==null);
-    const v = getStu(hiddenRecord(y), worldStu);
-    if(v===null || hist.length===0) return null;
-    return (hist.filter(x => x<=v).length / hist.length)*100;
-  }
-  function otherVal(row, y){
-    if(row.type==='stu_pctile') return otherStuPctile(y);
-    return valFromYd(row, hiddenRecord(y));
   }
 
   const colW = [3.4];
@@ -557,7 +523,7 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
     }
     if(includeYoy) cells += priorCells(row);
     // A line is listed only when this row is non-zero in a year on the sheet.
-    // A published zero adds nothing, so the remaining lines still match the total.
+    // Products under the supply cut are not listed. They stay in the row total.
     function rowLive(product){
       return years.some(y=>{
         const v = productVal(product, row, y);
@@ -565,8 +531,7 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
       });
     }
     const rowProducts = products ? products.filter(rowLive) : [];
-    const otherProducts = products ? hidden.filter(rowLive) : [];
-    const splits = !!(products && !row.area && !row.yield && (rowProducts.length || otherProducts.length));
+    const splits = !!(products && !row.area && !row.yield && rowProducts.length);
     if(!splits){
       const cls=[row.cls||'', alt?'row-alt':''].filter(Boolean).join(' ');
       const tr = `<tr class="${cls}"><td${row.tip?` title="${row.tip}"`:''}>${row.label}</td>${cells}</tr>`;
@@ -586,15 +551,6 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
       if(includeYoy) html += priorCellsFor(row, productRecord(product, latestYear));
       html += `</tr>`;
     });
-    if(otherProducts.length){
-      const tip = escAttr(otherProducts.join(', ')+', below 0.1% of supply');
-      html += `<tr class="xsub xother"><td title="${tip}">Other</td>`;
-      years.forEach(y=>{
-        html += `<td>${metricText(row, otherVal(row, y))}</td>`;
-      });
-      if(includeYoy) html += priorCellsFor(row, hiddenRecord(latestYear));
-      html += `</tr>`;
-    }
     // Component rows and their totals add. Stocks to use and the rank do not.
     if(row.type==='row' || row.type==='total'){
       html += `<tr class="xsub row-total"><td>Sum</td>${cells}</tr>`;
@@ -1786,7 +1742,7 @@ function usdaProv(){
   return provMark(['Source: USDA PSD', ...s.parts, STU_DEF], s.stale);
 }
 function balanceProv(){
-  const cut = 'A product is omitted from the header and the breakdown when its total supply is below 0.1% of the country total in every year shown. It remains in the country total. Other is the published sum of those products. A breakdown lists a product only when that row is non-zero in at least one year shown.';
+  const cut = 'A product is omitted from the header and the breakdown when its total supply is below 0.1% of the country total in every year shown. It remains in the country total. A breakdown lists a product only when that row is non-zero in at least one year shown.';
   if(!DATA || !DATA._meta) return provMark(['Source: USDA PSD','Release: —','Last fetch: —', STU_DEF, cut], null);
   const s = usdaStatus(typeof currentComm==='undefined' ? 'Wheat' : currentComm);
   return provMark(['Source: USDA PSD', ...s.parts, STU_DEF, cut], s.stale);
@@ -3841,7 +3797,6 @@ button.row-exp{background:none;border:0;padding:0;font:inherit;font-size:13px;fo
 button.row-exp .caret{display:inline-block;width:1.1em}
 tr.xsub td{font-weight:500;color:var(--text2)}
 tr.xsub td:first-child{padding-left:16px;font-weight:500}
-tr.xsub.xother td,tr.xsub.xother td.latest,tr.xsub.xother td.up,tr.xsub.xother td.dn,tr.xsub.xother td.prior{color:var(--text3) !important;font-weight:500}
 #origin-toggle{margin:8px 0 10px}
 </style>
 </body>

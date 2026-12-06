@@ -288,14 +288,15 @@ def test_product_lines_sum_to_the_country_total():
 
     A missing product figure is left out, not treated as zero. Stocks to use is
     not added across products; only the component rows and their totals are.
-    Products under the supply cut stay in that total. Their published sum is the
-    Other line, and the named lines plus Other equal the row.
+    Products under the supply cut stay in that total and are not listed.
+    The visible lines plus those hidden products equal the row.
     """
     page = (ROOT / "index.html").read_text()
     assert "allNamed.length>1" in page
     assert "if(row.type==='row' || row.type==='total')" in page
     assert "valFromYd(row, productRecord" in page
-    assert 'class="xsub xother"' in page
+    assert "xsub xother" not in page
+    assert ">Other</td>" not in page
     psd = load("psd_data.json")
     prior = psd["_prior"]["data"]
     keys = ("bs", "pr", "im", "dc", "ex", "es")
@@ -349,15 +350,10 @@ def test_product_lines_sum_to_the_country_total():
                 assert sum(line_use) == sum(use)
                 if year in displayed:
                     for key in keys:
-                        named = sum(_published(psd[product][country][year], key) for product in shown)
-                        other = sum(_published(psd[product][country][year], key) for product in hidden)
-                        assert named + other == totals[key]
-                        # Zeros are left out of the dropdown and add nothing.
-                        kept = [product for product in shown if _line_live(product, country, displayed, key, psd)]
-                        other_kept = [product for product in hidden if _line_live(product, country, displayed, key, psd)]
-                        kept_sum = sum(_published(psd[product][country][year], key) for product in kept)
-                        other_sum = sum(_published(psd[product][country][year], key) for product in other_kept)
-                        assert kept_sum + other_sum == totals[key]
+                        visible = [product for product in shown if _line_live(product, country, displayed, key, psd)]
+                        visible_sum = sum(_published(psd[product][country][year], key) for product in visible)
+                        hidden_sum = sum(_published(psd[product][country][year], key) for product in hidden)
+                        assert visible_sum + hidden_sum == totals[key]
                     named_supply = sum(_supply(psd[product][country][year]) for product in shown)
                     other_supply = sum(_supply(psd[product][country][year]) for product in hidden)
                     assert named_supply + other_supply == sum(line_supply)
@@ -386,7 +382,6 @@ def test_supply_cut_drops_products_under_a_tenth_of_a_percent_every_shown_year()
     """The cut is computed from the file. A product that clears 0.1% in any shown year stays."""
     page = (ROOT / "index.html").read_text()
     assert "supplyBelowCut" in page
-    assert "below 0.1% of supply" in page
     assert "below 0.1% of the country total in every year shown" in page
     psd = load("psd_data.json")
     groups = (
@@ -428,7 +423,7 @@ def test_supply_cut_drops_products_under_a_tenth_of_a_percent_every_shown_year()
 def test_dropdown_omits_a_product_that_is_zero_in_every_shown_year():
     """Canada palm oil is an import line, not a production line. One live product still expands."""
     page = (ROOT / "index.html").read_text()
-    assert "rowProducts.length || otherProducts.length" in page
+    assert "&& rowProducts.length" in page
     assert "non-zero in at least one year shown" in page
     psd = load("psd_data.json")
     oils = _js_strings(page, "VEGOILS")
