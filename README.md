@@ -1,4 +1,4 @@
-# Commodity Terminal
+# Winnipeg Commodity Trading
 
 Research terminal for grains, oilseeds, softs, energy, and cattle. Every figure is taken from an official published source. A missing figure reads **not available**.
 
