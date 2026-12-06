@@ -427,7 +427,7 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
     {type:'section', label:'Use'},
     {type:'row', key:'dc', label: isCotton ? 'Mill use' : 'Domestic use'},
     {type:'row', key:'ex', label:'Exports'},
-    {type:'total', keys: worldStu ? ['dc'] : ['dc','ex'], label:'Total use'},
+    {type:'total', keys: worldStu ? ['dc'] : ['dc','ex'], label:'Total use', tip: worldStu ? 'Calculated from published domestic use.' : 'Calculated from published domestic use and exports.'},
     {type:'section', label:'Balance'},
     {type:'row', key:'es', label:'Ending stocks', cls:'row-ending'},
     {type:'stu', label:'Stocks to use', tip:stuTip(worldStu), cls:'row-stu'},
@@ -538,12 +538,11 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
       alt=!alt;
       continue;
     }
-    const slug = s => String(s).replace(/[^a-z0-9]+/gi,'');
-    const id = 'sub-'+slug(comm)+'-'+slug(breakout.country)+'-'+(row.key||row.type);
+    const id = balanceRowId(comm, breakout.country, row);
     html += `<tbody><tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}><button type="button" class="row-exp" aria-expanded="false" aria-controls="${id}"><span class="caret">▸</span>${row.label}</button></td>${cells}</tr></tbody>`;
     html += `<tbody id="${id}" hidden>`;
     rowProducts.forEach(product=>{
-      html += `<tr class="xsub"><td>${product}</td>`;
+      html += `<tr class="xsub"><td${row.tip?` title="${row.tip}"`:''}>${product}</td>`;
       years.forEach(y=>{
         html += `<td class="${y===latestYear?'latest':''}">${metricText(row, productVal(product, row, y))}</td>`;
       });
@@ -560,6 +559,15 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
   return html;
 }
 
+function balanceRowToken(row){
+  if(row.key) return row.key;
+  if(row.keys && row.keys.length) return row.keys.join('');
+  return row.type || 'row';
+}
+function balanceRowId(comm, country, row){
+  const slug = s => String(s).replace(/[^a-z0-9]+/gi,'');
+  return 'sub-'+slug(comm)+'-'+(country ? slug(country)+'-' : '')+balanceRowToken(row);
+}
 function panelWrap(title, sub, innerHtml, prov, subTip){
   const tip = subTip ? ` title="${escAttr(subTip)}"` : '';
   return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub"${tip}>${sub}</span>`:''}${prov||''}</div>${innerHtml}</div>`;
@@ -624,7 +632,7 @@ function buildExpandableAggregate(comm, countries, names, years, yearsAll){
     {type:'section', label:'Use'},
     {type:'row', key:'dc', label: isCotton?'Mill use':'Domestic use'},
     {type:'row', key:'ex', label:'Exports'},
-    {type:'total', keys:['dc','ex'], label:'Total use'},
+    {type:'total', keys:['dc','ex'], label:'Total use', tip:'Calculated from published domestic use and exports.'},
     {type:'section', label:'Balance'},
     {type:'row', key:'es', label:'Ending stocks', cls:'row-ending'},
     {type:'stu', label:'Stocks to use', tip:stuTip(false), cls:'row-stu'},
@@ -652,7 +660,6 @@ function buildExpandableAggregate(comm, countries, names, years, yearsAll){
       return Math.round(hist.filter(x=>x<=v).length / hist.length * 100);
     };
   }
-  const slug = s => String(s).replace(/[^a-z0-9]+/gi,'');
   const colW = [2.6, ...years.map(()=>1), 1.15, 0.85];
   let html = `<table class="term-table bal-table">${fitColgroup(colW)}<thead><tr><th>Item</th>`;
   years.forEach(y=>{ html += `<th class="${y===latest?'latest':''}">${y}</th>`; });
@@ -662,7 +669,7 @@ function buildExpandableAggregate(comm, countries, names, years, yearsAll){
       html += `<tbody><tr class="row-section"><td colspan="${years.length+3}">${row.label}</td></tr></tbody>`;
       return;
     }
-    const id = 'sub-'+slug(comm)+'-'+(row.key||row.type);
+    const id = balanceRowId(comm, '', row);
     const byYear = {};
     const byCountry = {};
     names.forEach(c=>{ byCountry[c] = {}; });
@@ -732,7 +739,7 @@ function buildExpandableAggregate(comm, countries, names, years, yearsAll){
       const cv = byCountry[c][latest];
       const pv = priorBy[c];
       const cchg = (cv!=null && pv!=null) ? cv-pv : null;
-      html += `<tr class="xsub"><td>${c}</td>`;
+      html += `<tr class="xsub"><td${row.tip?` title="${row.tip}"`:''}>${c}</td>`;
       years.forEach(y=>{ html += `<td class="${y===latest?'latest':''}">${paint(row, byCountry[c][y])}</td>`; });
       html += `<td class="grp-l prior">${paint(row, pv)}</td><td class="${chgClass(cchg,d)}">${cchg==null?na():fmtChg(cchg,d)+(row.type==='stu'&&Number(cchg.toFixed(1))!==0?'pp':'')}</td></tr>`;
     });

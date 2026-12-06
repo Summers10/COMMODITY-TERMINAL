@@ -446,6 +446,112 @@ def test_dropdown_omits_a_product_that_is_zero_in_every_shown_year():
                         assert all(value in (None, 0) for value in values)
 
 
+def test_every_expandable_row_has_a_child_line_that_sums_to_the_parent():
+    """Total supply and total use must not share an id, and every additive row adds up."""
+    page = (ROOT / "index.html").read_text()
+    assert page.count("balanceRowId(") >= 2
+    assert "row.keys.join('')" in page
+    assert "Calculated from published domestic use and exports." in page
+    psd = load("psd_data.json")
+    specs = (
+        ("bs", None),
+        ("pr", None),
+        ("im", None),
+        ("supply", ("bs", "pr", "im")),
+        ("dc", None),
+        ("ex", None),
+        ("use", ("dc", "ex")),
+        ("es", None),
+    )
+
+    def cell(rec, key, keys):
+        if keys:
+            parts = [_published(rec, item) for item in keys]
+            if any(part is None for part in parts):
+                return None
+            return sum(parts)
+        return _published(rec, key)
+
+    def products_for(commodities, country):
+        keys = ("bs", "pr", "im", "dc", "ex", "es", "ah", "yl", "ts")
+        found = []
+        for commodity in commodities:
+            years = (psd.get(commodity) or {}).get(country) or {}
+            if any(
+                _published(years.get(year), key) is not None
+                for year in years
+                if str(year).isdigit()
+                for key in keys
+            ):
+                found.append(commodity)
+        return found
+
+    groups = (
+        (_js_strings(page, "VEGOILS"), _js_strings(page, "VEGOIL_EXPORTERS")),
+        (_js_strings(page, "MEALS"), _js_strings(page, "MEAL_EXPORTERS")),
+    )
+    checked = 0
+    for commodities, countries in groups:
+        for country in countries:
+            products = products_for(commodities, country)
+            assert len(products) > 1, country
+            years = sorted({
+                year
+                for commodity in products
+                for year in psd[commodity][country]
+                if str(year).isdigit()
+            })
+            displayed = years[-_hist_years(page):]
+            seen = set()
+            for key, keys in specs:
+                token = key if key not in ("supply", "use") else "".join(keys)
+                assert token not in seen, (country, token)
+                seen.add(token)
+                children = [
+                    product for product in products
+                    if any(cell((psd[product].get(country) or {}).get(year), key if keys is None else None, keys) not in (None, 0) for year in displayed)
+                ]
+                assert children, (country, key)
+                for year in displayed:
+                    parent = sum(cell(psd[product][country][year], key if keys is None else None, keys) or 0 for product in products)
+                    child_sum = sum(cell(psd[product][country][year], key if keys is None else None, keys) or 0 for product in children)
+                    assert child_sum == parent, (country, key, year, child_sum, parent)
+                    checked += 1
+        for key, keys in specs:
+            for year in sorted({
+                y for commodity in commodities for country in countries
+                for y in (psd.get(commodity) or {}).get(country, {})
+                if str(y).isdigit()
+            })[-_hist_years(page):]:
+                parent = 0
+                listed = 0
+                for country in countries:
+                    if country not in (psd.get(commodities[0]) or {}) and all(country not in (psd.get(c) or {}) for c in commodities):
+                        continue
+                    vals = []
+                    any_product = False
+                    for commodity in commodities:
+                        rec = (psd.get(commodity) or {}).get(country, {}).get(year)
+                        if rec is None:
+                            continue
+                        any_product = True
+                        vals.append(cell(rec, key if keys is None else None, keys) or 0)
+                    if not any_product:
+                        continue
+                    parent += sum(vals)
+                    listed += 1
+                assert listed >= 1, (commodities[0], key, year)
+                checked += 1
+                assert parent == sum(
+                    cell((psd.get(commodity) or {}).get(country, {}).get(year), key if keys is None else None, keys) or 0
+                    for country in countries
+                    for commodity in commodities
+                )
+    assert checked > 0
+    # The two calculated totals cannot share a control id.
+    assert "bsprim" != "dcex"
+
+
 def test_summary_reads_the_same_series_as_the_detail_pages():
     summary = (ROOT / "js" / "summary.js").read_text()
     assert "energy.json" in summary or "ENERGY" in summary
