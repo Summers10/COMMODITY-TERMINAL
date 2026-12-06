@@ -251,6 +251,15 @@ def _supply(rec):
     return sum(parts)
 
 
+def _line_live(product, country, years, key, psd):
+    """True when this row has a non-zero published figure in a shown year."""
+    for year in years:
+        value = _published((psd.get(product) or {}).get(country, {}).get(year), key)
+        if value not in (None, 0):
+            return True
+    return False
+
+
 def _hidden_products(products, country, years, psd):
     """Same cut as supplyBelowCut: under 0.1% of country supply in every shown year."""
     hidden = []
@@ -343,6 +352,12 @@ def test_product_lines_sum_to_the_country_total():
                         named = sum(_published(psd[product][country][year], key) for product in shown)
                         other = sum(_published(psd[product][country][year], key) for product in hidden)
                         assert named + other == totals[key]
+                        # Zeros are left out of the dropdown and add nothing.
+                        kept = [product for product in shown if _line_live(product, country, displayed, key, psd)]
+                        other_kept = [product for product in hidden if _line_live(product, country, displayed, key, psd)]
+                        kept_sum = sum(_published(psd[product][country][year], key) for product in kept)
+                        other_sum = sum(_published(psd[product][country][year], key) for product in other_kept)
+                        assert kept_sum + other_sum == totals[key]
                     named_supply = sum(_supply(psd[product][country][year]) for product in shown)
                     other_supply = sum(_supply(psd[product][country][year]) for product in hidden)
                     assert named_supply + other_supply == sum(line_supply)
@@ -408,6 +423,52 @@ def test_supply_cut_drops_products_under_a_tenth_of_a_percent_every_shown_year()
         ("Meal", "Brazil", "Sunflower Meal"),
     }
     assert ("Vegoils", "Indonesia", "Soybean Oil") not in hidden
+
+
+def test_dropdown_omits_a_product_that_is_zero_in_every_shown_year():
+    """Canada palm oil is an import line, not a production line. One live product still expands."""
+    page = (ROOT / "index.html").read_text()
+    assert "rowProducts.length || otherProducts.length" in page
+    assert "non-zero in at least one year shown" in page
+    psd = load("psd_data.json")
+    oils = _js_strings(page, "VEGOILS")
+    countries = _js_strings(page, "VEGOIL_EXPORTERS")
+    meals = _js_strings(page, "MEALS")
+    meal_countries = _js_strings(page, "MEAL_EXPORTERS")
+    keys = ("bs", "pr", "im", "dc", "ex", "es")
+
+    def years_of(commodities, country):
+        found = sorted({
+            year
+            for commodity in commodities
+            if country in (psd.get(commodity) or {})
+            for year in psd[commodity][country]
+            if str(year).isdigit()
+        })
+        return found[-_hist_years(page):]
+
+    canada = years_of(oils, "Canada")
+    assert not _line_live("Palm Oil", "Canada", canada, "pr", psd)
+    assert _line_live("Palm Oil", "Canada", canada, "im", psd)
+    assert not _line_live("Sunflower Oil", "Canada", canada, "pr", psd)
+    indonesia = years_of(oils, "Indonesia")
+    assert [oil for oil in oils if _line_live(oil, "Indonesia", indonesia, "pr", psd)] == ["Palm Oil"]
+
+    for commodities, places in ((oils, countries), (meals, meal_countries)):
+        for country in places:
+            displayed = years_of(commodities, country)
+            products = [commodity for commodity in commodities if country in (psd.get(commodity) or {})]
+            for key in keys:
+                for product in products:
+                    live = _line_live(product, country, displayed, key, psd)
+                    values = [
+                        _published((psd[product].get(country) or {}).get(year), key)
+                        for year in displayed
+                    ]
+                    if live:
+                        assert any(value not in (None, 0) for value in values)
+                    else:
+                        assert all(value in (None, 0) for value in values)
 
 
 def test_summary_reads_the_same_series_as_the_detail_pages():
