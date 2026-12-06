@@ -479,7 +479,9 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
   }
   function priorCells(row){ return priorCellsFor(row, latestYd); }
 
-  const products = breakout && breakout.products && breakout.products.length>1 ? breakout.products : null;
+  const hidden = (breakout && breakout.hidden) || [];
+  const listed = breakout && breakout.products ? breakout.products : [];
+  const products = (listed.length + hidden.length) > 1 ? listed : null;
   function productRecord(product, y){
     const bag = DATA && DATA[product] && breakout && DATA[product][breakout.country];
     return bag ? (bag[y] || null) : null;
@@ -494,6 +496,40 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
   function productVal(product, row, y){
     if(row.type==='stu_pctile') return productStuPctile(product, y);
     return valFromYd(row, productRecord(product, y));
+  }
+  function hiddenRecord(y){
+    const keys = ['bs','pr','im','dc','ex','es'];
+    const out = {};
+    let any = false;
+    const prior = {};
+    let pAny = false;
+    keys.forEach(k=>{
+      let s = 0, has = false, ps = 0, pHas = false, pMissing = false;
+      hidden.forEach(p=>{
+        const yd = productRecord(p, y);
+        const v = getRaw(yd, k);
+        if(v===null) return;
+        s += v; has = true; any = true;
+        const pv = yd && yd._p ? getRaw(yd._p, k) : null;
+        if(pv===null) pMissing = true;
+        else { ps += pv; pHas = true; }
+      });
+      if(has) out[k] = s;
+      if(has && pHas && !pMissing){ prior[k] = ps; pAny = true; }
+    });
+    if(!any) return null;
+    if(pAny) out._p = prior;
+    return out;
+  }
+  function otherStuPctile(y){
+    const hist = fullYears.map(yy => getStu(hiddenRecord(yy), worldStu)).filter(v => v!==null);
+    const v = getStu(hiddenRecord(y), worldStu);
+    if(v===null || hist.length===0) return null;
+    return (hist.filter(x => x<=v).length / hist.length)*100;
+  }
+  function otherVal(row, y){
+    if(row.type==='stu_pctile') return otherStuPctile(y);
+    return valFromYd(row, hiddenRecord(y));
   }
 
   const colW = [3.4];
@@ -540,6 +576,15 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
       if(includeYoy) html += priorCellsFor(row, productRecord(product, latestYear));
       html += `</tr>`;
     });
+    if(hidden.length){
+      const tip = escAttr(hidden.join(', ')+', below 0.1% of supply');
+      html += `<tr class="xsub xother"><td title="${tip}">Other</td>`;
+      years.forEach(y=>{
+        html += `<td>${metricText(row, otherVal(row, y))}</td>`;
+      });
+      if(includeYoy) html += priorCellsFor(row, hiddenRecord(latestYear));
+      html += `</tr>`;
+    }
     // Component rows and their totals add. Stocks to use and the rank do not.
     if(row.type==='row' || row.type==='total'){
       html += `<tr class="xsub row-total"><td>Sum</td>${cells}</tr>`;
@@ -550,8 +595,8 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
   return html;
 }
 
-function panelWrap(title, sub, innerHtml){
-  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub">${sub}</span>`:''}</div>${innerHtml}</div>`;
+function panelWrap(title, sub, innerHtml, prov){
+  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub">${sub}</span>`:''}${prov||''}</div>${innerHtml}</div>`;
 }
 function usdaBanner(){
   const meta = (DATA && DATA._meta) || {};
@@ -1001,8 +1046,28 @@ function productsPublished(list, country){
     });
   });
 }
-function originProductSub(comm, country){
-  const named = (SHEET_PRODUCTS[comm]||{})[country];
+function productSupply(rec){
+  return getTotalRaw(rec, ['bs','pr','im']);
+}
+// Hide a product only when its total supply is under 0.1% of the country total
+// in every year on the sheet. The country total still includes it.
+function supplyBelowCut(product, country, years, products){
+  if(!years || !years.length || !products || products.length<2) return false;
+  return years.every(y=>{
+    const bag = DATA[product] && DATA[product][country];
+    const mine = productSupply(bag && bag[y]);
+    let total = 0, any = false;
+    products.forEach(p=>{
+      const row = DATA[p] && DATA[p][country];
+      const v = productSupply(row && row[y]);
+      if(v!==null){ total += v; any = true; }
+    });
+    if(mine===null || !any || total<=0) return false;
+    return mine / total < 0.001;
+  });
+}
+function originProductSub(comm, country, names){
+  const named = names && names.length ? names : (SHEET_PRODUCTS[comm]||{})[country];
   const products = named && named.length ? named : [comm];
   return unitLabel()+' · '+products.join(', ');
 }
@@ -1367,19 +1432,23 @@ function refreshBalance(){
     return;
   }
   let inner = '';
+  let shown = null;
   if(selected.kind==='exporters'){
     const names = (EXPORTERS[comm]||[]).filter(c=>countries[c]);
     inner = buildExpandableAggregate(comm, countries, names, years, yearsAll);
   } else if(selected.id){
-    const named = selected.kind==='origin' ? ((SHEET_PRODUCTS[comm]||{})[selected.id]||[]) : [];
-    const breakout = named.length>1 ? {country:selected.id, products:named} : null;
+    const allNamed = selected.kind==='origin' ? ((SHEET_PRODUCTS[comm]||{})[selected.id]||[]) : [];
+    const hidden = allNamed.filter(p=>supplyBelowCut(p, selected.id, years, allNamed));
+    shown = allNamed.filter(p=>hidden.indexOf(p)<0);
+    const breakout = allNamed.length>1 ? {country:selected.id, products:shown, hidden:hidden} : null;
     inner = buildBalanceTable(comm, y=>((countries[selected.id]||{})[y]), years, true, yearsAll, selected.id==='World', breakout);
   }
   const title = selected.kind==='exporters' ? 'Major exporters' : selected.label;
   const sub = selected.kind==='exporters'
     ? (EXPORTERS[comm]||[]).filter(c=>countries[c]).join(', ')
-    : (selected.kind==='origin' ? originProductSub(comm, selected.id) : unitLabel());
-  html += panelWrap(title, sub, inner);
+    : (selected.kind==='origin' ? originProductSub(comm, selected.id, shown) : unitLabel());
+  const prov = (selected.kind==='origin' && shown && (SHEET_PRODUCTS[comm]||{})[selected.id] && (SHEET_PRODUCTS[comm]||{})[selected.id].length>1) ? balanceProv() : '';
+  html += panelWrap(title, sub, inner, prov);
   el.innerHTML = html;
 }
 function appendCanolaWeekly(root){
@@ -1705,6 +1774,12 @@ function usdaProv(){
   if(!DATA || !DATA._meta) return provMark(['Source: USDA PSD','Release: —','Last fetch: —', STU_DEF], null);
   const s = usdaStatus(typeof currentComm==='undefined' ? 'Wheat' : currentComm);
   return provMark(['Source: USDA PSD', ...s.parts, STU_DEF], s.stale);
+}
+function balanceProv(){
+  const cut = 'A product is omitted from the header and the breakdown when its total supply is below 0.1% of the country total in every year shown. It remains in the country total. Other is the published sum of those products.';
+  if(!DATA || !DATA._meta) return provMark(['Source: USDA PSD','Release: —','Last fetch: —', STU_DEF, cut], null);
+  const s = usdaStatus(typeof currentComm==='undefined' ? 'Wheat' : currentComm);
+  return provMark(['Source: USDA PSD', ...s.parts, STU_DEF, cut], s.stale);
 }
 function cftcStatus(){
   const asOf = (typeof CFTC_DATA!=='undefined' && CFTC_DATA) ? latestCftcDate() : null;
@@ -3756,6 +3831,7 @@ button.row-exp{background:none;border:0;padding:0;font:inherit;font-size:13px;fo
 button.row-exp .caret{display:inline-block;width:1.1em}
 tr.xsub td{font-weight:500;color:var(--text2)}
 tr.xsub td:first-child{padding-left:16px;font-weight:500}
+tr.xsub.xother td,tr.xsub.xother td.latest,tr.xsub.xother td.up,tr.xsub.xother td.dn,tr.xsub.xother td.prior{color:var(--text3) !important;font-weight:500}
 #origin-toggle{margin:8px 0 10px}
 </style>
 </body>

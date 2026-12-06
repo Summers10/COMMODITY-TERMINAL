@@ -237,16 +237,56 @@ def _published(rec, key):
     return value
 
 
+def _hist_years(page):
+    import re
+    match = re.search(r"const HIST_YEARS = (\d+)", page)
+    assert match
+    return int(match.group(1))
+
+
+def _supply(rec):
+    parts = [_published(rec, key) for key in ("bs", "pr", "im")]
+    if any(part is None for part in parts):
+        return None
+    return sum(parts)
+
+
+def _hidden_products(products, country, years, psd):
+    """Same cut as supplyBelowCut: under 0.1% of country supply in every shown year."""
+    hidden = []
+    for product in products:
+        below = True
+        for year in years:
+            mine = _supply((psd.get(product) or {}).get(country, {}).get(year))
+            total = 0
+            complete = True
+            for other in products:
+                part = _supply((psd.get(other) or {}).get(country, {}).get(year))
+                if part is None:
+                    complete = False
+                else:
+                    total += part
+            if mine is None or not complete or total <= 0 or mine / total >= 0.001:
+                below = False
+                break
+        if below:
+            hidden.append(product)
+    return hidden
+
+
 def test_product_lines_sum_to_the_country_total():
     """A country oil or meal total is the sum of the USDA lines under it.
 
     A missing product figure is left out, not treated as zero. Stocks to use is
     not added across products; only the component rows and their totals are.
+    Products under the supply cut stay in that total. Their published sum is the
+    Other line, and the named lines plus Other equal the row.
     """
     page = (ROOT / "index.html").read_text()
-    assert "named.length>1" in page
+    assert "allNamed.length>1" in page
     assert "if(row.type==='row' || row.type==='total')" in page
     assert "valFromYd(row, productRecord" in page
+    assert 'class="xsub xother"' in page
     psd = load("psd_data.json")
     prior = psd["_prior"]["data"]
     keys = ("bs", "pr", "im", "dc", "ex", "es")
@@ -275,6 +315,9 @@ def test_product_lines_sum_to_the_country_total():
                 if str(year).isdigit()
             })
             assert years
+            displayed = years[-_hist_years(page):]
+            hidden = _hidden_products(products, country, displayed, psd)
+            shown = [product for product in products if product not in hidden]
             for year in years:
                 totals = {}
                 for key in keys:
@@ -295,6 +338,14 @@ def test_product_lines_sum_to_the_country_total():
                     line_use.append(rec["dc"] + rec["ex"])
                 assert sum(line_supply) == sum(supply)
                 assert sum(line_use) == sum(use)
+                if year in displayed:
+                    for key in keys:
+                        named = sum(_published(psd[product][country][year], key) for product in shown)
+                        other = sum(_published(psd[product][country][year], key) for product in hidden)
+                        assert named + other == totals[key]
+                    named_supply = sum(_supply(psd[product][country][year]) for product in shown)
+                    other_supply = sum(_supply(psd[product][country][year]) for product in hidden)
+                    assert named_supply + other_supply == sum(line_supply)
                 checked += 1
             latest = years[-1]
             prior_totals = {}
@@ -314,6 +365,49 @@ def test_product_lines_sum_to_the_country_total():
             assert sum(prior_supply) == prior_totals["bs"] + prior_totals["pr"] + prior_totals["im"]
             assert sum(prior_use) == prior_totals["dc"] + prior_totals["ex"]
     assert checked > 0
+
+
+def test_supply_cut_drops_products_under_a_tenth_of_a_percent_every_shown_year():
+    """The cut is computed from the file. A product that clears 0.1% in any shown year stays."""
+    page = (ROOT / "index.html").read_text()
+    assert "supplyBelowCut" in page
+    assert "below 0.1% of supply" in page
+    assert "below 0.1% of the country total in every year shown" in page
+    psd = load("psd_data.json")
+    groups = (
+        ("Vegoils", _js_strings(page, "VEGOILS"), _js_strings(page, "VEGOIL_EXPORTERS")),
+        ("Meal", _js_strings(page, "MEALS"), _js_strings(page, "MEAL_EXPORTERS")),
+    )
+    hidden = set()
+    keys = ("bs", "pr", "im", "dc", "ex", "es", "ah", "yl", "ts")
+    for sheet, commodities, countries in groups:
+        for country in countries:
+            products = []
+            for commodity in commodities:
+                years = (psd.get(commodity) or {}).get(country) or {}
+                if any(
+                    _published(years.get(year), key) is not None
+                    for year in years
+                    if str(year).isdigit()
+                    for key in keys
+                ):
+                    products.append(commodity)
+            years = sorted({
+                year
+                for commodity in products
+                for year in psd[commodity][country]
+                if str(year).isdigit()
+            })
+            displayed = years[-_hist_years(page):]
+            for product in _hidden_products(products, country, displayed, psd):
+                hidden.add((sheet, country, product))
+    assert hidden == {
+        ("Vegoils", "Argentina", "Rapeseed Oil"),
+        ("Meal", "Argentina", "Rapeseed Meal"),
+        # Every shown year is under 0.1%. The highest is 0.095% in 2024.
+        ("Meal", "Brazil", "Sunflower Meal"),
+    }
+    assert ("Vegoils", "Indonesia", "Soybean Oil") not in hidden
 
 
 def test_summary_reads_the_same_series_as_the_detail_pages():
