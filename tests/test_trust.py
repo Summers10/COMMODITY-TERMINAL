@@ -260,36 +260,13 @@ def _line_live(product, country, years, key, psd):
     return False
 
 
-def _hidden_products(products, country, years, psd):
-    """Same cut as supplyBelowCut: under 0.1% of country supply in every shown year."""
-    hidden = []
-    for product in products:
-        below = True
-        for year in years:
-            mine = _supply((psd.get(product) or {}).get(country, {}).get(year))
-            total = 0
-            complete = True
-            for other in products:
-                part = _supply((psd.get(other) or {}).get(country, {}).get(year))
-                if part is None:
-                    complete = False
-                else:
-                    total += part
-            if mine is None or not complete or total <= 0 or mine / total >= 0.001:
-                below = False
-                break
-        if below:
-            hidden.append(product)
-    return hidden
-
-
 def test_product_lines_sum_to_the_country_total():
     """A country oil or meal total is the sum of the USDA lines under it.
 
     A missing product figure is left out, not treated as zero. Stocks to use is
     not added across products; only the component rows and their totals are.
-    Products under the supply cut stay in that total and are not listed.
-    The visible lines plus those hidden products equal the row.
+    A dropdown lists every product that is non-zero on that row in a shown year,
+    and those lines equal the row.
     """
     page = (ROOT / "index.html").read_text()
     assert "allNamed.length>1" in page
@@ -297,6 +274,8 @@ def test_product_lines_sum_to_the_country_total():
     assert "valFromYd(row, productRecord" in page
     assert "xsub xother" not in page
     assert ">Other</td>" not in page
+    assert "supplyBelowCut" not in page
+    assert "0.1%" not in page
     psd = load("psd_data.json")
     prior = psd["_prior"]["data"]
     keys = ("bs", "pr", "im", "dc", "ex", "es")
@@ -326,8 +305,6 @@ def test_product_lines_sum_to_the_country_total():
             })
             assert years
             displayed = years[-_hist_years(page):]
-            hidden = _hidden_products(products, country, displayed, psd)
-            shown = [product for product in products if product not in hidden]
             for year in years:
                 totals = {}
                 for key in keys:
@@ -350,13 +327,17 @@ def test_product_lines_sum_to_the_country_total():
                 assert sum(line_use) == sum(use)
                 if year in displayed:
                     for key in keys:
-                        visible = [product for product in shown if _line_live(product, country, displayed, key, psd)]
+                        visible = [product for product in products if _line_live(product, country, displayed, key, psd)]
                         visible_sum = sum(_published(psd[product][country][year], key) for product in visible)
-                        hidden_sum = sum(_published(psd[product][country][year], key) for product in hidden)
-                        assert visible_sum + hidden_sum == totals[key]
-                    named_supply = sum(_supply(psd[product][country][year]) for product in shown)
-                    other_supply = sum(_supply(psd[product][country][year]) for product in hidden)
-                    assert named_supply + other_supply == sum(line_supply)
+                        assert visible_sum == totals[key]
+                        for product in products:
+                            if product in visible:
+                                continue
+                            assert _published(psd[product][country][year], key) in (None, 0)
+                    produced = [product for product in products if _line_live(product, country, displayed, "pr", psd)]
+                    produced_supply = sum(_supply(psd[product][country][year]) for product in products)
+                    assert produced_supply == sum(line_supply)
+                    assert produced
                 checked += 1
             latest = years[-1]
             prior_totals = {}
@@ -378,19 +359,20 @@ def test_product_lines_sum_to_the_country_total():
     assert checked > 0
 
 
-def test_supply_cut_drops_products_under_a_tenth_of_a_percent_every_shown_year():
-    """The cut is computed from the file. A product that clears 0.1% in any shown year stays."""
+def test_header_lists_only_products_with_production():
+    """The header names USDA products that have production in a year on the sheet."""
     page = (ROOT / "index.html").read_text()
-    assert "supplyBelowCut" in page
-    assert "below 0.1% of the country total in every year shown" in page
+    assert "function producedProducts" in page
+    assert "non-zero production in a year shown" in page
+    assert "0.1%" not in page
     psd = load("psd_data.json")
     groups = (
-        ("Vegoils", _js_strings(page, "VEGOILS"), _js_strings(page, "VEGOIL_EXPORTERS")),
-        ("Meal", _js_strings(page, "MEALS"), _js_strings(page, "MEAL_EXPORTERS")),
+        (_js_strings(page, "VEGOILS"), _js_strings(page, "VEGOIL_EXPORTERS")),
+        (_js_strings(page, "MEALS"), _js_strings(page, "MEAL_EXPORTERS")),
     )
-    hidden = set()
     keys = ("bs", "pr", "im", "dc", "ex", "es", "ah", "yl", "ts")
-    for sheet, commodities, countries in groups:
+    canada = None
+    for commodities, countries in groups:
         for country in countries:
             products = []
             for commodity in commodities:
@@ -409,22 +391,20 @@ def test_supply_cut_drops_products_under_a_tenth_of_a_percent_every_shown_year()
                 if str(year).isdigit()
             })
             displayed = years[-_hist_years(page):]
-            for product in _hidden_products(products, country, displayed, psd):
-                hidden.add((sheet, country, product))
-    assert hidden == {
-        ("Vegoils", "Argentina", "Rapeseed Oil"),
-        ("Meal", "Argentina", "Rapeseed Meal"),
-        # Every shown year is under 0.1%. The highest is 0.095% in 2024.
-        ("Meal", "Brazil", "Sunflower Meal"),
-    }
-    assert ("Vegoils", "Indonesia", "Soybean Oil") not in hidden
+            header = [product for product in products if _line_live(product, country, displayed, "pr", psd)]
+            assert header, country
+            for product in header:
+                assert _line_live(product, country, displayed, "pr", psd)
+            if commodities[0].endswith("Oil") and country == "Canada":
+                canada = header
+    assert canada == ["Soybean Oil", "Rapeseed Oil"]
 
 
 def test_dropdown_omits_a_product_that_is_zero_in_every_shown_year():
     """Canada palm oil is an import line, not a production line. One live product still expands."""
     page = (ROOT / "index.html").read_text()
     assert "&& rowProducts.length" in page
-    assert "non-zero in at least one year shown" in page
+    assert "non-zero in a year on the sheet" in page
     psd = load("psd_data.json")
     oils = _js_strings(page, "VEGOILS")
     countries = _js_strings(page, "VEGOIL_EXPORTERS")
