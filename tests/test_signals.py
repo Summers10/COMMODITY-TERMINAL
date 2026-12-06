@@ -16,9 +16,15 @@ def load_builder():
 
 
 def test_saved_signals_match_a_fresh_build():
+    from datetime import date
     module = load_builder()
-    fresh = module.build()
     saved = json.loads((ROOT / "data" / "signals.json").read_text())
+    # Seasonal windows move with the calendar. Rebuild as of the day the file
+    # was written so a later date does not fail the comparison by itself.
+    stamp = (saved.get("generated_at") or "")[:10]
+    if stamp:
+        module.TODAY = date.fromisoformat(stamp)
+    fresh = module.build()
     assert fresh["sections"] == saved["sections"]
     assert fresh["rules"] == saved["rules"]
     assert fresh["config"] == saved["config"]

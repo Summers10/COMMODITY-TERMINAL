@@ -931,12 +931,9 @@ const WX_FOR = {
   Soybeans: ['Ames, IA','Decatur, IL','Lucas do Rio Verde, MT','Cascavel, PR','Rosario, Santa Fe'],
   'Rapeseed/Canola': ['Saskatoon, SK','Regina, SK','Brandon, MB','Red Deer, AB','Grande Prairie, AB','Melun, France','Magdeburg, Saxony-Anhalt DE','Cunderdin, WA','Horsham, VIC'],
   Oats: ['Saskatoon, SK','Brandon, MB','Fargo, ND','Redwood Falls, MN'],
-  Meal: ['Ames, IA','Decatur, IL','Lucas do Rio Verde, MT','Cascavel, PR','Rosario, Santa Fe'],
-  Vegoils: ['Ames, IA','Decatur, IL','Lucas do Rio Verde, MT','Cascavel, PR','Rosario, Santa Fe','Kluang, Johor MY'],
   Cotton: ['Lubbock, TX','Lucas do Rio Verde, MT','Zhengzhou, Henan'],
   Coffee: ['Cascavel, PR','Lucas do Rio Verde, MT'],
-  Sugar: ['Lucas do Rio Verde, MT','Cascavel, PR'],
-  Cattle: ['Ames, IA','Decatur, IL','Lyons, KS','Lubbock, TX']
+  Sugar: ['Lucas do Rio Verde, MT','Cascavel, PR']
 };
 let balancePick = {};
 let WHEAT_CLASS = null;
@@ -944,7 +941,7 @@ let wheatClassPick = 'Hard Red Winter';
 let commExportPick = {};
 let commExportView = 'wow';
 
-function seasonalMonthRows(products){
+function seasonalMonthRows(products, opts){
   if(!products.length || typeof SEASONALS_DATA==='undefined' || typeof CAL_MONTHS==='undefined') return '';
   const tip = 'Average of the typed Peak Trading Research weekly scores whose week falls in this month. The week of Dec 29 is counted in January. Colour is the seasonal-table scale: white at zero, deepening to green at +5 and red at −5. A month with no typed score is a dash.';
   const cur = new Date().getMonth()+1;
@@ -957,7 +954,8 @@ function seasonalMonthRows(products){
       const month = seasWeekMonth(i);
       (buckets[month]=buckets[month]||[]).push(v);
     });
-    const label = SEASONAL_LABEL[p] || ('Seasonal · '+p);
+    let label = SEASONAL_LABEL[p] || ('Seasonal · '+p);
+    if(opts && opts.plain) label = label.replace(/^Seasonal · /, '');
     html += `<tr class="seas-month-row"><td title="${tip}">${label}</td>`;
     CAL_MONTHS.forEach((m,i)=>{
       const xs = buckets[m];
@@ -978,7 +976,7 @@ function seasonalMonthRows(products){
 function balanceOptions(comm){
   const countries = DATA[comm] || {};
   const opts = [];
-  if(countries.World) opts.push({id:'World', label:'World', kind:'world'});
+  if(countries.World && comm!=='Oats') opts.push({id:'World', label:'World', kind:'world'});
   const exporters = (EXPORTERS[comm]||[]).filter(c=>countries[c]);
   if(exporters.length>1) opts.push({id:'__exporters', label:'Exporters', kind:'exporters'});
   originList(comm, countries).forEach(c=>{
@@ -1322,11 +1320,7 @@ function renderCommExports(comm){
   const box = document.getElementById('comm-exports');
   if(!box) return;
   const series = (FAS_SERIES[comm]||[]).filter(name=>EXPORTS_DATA && EXPORTS_DATA.commodities && EXPORTS_DATA.commodities[name]);
-  if(comm==='Rapeseed/Canola'){ box.innerHTML = ''; return; }
-  if(!series.length){
-    box.innerHTML = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Exports</span></div><p class="legend-line">${na()}</p></div>`;
-    return;
-  }
+  if(comm==='Rapeseed/Canola' || !series.length){ box.innerHTML = ''; return; }
   if(!series.includes(commExportPick[comm])) commExportPick[comm] = series[0];
   const name = commExportPick[comm];
   const st = (typeof exportsStatus==='function') ? exportsStatus() : {parts:[], stale:null};
@@ -1377,6 +1371,8 @@ function render(){
     if(unitToggleEl) unitToggleEl.style.display = 'none';
     if(convLabel) convLabel.textContent = comm==='Energy' ? 'EIA weekly stocks' : 'USDA NASS and AMS cattle reports';
     root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm));
+    root.insertAdjacentHTML('beforeend', cotSlot(comm));
+    renderCotEmbed();
     const slot = document.createElement('div');
     root.appendChild(slot);
     if(comm==='Energy' && typeof ensureEnergy==='function') ensureEnergy(slot);
@@ -1395,6 +1391,8 @@ function render(){
     if(unitToggleEl) unitToggleEl.style.display = 'none';
     convLabel.textContent = '1000 MT — palm + soy + rapeseed + sunflower oil';
     root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm));
+    root.insertAdjacentHTML('beforeend', cotSlot(comm));
+    renderCotEmbed();
     renderVegoilsInto(root);
     appendCommodityTail(root, comm);
     return;
@@ -1403,6 +1401,8 @@ function render(){
     if(unitToggleEl) unitToggleEl.style.display = 'none';
     convLabel.textContent = '1000 MT — soy + rapeseed + sunflower meal';
     root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm));
+    root.insertAdjacentHTML('beforeend', cotSlot(comm));
+    renderCotEmbed();
     renderMealInto(root);
     appendCommodityTail(root, comm);
     return;
@@ -1432,6 +1432,8 @@ function render(){
 
   root.insertAdjacentHTML('beforeend', usdaBanner());
   root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm));
+  root.insertAdjacentHTML('beforeend', cotSlot(comm));
+  renderCotEmbed();
   root.insertAdjacentHTML('beforeend', `<div id="balance-sheet"></div>`);
   refreshBalance();
   wireUsda(root);
@@ -1760,6 +1762,9 @@ fetch('data/psd_data.json')
 .cftc-table tr.cftc-sel td{background-image:linear-gradient(rgba(245,166,35,.13),rgba(245,166,35,.13))}
 .cftc-table tr.cftc-sel td:first-child{box-shadow:inset 3px 0 0 var(--amber);color:var(--amber)}
 #cftc-chart{margin-top:30px;border-top:2px solid var(--amber);padding-top:14px}
+.cot-embed{margin:6px 0 18px}
+.cot-embed .cftc-chart-title,.cot-embed .cftc-legend,.cot-embed .cftc-chart-title small{font-size:13px}
+.cof-hd,.cof-src,.cof-legend{font-size:13px;font-family:'Courier New',Courier,monospace}
 .cftc-chart-hdr{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-bottom:12px}
 .cftc-chart-title{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:900;color:var(--text);letter-spacing:.04em}
 .cftc-chart-title small{display:block;font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.04em}
@@ -1812,7 +1817,7 @@ fetch('data/psd_data.json')
 .cof-src{color:var(--text3);margin-top:2px}
 .cof-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0 4px;color:var(--text2)}
 .cof-legend i{display:inline-block;width:18px;height:10px;margin-right:6px;vertical-align:-1px}
-.cof-sw-band{background:rgba(91,111,148,.45)}
+.cof-sw-band{background:var(--amber);opacity:.35}
 .cof-sw-ly{height:0;border-top:2px solid var(--text2);vertical-align:middle}
 .cof-sw-cy{height:0;border-top:2.5px solid var(--amber);vertical-align:middle}
 .summary-table th{background:var(--th-bg);padding:4px 3px;text-align:right;letter-spacing:.02em;color:var(--text);border-bottom:2px solid var(--border2);white-space:normal;overflow-wrap:anywhere}
@@ -2154,14 +2159,19 @@ function cftcAxisFmt(v, pct){
   return a >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : a >= 1e3 ? Math.round(v / 1e3) + 'k' : String(Math.round(v));
 }
 
-function renderCftcChart(){
-  const box = document.getElementById('cftc-chart');
+function renderCftcChart(target){
+  const box = (target && target.querySelector) ? target : document.getElementById('cftc-chart');
   if(!box || !CFTC_DATA || !CFTC_DATA.codes) return;
-  const rec = CFTC_DATA.codes[cftcSelected];
+  const embed = box._cot || null;
+  const chartMode = embed ? embed.mode : cftcChartMode;
+  const chartYears = embed ? embed.years : cftcChartYears;
+  const selected = embed ? embed.selected : cftcSelected;
+  const chartH = embed ? 250 : 420;
+  const rec = CFTC_DATA.codes[selected];
   if(!rec || !rec.history || !rec.history.length){ box.innerHTML = ''; return; }
-  const pct = cftcChartMode === 'pct';
-  const list = cftcProductList();
-  const entry = list.find(e=>e.code === cftcSelected) || {label: rec.label || cftcSelected};
+  const pct = chartMode === 'pct';
+  const list = embed && embed.list ? embed.list : cftcProductList();
+  const entry = list.find(e=>e.code === selected) || {label: rec.label || selected};
   const m = computeLatestMetrics(entry, rec.history);
 
   // weekly series, in contracts and as % of open interest
@@ -2176,22 +2186,23 @@ function renderCftcChart(){
     const q = i > 0 ? full[i - 1] : null, d = (a, b)=> (a !== null && b !== null && q) ? a - b : null;
     p.chg = q ? d(p.net, q.net) : null; p.dLong = q ? d(p.long, q.long) : null; p.dShort = q ? d(p.short, q.short) : null;
   });
-  const cut = new Date(full[full.length-1].date + 'T00:00:00Z'); cut.setUTCFullYear(cut.getUTCFullYear() - cftcChartYears);
+  const cut = new Date(full[full.length-1].date + 'T00:00:00Z'); cut.setUTCFullYear(cut.getUTCFullYear() - chartYears);
   const cutIso = cut.toISOString().slice(0, 10);
   const kN = pct ? 'netPct' : 'net', kL = pct ? 'longPct' : 'long', kS = pct ? 'shortPct' : 'short';
   const pts = full.filter(p => p.date >= cutIso && p[kN] !== null && p[kL] !== null && p[kS] !== null);
 
-  const idx = list.findIndex(e=>e.code === cftcSelected);
+  const idx = list.findIndex(e=>e.code === selected);
   const toggle = (cls, items, active) => `<div class="toggle">${items.map(([v, t])=>`<button class="tbtn ${cls}${String(v)===String(active)?' active':''}" data-v="${v}">${t}</button>`).join('')}</div>`;
+  const stepBtns = list.length>1;
   let html = `<div class="cftc-chart-hdr">
-    <div class="cftc-chart-title"><button class="tbtn cftc-step" data-d="-1" title="Previous product">◀</button>
-      <span>${entry.label}<small>${rec.category || 'Managed Money'}</small></span>
-      <button class="tbtn cftc-step" data-d="1" title="Next product">▶</button></div>
-    ${toggle('cftc-mode', [['contracts','Contracts'], ['pct','% OI'], ['chg','Net chg']], cftcChartMode)}
-    ${toggle('cftc-years', [[1,'1Y'], [2,'2Y'], [5,'5Y'], [10,'10Y']], cftcChartYears)}
-    <div class="cftc-legend">${cftcChartMode === 'chg' ? '<span><i class="lg-bar lg-g"></i>Net buying (net position up on the week)</span><span><i class="lg-bar lg-r"></i>Net selling (net position down)</span>' : `<span><i class="lg-line"></i>Net position</span><span><i class="lg-bar lg-g"></i>Gross long</span><span><i class="lg-bar lg-r"></i>Gross short (shown negative)</span><span><i class="lg-dash"></i>Historical max</span>`}</div>
+    <div class="cftc-chart-title">${stepBtns?`<button class="tbtn cftc-step" data-d="-1" title="Previous contract">◀</button>`:''}
+      <span>${entry.label}<small>${rec.category || 'Managed Money'}${embed?' · 2-year history':''}</small></span>
+      ${stepBtns?`<button class="tbtn cftc-step" data-d="1" title="Next contract">▶</button>`:''}</div>
+    ${toggle('cftc-mode', [['contracts','Contracts'], ['pct','% OI'], ['chg','Net chg']], chartMode)}
+    ${embed?'':toggle('cftc-years', [[1,'1Y'], [2,'2Y'], [5,'5Y'], [10,'10Y']], chartYears)}
+    <div class="cftc-legend">${chartMode === 'chg' ? '<span><i class="lg-bar lg-g"></i>Net buying (net position up on the week)</span><span><i class="lg-bar lg-r"></i>Net selling (net position down)</span>' : `<span><i class="lg-line"></i>Net position</span><span><i class="lg-bar lg-g"></i>Gross long</span><span><i class="lg-bar lg-r"></i>Gross short (shown negative)</span><span><i class="lg-dash"></i>Historical max</span>`}</div>
   </div>`;
-  if(cftcChartMode === 'chg'){ renderCftcChangeChart(box, html, full, cutIso, idx, list); return; }
+  if(chartMode === 'chg'){ renderCftcChangeChart(box, html, full, cutIso, idx, list, chartYears, chartH); return; }
   if(pts.length < 2){
     box.innerHTML = html + `<div style="padding:30px 0;color:var(--text3)">Not enough history to chart.</div>`;
     wireCftcChartControls(box, idx, list);
@@ -2209,7 +2220,7 @@ function renderCftcChart(){
   lines.forEach(l=>{ lo = Math.min(lo, l.v); hi = Math.max(hi, l.v); });
   const pad = (hi - lo) * 0.05 || 1; lo -= pad; hi += pad;
 
-  const W = 1300, H = 420, M = {l:64, r:118, t:12, b:32};
+  const W = 1300, H = chartH, M = {l:64, r:118, t:12, b:32};
   const plotW = W - M.l - M.r, plotH = H - M.t - M.b, n = pts.length, step = plotW / n;
   const bw = Math.max(1, Math.min(step * 0.72, 14));
   const y = v => M.t + (hi - v) / (hi - lo) * plotH;
@@ -2245,7 +2256,7 @@ function renderCftcChart(){
   // net position line
   svg += `<polyline fill="none" points="${pts.map((p, i)=>cx(i).toFixed(1) + ',' + y(p[kN]).toFixed(1)).join(' ')}" style="stroke:var(--amber);stroke-width:2;stroke-linejoin:round"/>`;
   // x axis: a label every few months
-  const every = cftcChartYears <= 1 ? 1 : cftcChartYears <= 2 ? 3 : cftcChartYears <= 5 ? 6 : 12;
+  const every = chartYears <= 1 ? 1 : chartYears <= 2 ? 3 : chartYears <= 5 ? 6 : 12;
   let lastMi = -1;
   pts.forEach((p, i)=>{
     const d = new Date(p.date + 'T00:00:00Z'), mi = d.getUTCFullYear() * 12 + d.getUTCMonth();
@@ -2287,7 +2298,7 @@ function renderCftcChart(){
 
 // Net-position change: a histogram of the week-over-week change in (gross long - gross short), in contracts.
 // Green = net buying (funds adding longs and/or covering shorts), red = net selling.
-function renderCftcChangeChart(box, headerHtml, full, cutIso, idx, list){
+function renderCftcChangeChart(box, headerHtml, full, cutIso, idx, list, chartYears, chartH){
   const pts = full.filter(p => p.date >= cutIso && p.chg !== null);
   if(pts.length < 2){
     box.innerHTML = headerHtml + `<div style="padding:30px 0;color:var(--text3)">Not enough history to chart.</div>`;
@@ -2296,7 +2307,7 @@ function renderCftcChangeChart(box, headerHtml, full, cutIso, idx, list){
   }
   let mx = 0; pts.forEach(p=>{ mx = Math.max(mx, Math.abs(p.chg)); });
   mx = (mx || 1) * 1.1;
-  const W = 1300, H = 420, M = {l:64, r:16, t:12, b:32};
+  const W = 1300, H = chartH || 420, M = {l:64, r:16, t:12, b:32};
   const plotW = W - M.l - M.r, plotH = H - M.t - M.b, n = pts.length, step = plotW / n, bw = Math.max(1, Math.min(step * 0.72, 16));
   const y = v => M.t + (mx - v) / (2 * mx) * plotH, cx = i => M.l + (i + 0.5) * step;
   const signed = v => v === null ? '—' : (v > 0 ? '+' : '') + cftcFmt(v);
@@ -2310,7 +2321,7 @@ function renderCftcChangeChart(box, headerHtml, full, cutIso, idx, list){
     svg += `<rect x="${(cx(i) - bw / 2).toFixed(2)}" y="${top.toFixed(2)}" width="${bw.toFixed(2)}" height="${h.toFixed(2)}" fill="${p.chg >= 0 ? '#2e8f52' : '#c0392b'}" fill-opacity=".62"/>`;
   });
   svg += `<line x1="${M.l}" x2="${M.l + plotW}" y1="${y(0)}" y2="${y(0)}" style="stroke:var(--text3);stroke-width:1"/>`;
-  const every = cftcChartYears <= 1 ? 1 : cftcChartYears <= 2 ? 3 : cftcChartYears <= 5 ? 6 : 12;
+  const every = (chartYears||cftcChartYears) <= 1 ? 1 : (chartYears||cftcChartYears) <= 2 ? 3 : (chartYears||cftcChartYears) <= 5 ? 6 : 12;
   let lastMi = -1;
   pts.forEach((p, i)=>{
     const d = new Date(p.date + 'T00:00:00Z'), mi = d.getUTCFullYear() * 12 + d.getUTCMonth();
@@ -2348,12 +2359,20 @@ function renderCftcChangeChart(box, headerHtml, full, cutIso, idx, list){
 }
 
 function wireCftcChartControls(box, idx, list){
-  box.querySelectorAll('.cftc-mode').forEach(b=>b.addEventListener('click', ()=>{ cftcChartMode = b.dataset.v; renderCftcChart(); }));
-  box.querySelectorAll('.cftc-years').forEach(b=>b.addEventListener('click', ()=>{ cftcChartYears = +b.dataset.v; renderCftcChart(); }));
+  const embed = box._cot;
+  box.querySelectorAll('.cftc-mode').forEach(b=>b.addEventListener('click', ()=>{
+    if(embed){ embed.mode = b.dataset.v; renderCftcChart(box); }
+    else { cftcChartMode = b.dataset.v; renderCftcChart(); }
+  }));
+  box.querySelectorAll('.cftc-years').forEach(b=>b.addEventListener('click', ()=>{
+    if(embed){ embed.years = +b.dataset.v; renderCftcChart(box); }
+    else { cftcChartYears = +b.dataset.v; renderCftcChart(); }
+  }));
   box.querySelectorAll('.cftc-step').forEach(b=>b.addEventListener('click', ()=>{
     if(!list.length) return;
     const next = list[(idx + +b.dataset.d + list.length) % list.length];
-    cftcSelect(next.code, false);
+    if(embed){ embed.selected = next.code; renderCftcChart(box); }
+    else cftcSelect(next.code, false);
   }));
 }
 
@@ -2402,6 +2421,7 @@ function loadCftc(){
     .then(data=>{
       CFTC_DATA = normaliseCftc(data);
       renderCftc();
+      if(typeof renderCotEmbed==='function') renderCotEmbed();
       cftcReady = true;
       checkSummaryReady();
     })
@@ -2860,6 +2880,38 @@ function weatherContextLines(){
     + `<details class="rules"><summary>Legend and method</summary><p>Precip is green above 120% of normal and darker above 150%, brown below 80% and darker below 50%. Temperature is red above +1° and darker above +3°, blue below −1° and darker below −3°. SEAS5 temperature starts at ±0.3°. Daily series are UTC. Normals are the 10-year ERA5 mean of the same calendar window. Days 1–7 and 8–14 are the forecast versus that normal. SEAS5 is the ECMWF ensemble mean versus the model climate. ENSO is the CPC discussion and the weekly Niño-3.4 anomaly. A precip figure above 500% is shown as &gt;500%. A dash is a missing value. The row name is the region. The station is in the hover.</p></details>`;
 }
 
+const COT_FOR = {
+  Wheat:['001602','001612','001626'],
+  Corn:['002602'],
+  Soybeans:['005602'],
+  'Rapeseed/Canola':['135731'],
+  Meal:['026603'],
+  Vegoils:['007601'],
+  Cotton:['033661'],
+  Coffee:['083731'],
+  Sugar:['080732'],
+  Energy:['067651','111659','022651','023651'],
+  Cattle:['057642','061641']
+};
+function cotSlot(comm){
+  const codes = COT_FOR[comm] || [];
+  if(!codes.length) return '';
+  return `<div id="cot-embed" class="cot-embed" data-codes="${codes.join(',')}"></div>`;
+}
+function renderCotEmbed(){
+  const box = document.getElementById('cot-embed');
+  if(!box) return;
+  const codes = (box.dataset.codes||'').split(',').filter(Boolean);
+  if(!CFTC_DATA || !CFTC_DATA.codes || !codes.length) return;
+  const all = typeof cftcProductList==='function' ? cftcProductList() : [];
+  const list = codes.map(code=>all.find(e=>e.code===code)).filter(Boolean);
+  if(!list.length){ box.innerHTML = ''; return; }
+  box._cot = box._cot || {mode:'contracts', years:2, selected:list[0].code};
+  box._cot.list = list;
+  box._cot.years = 2;
+  if(!list.some(e=>e.code===box._cot.selected)) box._cot.selected = list[0].code;
+  if(typeof renderCftcChart==='function') renderCftcChart(box);
+}
 function commodityCalendarHtml(comm){
   const map = {Wheat:'Wheat', Corn:'Corn', Soybeans:'Soybeans', 'Rapeseed/Canola':'Canola', Cotton:'Cotton', Coffee:'Coffee', Sugar:'Sugar', Cocoa:'Cocoa', Oats:'Oats'};
   const section = map[comm];
@@ -2907,8 +2959,8 @@ function buildCropCalendarTable(onlySection, products){
       html += `</tr>`;
     });
   }
-  const seas = seasonalMonthRows(rows);
-  if(seas) html += sectionRow('Seasonals') + seas;
+  const seas = seasonalMonthRows(rows, {plain:!onlySection});
+  if(seas) html += (onlySection ? sectionRow('Seasonals') : '') + seas;
   html += `</tbody></table>`;
   return html;
 }
