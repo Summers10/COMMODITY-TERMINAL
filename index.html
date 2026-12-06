@@ -485,6 +485,7 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
       html += `<tr class="row-section"><td colspan="${years.length+1+(includeYoy?2:0)}">${row.label}</td></tr>`;
       alt=false; continue;
     }
+    if((row.area || row.yield) && years.every(y=>displayVal(row,y)===null) && (!priorYd || valFromYd(row, priorYd)===null)) continue;
     const cls=[row.cls||'', alt?'row-alt':''].filter(Boolean).join(' ');
     html += `<tr class="${cls}"><td${row.tip?` title="${row.tip}"`:''}>${row.label}</td>`;
     alt=!alt;
@@ -660,6 +661,10 @@ function buildExpandableAggregate(comm, countries, names, years, yearsAll){
     }
     const cur = byYear[latest];
     const chg = (cur!=null && prior!=null) ? cur-prior : null;
+    if(row.area || row.yield){
+      const vals = years.flatMap(y=>[byYear[y], ...names.map(c=>byCountry[c][y])]);
+      if(vals.every(v=>v==null) && prior==null && names.every(c=>priorBy[c]==null)) return;
+    }
     const d = decOf(row);
     html += `<tbody><tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}><button type="button" class="row-exp" aria-expanded="false" aria-controls="${id}"><span class="caret">▸</span>${row.label}</button></td>`;
     years.forEach(y=>{ html += `<td class="${y===latest?'latest':''}">${paint(row, byYear[y])}</td>`; });
@@ -936,6 +941,24 @@ const WX_FOR = {
   Sugar: ['Lucas do Rio Verde, MT','Cascavel, PR']
 };
 let balancePick = {};
+let SHEET_PRODUCTS = {};
+function productsPublished(list, country){
+  return list.filter(oil=>{
+    const years = DATA[oil] && DATA[oil][country];
+    if(!years) return false;
+    return Object.keys(years).some(y=>{
+      if(!/^\d{4}$/.test(y)) return false;
+      const rec = years[y];
+      if(!rec) return false;
+      return ['bs','pr','im','dc','ex','es','ah','yl','ts'].some(k=>rec[k]!=null && !isNaN(Number(rec[k])));
+    });
+  });
+}
+function originProductSub(comm, country){
+  const named = (SHEET_PRODUCTS[comm]||{})[country];
+  const products = named && named.length ? named : [comm];
+  return unitLabel()+' · '+products.join(', ');
+}
 let WHEAT_CLASS = null;
 let wheatClassPick = 'Hard Red Winter';
 let commExportPick = {};
@@ -1304,7 +1327,10 @@ function refreshBalance(){
     inner = buildBalanceTable(comm, y=>((countries[selected.id]||{})[y]), years, true, yearsAll, selected.id==='World');
   }
   const title = selected.kind==='exporters' ? 'Major exporters' : selected.label;
-  html += panelWrap(title, selected.kind==='exporters' ? (EXPORTERS[comm]||[]).filter(c=>countries[c]).join(', ') : unitLabel(), inner);
+  const sub = selected.kind==='exporters'
+    ? (EXPORTERS[comm]||[]).filter(c=>countries[c]).join(', ')
+    : (selected.kind==='origin' ? originProductSub(comm, selected.id) : unitLabel());
+  html += panelWrap(title, sub, inner);
   el.innerHTML = html;
 }
 function appendCanolaWeekly(root){
@@ -3583,7 +3609,11 @@ function renderCombinedComplex(root, list, exporters, title){
   });
   const names = exporterOrder(exporters).filter(c=>countries[c] && Object.keys(countries[c]).length);
   const bag = {World: world.World};
-  names.forEach(c=>{ bag[c] = countries[c]; });
+  SHEET_PRODUCTS[title] = {};
+  names.forEach(c=>{
+    bag[c] = countries[c];
+    SHEET_PRODUCTS[title][c] = productsPublished(list, c);
+  });
   DATA[title] = bag;
   HOME[title] = names.includes('United States') ? 'United States' : names[0];
   EXPORTERS[title] = names;
