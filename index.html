@@ -1762,7 +1762,7 @@ fetch('data/psd_data.json')
 .cftc-table tr.cftc-sel td{background-image:linear-gradient(rgba(245,166,35,.13),rgba(245,166,35,.13))}
 .cftc-table tr.cftc-sel td:first-child{box-shadow:inset 3px 0 0 var(--amber);color:var(--amber)}
 #cftc-chart{margin-top:30px;border-top:2px solid var(--amber);padding-top:14px}
-.cot-embed{margin:6px 0 18px}
+.cot-embed{margin:0}
 .cot-embed .cftc-chart-title,.cot-embed .cftc-legend,.cot-embed .cftc-chart-title small{font-size:13px}
 .cof-hd,.cof-src,.cof-legend{font-size:13px;font-family:'Courier New',Courier,monospace}
 .cftc-chart-hdr{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-bottom:12px}
@@ -2166,7 +2166,7 @@ function renderCftcChart(target){
   const chartMode = embed ? embed.mode : cftcChartMode;
   const chartYears = embed ? embed.years : cftcChartYears;
   const selected = embed ? embed.selected : cftcSelected;
-  const chartH = embed ? 250 : 420;
+  const chartH = embed ? 320 : 420;
   const rec = CFTC_DATA.codes[selected];
   if(!rec || !rec.history || !rec.history.length){ box.innerHTML = ''; return; }
   const pct = chartMode === 'pct';
@@ -2896,7 +2896,7 @@ const COT_FOR = {
 function cotSlot(comm){
   const codes = COT_FOR[comm] || [];
   if(!codes.length) return '';
-  return `<div id="cot-embed" class="cot-embed" data-codes="${codes.join(',')}"></div>`;
+  return `<div class="sec-hdr" title="CFTC Commitments of Traders. Managed money net position, gross long and gross short. Two-year history.">CFTC COT</div><div id="cot-embed" class="cot-embed" data-codes="${codes.join(',')}"></div>`;
 }
 function renderCotEmbed(){
   const box = document.getElementById('cot-embed');
@@ -2905,7 +2905,12 @@ function renderCotEmbed(){
   if(!CFTC_DATA || !CFTC_DATA.codes || !codes.length) return;
   const all = typeof cftcProductList==='function' ? cftcProductList() : [];
   const list = codes.map(code=>all.find(e=>e.code===code)).filter(Boolean);
-  if(!list.length){ box.innerHTML = ''; return; }
+  if(!list.length){
+    box.innerHTML = '';
+    const hdr = box.previousElementSibling;
+    if(hdr && hdr.classList.contains('sec-hdr')) hdr.remove();
+    return;
+  }
   box._cot = box._cot || {mode:'contracts', years:2, selected:list[0].code};
   box._cot.list = list;
   box._cot.years = 2;
