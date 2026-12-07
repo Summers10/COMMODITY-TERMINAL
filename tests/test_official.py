@@ -3,7 +3,13 @@ import json
 from pathlib import Path
 
 from scripts.fetch_cattle import parse_cof, parse_cutout, parse_inventory
-from scripts.fetch_psd import fill_world_prior_gaps
+from scripts.fetch_psd import (
+    fill_world_prior_gaps,
+    ordered_wasde_codes,
+    previous_wasde_code,
+    select_released_wasde,
+    wasde_body_kind,
+)
 from scripts.wasde_tables import parse_wasde, parse_wheat_by_class
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -187,6 +193,67 @@ def test_wheat_by_class_parser_leaves_blank_cells_blank():
     assert "stu" not in white["2025"]
     assert doc["prior_month"] == "Oct"
     assert doc["wasde_number"] == "677"
+
+
+PLACEHOLDER_XML = (
+    b"<html><body><p>This file is not yet available.</p></body></html>"
+)
+RELEASED_XML = b"<?xml version='1.0'?><Report><sr11></sr11></Report>"
+
+
+def test_unreleased_wasde_placeholder_falls_back_to_the_previous_file():
+    assert wasde_body_kind(PLACEHOLDER_XML) == "placeholder"
+    assert wasde_body_kind(RELEASED_XML) == "xml"
+    assert previous_wasde_code("1226") == "1126"
+    assert previous_wasde_code("0100") == "1299"
+    assert ordered_wasde_codes(["1226", "1126"])[0] == "1226"
+    assert ordered_wasde_codes(["1226"]) == ["1226", "1126"]
+    seen = []
+
+    def getter(url):
+        seen.append(url)
+        if url.endswith("1226.xml"):
+            return PLACEHOLDER_XML
+        if url.endswith("1126.xml"):
+            return RELEASED_XML
+        raise AssertionError(url)
+
+    blob, url, official, notes = select_released_wasde(
+        [
+            ("https://www.usda.gov/oce/commodity/wasde/wasde1226.xml",) * 2,
+            ("https://www.usda.gov/oce/commodity/wasde/wasde1126.xml",) * 2,
+        ],
+        getter,
+    )
+    assert blob is RELEASED_XML
+    assert url.endswith("wasde1126.xml")
+    assert official.endswith("wasde1126.xml")
+    assert any("not released yet" in note for note in notes)
+    assert seen == [
+        "https://www.usda.gov/oce/commodity/wasde/wasde1226.xml",
+        "https://www.usda.gov/oce/commodity/wasde/wasde1126.xml",
+    ]
+
+
+def test_corrupt_wasde_download_is_refused():
+    def getter(url):
+        if url.endswith("1126.xml"):
+            raise AssertionError("a corrupt file must not fall through")
+        return b"not a report and not the unreleased page" * 5
+
+    try:
+        select_released_wasde(
+            [
+                ("https://www.usda.gov/oce/commodity/wasde/wasde1226.xml",) * 2,
+                ("https://www.usda.gov/oce/commodity/wasde/wasde1126.xml",) * 2,
+            ],
+            getter,
+        )
+    except ValueError as exc:
+        assert "was not XML" in str(exc)
+        assert "wasde1226.xml" in str(exc)
+    else:
+        raise AssertionError("corrupt WASDE body was accepted")
 
 
 def test_saved_wheat_by_class_is_the_wasde_xml():
