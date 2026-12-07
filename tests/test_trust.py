@@ -219,6 +219,36 @@ def test_cgc_week_is_current():
     assert headline["exp_cy"] > 0
 
 
+def test_cgc_yoy_is_the_same_week_last_crop_year():
+    page = (ROOT / "js" / "usda.js").read_text()
+    assert "vs yr ago" not in page
+    assert "Canola, kt" not in page
+    assert "Crop year to date vs same week last year" in page
+    assert "Commercial stocks vs the same week last year" in page
+    book = load("cgc.json")
+    cy = book["current"]
+    prev = f"{int(cy[:4]) - 1}-{int(cy[:4])}"
+    week = book["latest_week"]
+    cur = book["grains"]["canola"][cy]
+    ly = book["grains"]["canola"][prev]
+    headline = book["headline"]["grains"]["canola"]
+    i = week - 1
+    assert ly["del_cy"][i] == headline["del_ya"]
+    assert ly["dom_cy"][i] == headline["dom_ya"]
+    assert ly["exp_cy"][i] == headline["exp_ya"]
+
+    def yoy(now, then):
+        assert then not in (None, 0)
+        return (now / then - 1) * 100
+
+    assert abs(yoy(cur["del_cy"][i], ly["del_cy"][i]) - yoy(headline["del_cy"], headline["del_ya"])) < 1e-9
+    # Week 17 of 2026-27 and week 10, checked against the published cumulatives.
+    if week == 17 and cy == "2026-2027":
+        assert round(yoy(cur["del_cy"][16], ly["del_cy"][16]), 1) == 23.5
+        assert round(yoy(cur["stk"][16], ly["stk"][16]), 1) == -9.5
+        assert round(yoy(cur["del_cy"][9], ly["del_cy"][9]), 1) == 28.4
+
+
 def _js_strings(page, name):
     import re
     match = re.search(rf"const {name} = \[(.*?)\];", page, re.S)

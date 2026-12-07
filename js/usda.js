@@ -168,44 +168,68 @@ function sheet(title, sub, inner){
   return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub">${sub}</span>`:''}${usdaProv()}</div>${inner}</div>`;
 }
 
+function cgcPrevYear(cy){
+  const s = parseInt(String(cy||'').slice(0,4), 10);
+  if(!s) return null;
+  return (s-1)+'-'+s;
+}
+function cgcNum(v){
+  return (v==null || v==='' || isNaN(Number(v))) ? null : Number(v);
+}
+function cgcYoy(cur, prev){
+  if(cur==null || prev==null || prev===0) return null;
+  return (cur/prev - 1)*100;
+}
+function cgcYoyCell(cur, prev){
+  const ch = cgcYoy(cur, prev);
+  if(ch==null) return `<td>${na()}</td>`;
+  const cls = ch>=0 ? 'cftc-up' : 'cftc-dn';
+  return `<td class="${cls}">${(ch>=0?'+':'')+ch.toFixed(1)}%</td>`;
+}
 function renderCgc(){
   const h = CGC && CGC.headline && CGC.headline.grains && CGC.headline.grains.canola;
   const g = CGC && CGC.grains && CGC.grains.canola;
   const cur = CGC && CGC.current;
   const lines = [
-    'Canadian Grain Commission Grain Statistics Weekly, Summary tab, canola only.',
-    'Week, crop-year and year-ago cells are the published Summary figures.',
+    'Canadian Grain Commission Grain Statistics Weekly, canola.',
+    'Each week is a published Grain Statistics Weekly figure.',
     h ? `Week ${CGC.latest_week} ending ${CGC.latest_date}.` : 'Release: —',
     'Last fetch: '+fmtStamp(CGC && CGC.updated)
   ];
   let inner;
-  if(!h){
+  if(!h || !g || !cur){
     inner = `<p class="legend-line">${na()}</p>`;
   } else {
-    const rows = [
-      ['Producer deliveries', h.del_wk, h.del_cy, h.del_ya],
-      ['Domestic disappearance', h.dom_wk, h.dom_cy, h.dom_ya],
-      ['Exports', h.exp_wk, h.exp_cy, h.exp_ya],
-      ['Commercial stocks', h.stk, null, null],
-    ];
-    inner = `<table class="term-table bal-table">${fitColgroup([2.2,1,1.2,1.2,1])}<thead><tr><th>Canola, kt</th><th>Week</th><th>Crop year</th><th>Year ago</th><th>vs yr ago</th></tr></thead><tbody>`;
-    rows.forEach(r=>{
-      const ch = (r[2]!=null && r[3]) ? (r[2]/r[3]-1)*100 : null;
-      inner += `<tr><td>${r[0]}</td><td>${r[1]==null?na():r[1].toLocaleString()}</td><td>${r[2]==null?na():r[2].toLocaleString()}</td><td>${r[3]==null?na():r[3].toLocaleString()}</td><td class="${dir(ch)}">${ch==null?na():signed(ch,1)+'%'}</td></tr>`;
-    });
-    inner += `</tbody></table>`;
-    const series = (g && g[cur]) || {};
+    const series = g[cur] || {};
+    const prior = g[cgcPrevYear(cur)] || {};
     const n = CGC.latest_week || 0;
     const start = Math.max(1, n-7);
-    inner += `<table class="term-table bal-table cgc-wow" style="margin-top:8px">${fitColgroup([1.6,1,1.15,1,1.15,1,1.15,1.05])}<thead><tr><th>Week ending</th><th class="grp-l">Deliv wk</th><th>Deliv CY</th><th class="grp-l" title="Domestic disappearance this week">Dom wk</th><th title="Domestic disappearance, crop year to date">Dom CY</th><th class="grp-l">Exp wk</th><th>Exp CY</th><th class="grp-l">Stocks</th></tr></thead><tbody>`;
+    const yoyTip = 'Calculated. Crop year to date vs same week last year.';
+    const stkTip = 'Calculated. Commercial stocks vs the same week last year.';
+    const weights = [1.55, 0.82, 0.95, 0.7, 0.82, 0.95, 0.7, 0.82, 0.95, 0.7, 0.88, 0.7];
+    inner = `<table class="term-table bal-table cgc-wow">${fitColgroup(weights)}<thead><tr><th>Week ending</th>`;
+    inner += `<th class="grp-l">Deliv wk</th><th>Deliv CY</th><th title="${yoyTip}">YoY</th>`;
+    inner += `<th class="grp-l" title="Domestic disappearance this week">Dom wk</th><th title="Domestic disappearance, crop year to date">Dom CY</th><th title="${yoyTip}">YoY</th>`;
+    inner += `<th class="grp-l">Exp wk</th><th>Exp CY</th><th title="${yoyTip}">YoY</th>`;
+    inner += `<th class="grp-l">Stocks</th><th title="${stkTip}">YoY</th></tr></thead><tbody>`;
+    function at(bag, key, idx, official){
+      if(official!=null && idx===n-1 && bag===series) return cgcNum(official);
+      const arr = bag && bag[key];
+      return (arr && arr[idx]!=null) ? cgcNum(arr[idx]) : null;
+    }
+    function kt(v){ return v==null ? na() : v.toLocaleString(); }
     for(let w=n; w>=start; w--){
       const i=w-1;
       const dt = (CGC.dates[cur]||[])[i] || na();
-      const cell = (arr, official)=>{
-        if(w===n && official!=null) return official.toLocaleString();
-        return (arr && arr[i]!=null) ? arr[i].toLocaleString() : na();
-      };
-      inner += `<tr class="${w===n?'row-ending':''}"><td>${dt}</td><td class="grp-l">${cell(series.del_wk,h.del_wk)}</td><td>${cell(series.del_cy,h.del_cy)}</td><td class="grp-l">${cell(series.dom_wk,h.dom_wk)}</td><td>${cell(series.dom_cy,h.dom_cy)}</td><td class="grp-l">${cell(series.exp_wk,h.exp_wk)}</td><td>${cell(series.exp_cy,h.exp_cy)}</td><td class="grp-l">${cell(series.stk,h.stk)}</td></tr>`;
+      const delCy = at(series, 'del_cy', i, h.del_cy);
+      const domCy = at(series, 'dom_cy', i, h.dom_cy);
+      const expCy = at(series, 'exp_cy', i, h.exp_cy);
+      const stk = at(series, 'stk', i, h.stk);
+      inner += `<tr class="${w===n?'row-ending':''}"><td>${dt}</td>`;
+      inner += `<td class="grp-l">${kt(at(series,'del_wk',i,h.del_wk))}</td><td>${kt(delCy)}</td>${cgcYoyCell(delCy, at(prior,'del_cy',i))}`;
+      inner += `<td class="grp-l">${kt(at(series,'dom_wk',i,h.dom_wk))}</td><td>${kt(domCy)}</td>${cgcYoyCell(domCy, at(prior,'dom_cy',i))}`;
+      inner += `<td class="grp-l">${kt(at(series,'exp_wk',i,h.exp_wk))}</td><td>${kt(expCy)}</td>${cgcYoyCell(expCy, at(prior,'exp_cy',i))}`;
+      inner += `<td class="grp-l">${kt(stk)}</td>${cgcYoyCell(stk, at(prior,'stk',i))}</tr>`;
     }
     inner += `</tbody></table>`;
   }
