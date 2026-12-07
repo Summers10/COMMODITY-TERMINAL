@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-06T19:14:07+00:00",
+ "generated_at": "2026-12-07T12:40:29+00:00",
  "config": {
   "stu_bull_pct": 33,
   "stu_bear_pct": 67,
@@ -88,19 +88,19 @@
   {
    "feed": "WASDE",
    "as_of": "2026-11-10",
-   "last_run": "2026-12-03 19:32",
+   "last_run": "2026-12-07 12:40",
    "cadence_days": 45
   },
   {
    "feed": "CFTC",
    "as_of": "2026-12-01",
-   "last_run": "2026-12-06 19:14",
+   "last_run": "2026-12-07 12:40",
    "cadence_days": 14
   },
   {
    "feed": "Export sales",
    "as_of": "2026-11-26",
-   "last_run": "2026-12-06 19:14",
+   "last_run": "2026-12-07 12:40",
    "cadence_days": 14
   },
   {
@@ -135,8 +135,8 @@
   },
   {
    "feed": "Weather",
-   "as_of": "2026-12-06",
-   "last_run": "2026-12-06 00:25",
+   "as_of": "2026-12-07",
+   "last_run": "2026-12-07 12:40",
    "cadence_days": 2
   },
   {
@@ -265,12 +265,8 @@
        "rule_id": "seasonal",
        "as_of": "2026-10-24",
        "inputs": {
-        "average": 1.8,
+        "average": 2.6,
         "weeks": [
-         {
-          "week": "Nov 30",
-          "score": 0
-         },
          {
           "week": "Dec 07",
           "score": 1
@@ -286,12 +282,16 @@
          {
           "week": "Dec 28",
           "score": 2
+         },
+         {
+          "week": "Dec 29",
+          "score": 4
          }
         ]
        },
-       "detail": "Nov 30 0, Dec 07 +1, Dec 14 +4, Dec 21 +2, Dec 28 +2. Average +1.8. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 +1, Dec 14 +4, Dec 21 +2, Dec 28 +2, Dec 29 +4. Average +2.6. Peak Trading Research seasonal, last reviewed 2026-10-24.",
        "reason": null,
-       "text": "\u25b2 +1.8 next 4w"
+       "text": "\u25b2 +2.6 next 4w"
       }
      },
      "figures": [
@@ -381,16 +381,12 @@
        "text": "\u25bc -26.2%"
       },
       "seasonal": {
-       "state": "bearish",
+       "state": "neutral",
        "rule_id": "seasonal",
        "as_of": "2026-10-24",
        "inputs": {
-        "average": -1.0,
+        "average": -0.8,
         "weeks": [
-         {
-          "week": "Nov 30",
-          "score": -2
-         },
          {
           "week": "Dec 07",
           "score": -2
@@ -406,12 +402,16 @@
          {
           "week": "Dec 28",
           "score": -2
+         },
+         {
+          "week": "Dec 29",
+          "score": -1
          }
         ]
        },
-       "detail": "Nov 30 -2, Dec 07 -2, Dec 14 0, Dec 21 +1, Dec 28 -2. Average -1.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 -2, Dec 14 0, Dec 21 +1, Dec 28 -2, Dec 29 -1. Average -0.8. Peak Trading Research seasonal, last reviewed 2026-10-24.",
        "reason": null,
-       "text": "\u25bc -1.0 next 4w"
+       "text": "-0.8 next 4w"
       }
      },
      "figures": [
@@ -508,10 +508,6 @@
         "average": 0.0,
         "weeks": [
          {
-          "week": "Nov 30",
-          "score": -2
-         },
-         {
           "week": "Dec 07",
           "score": -2
          },
@@ -526,10 +522,14 @@
          {
           "week": "Dec 28",
           "score": -1
+         },
+         {
+          "week": "Dec 29",
+          "score": -2
          }
         ]
        },
-       "detail": "Nov 30 -2, Dec 07 -2, Dec 14 +3, Dec 21 +2, Dec 28 -1. Average +0.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 -2, Dec 14 +3, Dec 21 +2, Dec 28 -1, Dec 29 -2. Average +0.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
        "reason": null,
        "text": "+0.0 next 4w"
       }
@@ -625,12 +625,8 @@
        "rule_id": "seasonal",
        "as_of": "2026-10-24",
        "inputs": {
-        "average": -1.2,
+        "average": -1.4,
         "weeks": [
-         {
-          "week": "Nov 30",
-          "score": -1
-         },
          {
           "week": "Dec 07",
           "score": -2
@@ -646,12 +642,16 @@
          {
           "week": "Dec 28",
           "score": -2
+         },
+         {
+          "week": "Dec 29",
+          "score": -2
          }
         ]
        },
-       "detail": "Nov 30 -1, Dec 07 -2, Dec 14 0, Dec 21 -1, Dec 28 -2. Average -1.2. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 -2, Dec 14 0, Dec 21 -1, Dec 28 -2, Dec 29 -2. Average -1.4. Peak Trading Research seasonal, last reviewed 2026-10-24.",
        "reason": null,
-       "text": "\u25bc -1.2 next 4w"
+       "text": "\u25bc -1.4 next 4w"
       }
      },
      "figures": [
@@ -792,12 +792,8 @@
        "rule_id": "seasonal",
        "as_of": "2026-10-24",
        "inputs": {
-        "average": -0.2,
+        "average": 0.2,
         "weeks": [
-         {
-          "week": "Nov 30",
-          "score": -1
-         },
          {
           "week": "Dec 07",
           "score": 0
@@ -813,12 +809,16 @@
          {
           "week": "Dec 28",
           "score": 0
+         },
+         {
+          "week": "Dec 29",
+          "score": 1
          }
         ]
        },
-       "detail": "Nov 30 -1, Dec 07 0, Dec 14 0, Dec 21 0, Dec 28 0. Average -0.2. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 0, Dec 14 0, Dec 21 0, Dec 28 0, Dec 29 +1. Average +0.2. Peak Trading Research seasonal, last reviewed 2026-10-24.",
        "reason": null,
-       "text": "-0.2 next 4w"
+       "text": "+0.2 next 4w"
       }
      },
      "figures": [
@@ -904,16 +904,12 @@
        "text": "\u25b2 +48.8%"
       },
       "seasonal": {
-       "state": "bearish",
+       "state": "neutral",
        "rule_id": "seasonal",
        "as_of": "2026-10-24",
        "inputs": {
-        "average": -1.0,
+        "average": -0.8,
         "weeks": [
-         {
-          "week": "Nov 30",
-          "score": -3
-         },
          {
           "week": "Dec 07",
           "score": -1
@@ -929,12 +925,16 @@
          {
           "week": "Dec 28",
           "score": -1
+         },
+         {
+          "week": "Dec 29",
+          "score": -2
          }
         ]
        },
-       "detail": "Nov 30 -3, Dec 07 -1, Dec 14 -1, Dec 21 +1, Dec 28 -1. Average -1.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 -1, Dec 14 -1, Dec 21 +1, Dec 28 -1, Dec 29 -2. Average -0.8. Peak Trading Research seasonal, last reviewed 2026-10-24.",
        "reason": null,
-       "text": "\u25bc -1.0 next 4w"
+       "text": "-0.8 next 4w"
       }
      },
      "figures": [
@@ -1024,16 +1024,12 @@
        "text": "+3.7%"
       },
       "seasonal": {
-       "state": "neutral",
+       "state": "bullish",
        "rule_id": "seasonal",
        "as_of": "2026-10-24",
        "inputs": {
-        "average": 0.6,
+        "average": 1.0,
         "weeks": [
-         {
-          "week": "Nov 30",
-          "score": -1
-         },
          {
           "week": "Dec 07",
           "score": 2
@@ -1049,12 +1045,16 @@
          {
           "week": "Dec 28",
           "score": -1
+         },
+         {
+          "week": "Dec 29",
+          "score": 1
          }
         ]
        },
-       "detail": "Nov 30 -1, Dec 07 +2, Dec 14 +2, Dec 21 +1, Dec 28 -1. Average +0.6. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 +2, Dec 14 +2, Dec 21 +1, Dec 28 -1, Dec 29 +1. Average +1.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
        "reason": null,
-       "text": "+0.6 next 4w"
+       "text": "\u25b2 +1.0 next 4w"
       }
      },
      "figures": [
@@ -1148,12 +1148,8 @@
        "rule_id": "seasonal",
        "as_of": "2026-10-24",
        "inputs": {
-        "average": -1.4,
+        "average": -1.0,
         "weeks": [
-         {
-          "week": "Nov 30",
-          "score": -4
-         },
          {
           "week": "Dec 07",
           "score": -4
@@ -1169,12 +1165,16 @@
          {
           "week": "Dec 28",
           "score": 2
+         },
+         {
+          "week": "Dec 29",
+          "score": -2
          }
         ]
        },
-       "detail": "Nov 30 -4, Dec 07 -4, Dec 14 -1, Dec 21 0, Dec 28 +2. Average -1.4. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 -4, Dec 14 -1, Dec 21 0, Dec 28 +2, Dec 29 -2. Average -1.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
        "reason": null,
-       "text": "\u25bc -1.4 next 4w"
+       "text": "\u25bc -1.0 next 4w"
       }
      },
      "figures": [
@@ -1287,12 +1287,8 @@
        "rule_id": "seasonal",
        "as_of": "2026-10-24",
        "inputs": {
-        "average": -1.8,
+        "average": -2.0,
         "weeks": [
-         {
-          "week": "Nov 30",
-          "score": 0
-         },
          {
           "week": "Dec 07",
           "score": -3
@@ -1308,12 +1304,16 @@
          {
           "week": "Dec 28",
           "score": -1
+         },
+         {
+          "week": "Dec 29",
+          "score": -1
          }
         ]
        },
-       "detail": "Nov 30 0, Dec 07 -3, Dec 14 -2, Dec 21 -3, Dec 28 -1. Average -1.8. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 -3, Dec 14 -2, Dec 21 -3, Dec 28 -1, Dec 29 -1. Average -2.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
        "reason": null,
-       "text": "\u25bc -1.8 next 4w"
+       "text": "\u25bc -2.0 next 4w"
       },
       "mm_extension": {
        "state": "bullish",
@@ -1392,12 +1392,8 @@
        "rule_id": "seasonal",
        "as_of": "2026-10-24",
        "inputs": {
-        "average": -2.2,
+        "average": -1.0,
         "weeks": [
-         {
-          "week": "Nov 30",
-          "score": -5
-         },
          {
           "week": "Dec 07",
           "score": -5
@@ -1413,12 +1409,16 @@
          {
           "week": "Dec 28",
           "score": 1
+         },
+         {
+          "week": "Dec 29",
+          "score": 1
          }
         ]
        },
-       "detail": "Nov 30 -5, Dec 07 -5, Dec 14 -3, Dec 21 +1, Dec 28 +1. Average -2.2. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 -5, Dec 14 -3, Dec 21 +1, Dec 28 +1, Dec 29 +1. Average -1.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
        "reason": null,
-       "text": "\u25bc -2.2 next 4w"
+       "text": "\u25bc -1.0 next 4w"
       },
       "mm_extension": {
        "state": "bearish",
@@ -1499,12 +1499,8 @@
        "rule_id": "seasonal",
        "as_of": "2026-10-24",
        "inputs": {
-        "average": 2.8,
+        "average": 2.6,
         "weeks": [
-         {
-          "week": "Nov 30",
-          "score": 2
-         },
          {
           "week": "Dec 07",
           "score": 2
@@ -1520,12 +1516,16 @@
          {
           "week": "Dec 28",
           "score": 4
+         },
+         {
+          "week": "Dec 29",
+          "score": 1
          }
         ]
        },
-       "detail": "Nov 30 +2, Dec 07 +2, Dec 14 +4, Dec 21 +2, Dec 28 +4. Average +2.8. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 +2, Dec 14 +4, Dec 21 +2, Dec 28 +4, Dec 29 +1. Average +2.6. Peak Trading Research seasonal, last reviewed 2026-10-24.",
        "reason": null,
-       "text": "\u25b2 +2.8 next 4w"
+       "text": "\u25b2 +2.6 next 4w"
       },
       "mm_extension": {
        "state": "bearish",
@@ -1992,12 +1992,8 @@
        "rule_id": "seasonal",
        "as_of": "2026-10-24",
        "inputs": {
-        "average": 1.6,
+        "average": 2.2,
         "weeks": [
-         {
-          "week": "Nov 30",
-          "score": -2
-         },
          {
           "week": "Dec 07",
           "score": 0
@@ -2013,12 +2009,16 @@
          {
           "week": "Dec 28",
           "score": 1
+         },
+         {
+          "week": "Dec 29",
+          "score": 1
          }
         ]
        },
-       "detail": "Nov 30 -2, Dec 07 0, Dec 14 +5, Dec 21 +4, Dec 28 +1. Average +1.6. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 0, Dec 14 +5, Dec 21 +4, Dec 28 +1, Dec 29 +1. Average +2.2. Peak Trading Research seasonal, last reviewed 2026-10-24.",
        "reason": null,
-       "text": "\u25b2 +1.6 next 4w"
+       "text": "\u25b2 +2.2 next 4w"
       }
      },
      "figures": [],
@@ -2086,10 +2086,6 @@
         "average": 3.0,
         "weeks": [
          {
-          "week": "Nov 30",
-          "score": 3
-         },
-         {
           "week": "Dec 07",
           "score": 1
          },
@@ -2104,10 +2100,14 @@
          {
           "week": "Dec 28",
           "score": 3
+         },
+         {
+          "week": "Dec 29",
+          "score": 3
          }
         ]
        },
-       "detail": "Nov 30 +3, Dec 07 +1, Dec 14 +5, Dec 21 +3, Dec 28 +3. Average +3.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 +1, Dec 14 +5, Dec 21 +3, Dec 28 +3, Dec 29 +3. Average +3.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
        "reason": null,
        "text": "\u25b2 +3.0 next 4w"
       }
