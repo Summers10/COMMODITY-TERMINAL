@@ -484,31 +484,106 @@ def _wasde_code_key(code):
     return (2000 + year, month)
 
 
+def wasde_body_kind(blob: bytes) -> str:
+    """'xml', 'placeholder', or 'corrupt'.
+
+    USDA answers the next month's URL with HTTP 200 and a short HTML page that
+    says the file is not yet available. That is not a released report.
+    """
+    sample = blob[:8000].lower()
+    if b"<report" in sample:
+        return "xml"
+    if b"not yet available" in sample:
+        return "placeholder"
+    return "corrupt"
+
+
+def previous_wasde_code(code: str):
+    month, year = int(code[:2]), int(code[2:])
+    if not 1 <= month <= 12:
+        return None
+    if month == 1:
+        return f"12{(year - 1) % 100:02d}"
+    return f"{month - 1:02d}{year:02d}"
+
+
+def ordered_wasde_codes(codes):
+    """Newest first. The month before the newest is included so an unreleased link can fall back."""
+    unique = sorted(set(codes), key=_wasde_code_key, reverse=True)
+    if not unique:
+        return []
+    prev = previous_wasde_code(unique[0])
+    if prev and prev not in unique and _wasde_code_key(prev) != (0, 0):
+        unique.append(prev)
+    return unique
+
+
+def select_released_wasde(candidates, getter):
+    """Return the first released XML. Skip a not-yet-available page. A corrupt body fails."""
+    notes = []
+    for download, official in candidates:
+        try:
+            blob = getter(download)
+        except Exception as e:
+            notes.append(f"{download} was not downloaded ({e})")
+            continue
+        kind = wasde_body_kind(blob)
+        if kind == "placeholder":
+            notes.append(f"{download} is not released yet")
+            continue
+        if kind != "xml":
+            raise ValueError(f"WASDE download was not XML ({len(blob)} bytes) from {download}")
+        return blob, download, official, notes
+    detail = "; ".join(notes) if notes else "no candidates"
+    raise ValueError(f"no released WASDE XML ({detail})")
+
+
 def latest_wasde_xml_url():
-    """The newest wasdeMMYY.xml linked from the USDA WASDE report page."""
-    req = urllib.request.Request(WASDE_PAGE, headers={"User-Agent": "Mozilla/5.0"})
+    """The newest wasdeMMYY.xml link on the USDA page. It may still be the unreleased month."""
+    return usda_wasde_candidates()[0][0]
+
+
+def _wasde_page(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=60) as resp:
-        page = resp.read().decode("utf-8", "replace")
-    codes = re.findall(r"https://www\.usda\.gov/oce/commodity/wasde/wasde(\d{4})\.xml", page)
+        return resp.read().decode("utf-8", "replace")
+
+
+def usda_wasde_candidates():
+    """(download URL, official URL) newest first, including the month before the newest link."""
+    page = _wasde_page(WASDE_PAGE)
+    codes = ordered_wasde_codes(
+        re.findall(r"https://www\.usda\.gov/oce/commodity/wasde/wasde(\d{4})\.xml", page)
+    )
     if not codes:
         raise ValueError("the USDA WASDE page listed no oce/commodity/wasde XML file")
-    best = max(codes, key=_wasde_code_key)
-    return f"https://www.usda.gov/oce/commodity/wasde/wasde{best}.xml"
+    return [
+        (f"https://www.usda.gov/oce/commodity/wasde/wasde{code}.xml",) * 2
+        for code in codes
+    ]
+
+
+def esmis_wasde_candidates():
+    """Same wasdeMMYY.xml files, from the ESMIS release page the PDF fetch already uses."""
+    page_url = "https://esmis.nal.usda.gov/publication/world-agricultural-supply-and-demand-estimates"
+    page = _wasde_page(page_url)
+    found = {}
+    for href, code in re.findall(r'href="([^"]*wasde(\d{4})\.xml)"', page):
+        if href.startswith("/"):
+            href = "https://esmis.nal.usda.gov" + href
+        found[code] = href
+    if not found:
+        raise ValueError("the ESMIS WASDE page listed no XML file")
+    out = []
+    for code in ordered_wasde_codes(found):
+        href = found.get(code) or f"https://www.usda.gov/oce/commodity/wasde/wasde{code}.xml"
+        official = f"https://www.usda.gov/oce/commodity/wasde/wasde{code}.xml"
+        out.append((href, official))
+    return out
 
 
 def esmis_wasde_xml_url():
-    """Same wasdeMMYY.xml files, from the ESMIS release page the PDF fetch already uses."""
-    page_url = "https://esmis.nal.usda.gov/publication/world-agricultural-supply-and-demand-estimates"
-    req = urllib.request.Request(page_url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        page = resp.read().decode("utf-8", "replace")
-    hrefs = re.findall(r'href="([^"]*wasde(\d{4})\.xml)"', page)
-    if not hrefs:
-        raise ValueError("the ESMIS WASDE page listed no XML file")
-    href, code = max(hrefs, key=lambda item: _wasde_code_key(item[1]))
-    if href.startswith("/"):
-        href = "https://esmis.nal.usda.gov" + href
-    official = f"https://www.usda.gov/oce/commodity/wasde/wasde{code}.xml"
+    href, official = esmis_wasde_candidates()[0]
     return href, official
 
 
@@ -523,22 +598,46 @@ def resolve_wasde_xml():
     return href, official, blocked
 
 
+def _download_wasde(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        return resp.read()
+
+
+def load_wasde_xml_bytes():
+    """The newest released WASDE XML. An unreleased placeholder is skipped, not published."""
+    notes = []
+    candidates = []
+    try:
+        candidates.extend(usda_wasde_candidates())
+    except Exception as e:
+        notes.append(f"usda.gov: {e}")
+    try:
+        for item in esmis_wasde_candidates():
+            if item not in candidates:
+                candidates.append(item)
+    except Exception as e:
+        notes.append(f"ESMIS: {e}")
+    try:
+        blob, url, official, skipped = select_released_wasde(candidates, _download_wasde)
+    except ValueError:
+        if notes and not candidates:
+            raise ValueError("WASDE XML was not downloaded (" + "; ".join(notes) + ")")
+        raise
+    return blob, url, official, notes + skipped
+
+
 def fetch_wheat_by_class():
     """U.S. wheat by class from the official WASDE XML. Raises if the table is not there."""
     from wasde_tables import parse_wheat_by_class
-    url, official, blocked = resolve_wasde_xml()
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            blob = resp.read()
-    except Exception as e:
-        raise ValueError(f"WASDE XML was not downloaded from {url} ({e})" + (f"; {blocked}" if blocked else "")) from e
-    if b"<Report" not in blob[:800] and b"<Report" not in blob[:4000]:
+    blob, url, official, notes = load_wasde_xml_bytes()
+    if wasde_body_kind(blob) != "xml":
         raise ValueError(f"WASDE download was not XML ({len(blob)} bytes) from {url}")
     doc = parse_wheat_by_class(blob, url)
     doc["official_url"] = official
-    if blocked:
-        doc["fetch_note"] = blocked
+    if notes:
+        doc["fetch_note"] = "; ".join(notes)
+        print("  WASDE XML notes: " + doc["fetch_note"])
     doc["fetched_at"] = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
     from wheat_class import load_ers_supply_text, merge_wheat_class
 
