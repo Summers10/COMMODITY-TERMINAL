@@ -63,7 +63,7 @@
   "source_url": "https://www.usda.gov/oce/commodity/wasde/wasde1126.xml",
   "official_url": "https://www.usda.gov/oce/commodity/wasde/wasde1126.xml",
   "fetch_note": "https://www.usda.gov/oce/commodity/wasde/wasde1226.xml is not released yet",
-  "fetched_at": "2026-12-08T03:29:42Z",
+  "fetched_at": "2026-12-08T04:32:29Z",
   "prior_title": "October projection of 2026/27, where WASDE prints it",
   "overlap": "2025/26, 2026/27 use WASDE-677. Earlier marketing years use USDA ERS Wheat Data tables 5\u201311.",
   "ers": {
