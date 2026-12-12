@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-11T10:56:57+00:00",
+ "generated_at": "2026-12-12T08:14:35+00:00",
  "config": {
   "stu_bull_pct": 33,
   "stu_bear_pct": 67,
@@ -112,13 +112,13 @@
   {
    "feed": "Cattle on feed",
    "as_of": "2026-11-20",
-   "last_run": "2026-12-11",
+   "last_run": "2026-12-12",
    "cadence_days": 45
   },
   {
    "feed": "Cattle inventory",
    "as_of": "2026-07-01",
-   "last_run": "2026-12-11",
+   "last_run": "2026-12-12",
    "cadence_days": 224
   },
   {
@@ -1604,18 +1604,18 @@
      "label": "Crude (WTI)",
      "signals": {
       "energy_level": {
-       "state": "neutral",
+       "state": null,
        "rule_id": "energy_level",
        "as_of": "2026-11-27",
        "inputs": {
         "vs_avg_pct": -1.5
        },
        "detail": "Stocks 422.194 versus the 5-year average 428.535 (-1.5%). computed from EIA weekly levels.",
-       "reason": null,
-       "text": "-1.5%"
+       "reason": "stale: 2026-11-27 is older than 14 days",
+       "text": null
       },
       "energy_change": {
-       "state": "neutral",
+       "state": null,
        "rule_id": "energy_change",
        "as_of": "2026-11-27",
        "inputs": {
@@ -1624,8 +1624,8 @@
         "norm_pct": -0.6746
        },
        "detail": "This week's stock change is +0.78% of the prior week. The same week of the prior five years averaged -0.67%. Difference +1.46 pp.",
-       "reason": null,
-       "text": "+1.5 pp"
+       "reason": "stale: 2026-11-27 is older than 14 days",
+       "text": null
       },
       "mm_extension": {
        "state": "neutral",
@@ -1675,18 +1675,18 @@
      "label": "Gasoline (RBOB)",
      "signals": {
       "energy_level": {
-       "state": "neutral",
+       "state": null,
        "rule_id": "energy_level",
        "as_of": "2026-11-27",
        "inputs": {
         "vs_avg_pct": 0.3
        },
        "detail": "Stocks 218.82 versus the 5-year average 218.204 (+0.3%). computed from EIA weekly levels.",
-       "reason": null,
-       "text": "+0.3%"
+       "reason": "stale: 2026-11-27 is older than 14 days",
+       "text": null
       },
       "energy_change": {
-       "state": "neutral",
+       "state": null,
        "rule_id": "energy_change",
        "as_of": "2026-11-27",
        "inputs": {
@@ -1695,8 +1695,8 @@
         "norm_pct": 2.0079
        },
        "detail": "This week's stock change is +0.52% of the prior week. The same week of the prior five years averaged +2.01%. Difference -1.49 pp.",
-       "reason": null,
-       "text": "-1.5 pp"
+       "reason": "stale: 2026-11-27 is older than 14 days",
+       "text": null
       },
       "mm_extension": {
        "state": "bearish",
@@ -1746,18 +1746,18 @@
      "label": "Distillate (Heating oil)",
      "signals": {
       "energy_level": {
-       "state": "bullish",
+       "state": null,
        "rule_id": "energy_level",
        "as_of": "2026-11-27",
        "inputs": {
         "vs_avg_pct": -9.5
        },
        "detail": "Stocks 106.809 versus the 5-year average 117.97 (-9.5%). computed from EIA weekly levels.",
-       "reason": null,
-       "text": "\u25b2 -9.5%"
+       "reason": "stale: 2026-11-27 is older than 14 days",
+       "text": null
       },
       "energy_change": {
-       "state": "neutral",
+       "state": null,
        "rule_id": "energy_change",
        "as_of": "2026-11-27",
        "inputs": {
@@ -1766,8 +1766,8 @@
         "norm_pct": 2.7202
        },
        "detail": "This week's stock change is +1.13% of the prior week. The same week of the prior five years averaged +2.72%. Difference -1.59 pp.",
-       "reason": null,
-       "text": "-1.6 pp"
+       "reason": "stale: 2026-11-27 is older than 14 days",
+       "text": null
       },
       "mm_extension": {
        "state": "neutral",
@@ -1817,18 +1817,18 @@
      "label": "Natural gas",
      "signals": {
       "energy_level": {
-       "state": "neutral",
+       "state": null,
        "rule_id": "energy_level",
        "as_of": "2026-11-27",
        "inputs": {
         "vs_avg_pct": 2.6
        },
        "detail": "Stocks 3834 versus the 5-year average 3738 (+2.6%). WNGSR published 5-year average.",
-       "reason": null,
-       "text": "+2.6%"
+       "reason": "stale: 2026-11-27 is older than 14 days",
+       "text": null
       },
       "energy_change": {
-       "state": "neutral",
+       "state": null,
        "rule_id": "energy_change",
        "as_of": "2026-11-27",
        "inputs": {
@@ -1837,8 +1837,8 @@
         "norm_pct": -1.269
        },
        "detail": "This week's stock change is -0.62% of the prior week. The same week of the prior five years averaged -1.27%. Difference +0.65 pp.",
-       "reason": null,
-       "text": "+0.6 pp"
+       "reason": "stale: 2026-11-27 is older than 14 days",
+       "text": null
       },
       "mm_extension": {
        "state": "bullish",
@@ -2136,7 +2136,7 @@
     },
     {
      "label": "Choice cutout",
-     "value": "364.89"
+     "value": "364.11"
     }
    ]
   }
