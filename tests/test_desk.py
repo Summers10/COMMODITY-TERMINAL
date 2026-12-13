@@ -536,3 +536,64 @@ process.stdin.on('end', () => {
     assert "million bbl" in energy and "en-tip" in energy
     assert "#palm-chart" in html and "#palm-tip" in html
 
+
+def test_crush_and_ethanol_tables_compare_with_last_year():
+    """Year-ago columns follow the exports week-over-week colouring, and weeks match by marketing-year week."""
+    import json
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    proc = subprocess.run(
+        ["node", "-e", r"""
+const api = require('./js/desk.js');
+const data = JSON.parse(require('fs').readFileSync('data/processing.json','utf8'));
+const crush = data.soy.rows.find(r => r.label === 'Soybeans crushed');
+const factor = data.ethanol.implied_grind.gallons_per_bushel;
+const weeks = data.ethanol.weeks.map(w => ({
+  period: w.week,
+  value: w.value==null ? null : w.value * 7 * 1000 * 42 / factor / 1e6
+}));
+const alcohol = data.corn_alcohol.rows[0];
+const out = {
+  crush: api.deskCompareRows(crush.months, 9, false)[0],
+  weekly: api.deskCompareRows(weeks, 9, true)[0],
+  monthly: api.deskCompareRows(alcohol.months, 9, false)[0],
+  matched: api.deskWeekOn(2025, 9, api.deskWeekIndex('2026-12-04', 9).index),
+  hole: api.deskCompareRows([
+    {period:'2026-09', value:10},
+    {period:'2026-10', value:20},
+    {period:'2025-09', value:8}
+  ], 9, false)[0]
+};
+process.stdout.write(JSON.stringify(out));
+"""],
+        cwd=root, check=True, capture_output=True, text=True,
+    )
+    got = json.loads(proc.stdout)
+    raw = json.loads((root / "data" / "processing.json").read_text(encoding="utf-8"))
+    crush_months = {m["period"]: m["value"] for m in next(r for r in raw["soy"]["rows"] if r["label"] == "Soybeans crushed")["months"]}
+    crush = got["crush"]
+    assert crush["period"] == "2026-10"
+    assert crush["value"] == crush_months["2026-10"]
+    assert crush["ly"] == crush_months["2025-10"]
+    assert abs(crush["ytd"] - (crush_months["2026-09"] + crush_months["2026-10"])) < 1e-9
+    assert abs(crush["lyYtd"] - (crush_months["2025-09"] + crush_months["2025-10"])) < 1e-9
+    assert abs(crush["yoy"] - (crush["ytd"] - crush["lyYtd"]) / crush["lyYtd"] * 100) < 1e-9
+    assert crush["yoy"] < 0
+    weekly = got["weekly"]
+    assert weekly["period"] == "2026-12-04"
+    assert weekly["weekNo"] == 14
+    assert got["matched"] == "2025-12-05"
+    assert weekly["lyPeriod"] == "2025-12-05"
+    factor = raw["ethanol"]["implied_grind"]["gallons_per_bushel"]
+    ly_bpd = next(w["value"] for w in raw["ethanol"]["weeks"] if w["week"] == "2025-12-05")
+    assert abs(weekly["ly"] - ly_bpd * 7 * 1000 * 42 / factor / 1e6) < 1e-6
+    assert weekly["lyYtd"] is not None and weekly["yoy"] > 0
+    monthly = got["monthly"]
+    assert monthly["period"] == "2026-10"
+    assert monthly["ly"] is not None and monthly["yoy"] > 0
+    assert got["hole"]["ly"] is None and got["hole"]["lyYtd"] is None and got["hole"]["yoy"] is None
+    desk = (root / "js" / "desk.js").read_text(encoding="utf-8")
+    assert "Year ago" in desk and "LY cumulative" in desk and "MY cumulative YoY" in desk
+    assert "cftc-up" in desk and "cftc-dn" in desk
+    assert "Not available" in desk
+
