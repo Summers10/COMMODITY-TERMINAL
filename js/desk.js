@@ -1,15 +1,21 @@
 /* Processing tables: NASS crush, EIA ethanol, flour milling.
    Figures are the published ones. A dash is a month the report did not print. */
 let PROCESSING = null;
+let CROP_PROGRESS = null;
 let processingState = 'idle';
 
 function deskLoad(){
   if(processingState === 'loading' || processingState === 'ready' || processingState === 'failed') return;
   processingState = 'loading';
-  fetch('data/processing.json')
-    .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-    .then(data=>{ PROCESSING = data; processingState = 'ready'; if(typeof render==='function') render(); })
-    .catch(()=>{ processingState = 'failed'; if(typeof render==='function') render(); });
+  Promise.all([
+    fetch('data/processing.json').then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch('data/crop_progress.json').then(r=>r.ok?r.json():null).catch(()=>null)
+  ]).then(pair=>{
+    PROCESSING = pair[0];
+    CROP_PROGRESS = pair[1];
+    processingState = (PROCESSING || CROP_PROGRESS) ? 'ready' : 'failed';
+    if(typeof render==='function') render();
+  });
 }
 
 function deskDay(iso){
@@ -211,15 +217,67 @@ function renderProcessing(comm){
   return blocks.join('');
 }
 
+function deskPctLevel(v){
+  if(v===null || v===undefined || isNaN(v)) return na();
+  const n = Number(v);
+  return n.toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1})+'%';
+}
+
+function renderProgress(comm){
+  const crops = {Corn:['Corn'], Soybeans:['Soybeans'], Wheat:['Wheat','Soft wheat','Durum','Winter barley'], Cotton:['Cotton']}[comm];
+  if(!crops) return '';
+  if(!CROP_PROGRESS || !CROP_PROGRESS.origins){
+    return processingState==='ready' ? '' : `<div class="sec-hdr"><span>Crop progress</span></div><p class="legend-line">${processingState==='failed'?na():'Loading…'}</p>`;
+  }
+  const rows = [];
+  CROP_PROGRESS.origins.forEach(origin=>{
+    (origin.rows||[]).forEach(row=>{
+      if(crops.indexOf(row.crop)<0) return;
+      rows.push(Object.assign({source: origin.source, release: origin.release, season_over: origin.season_over, url: origin.url}, row));
+    });
+  });
+  if(!rows.length) return '';
+  const weeks = rows.map(r=>r.week).filter(Boolean).sort();
+  const asof = weeks.length ? deskDay(weeks[weeks.length-1]) : '';
+  const over = rows.length>0 && rows.every(r=>r.season_over);
+  const nassOver = rows.some(r=>r.origin==='United States' && r.season_over);
+  let html = `<div class="sec-hdr"><span>Crop progress</span><span class="sec-asof">${over?'Last report ':''}${escHtml(asof)}</span></div>`;
+  const weights = [1.5, 2.2, 1.15, 1, 1, 1, 0.9];
+  let table = `<table class="term-table bal-table">${fitColgroup(weights)}<thead><tr>`;
+  table += `<th style="text-align:left">Origin</th><th style="text-align:left">Item</th><th>Week</th><th>Latest</th><th title="Previous published week">Wk ago</th><th>Year ago</th><th title="Printed five-year average, where the report publishes one">5-yr</th></tr></thead><tbody>`;
+  rows.forEach(row=>{
+    const tip = [row.source, row.note, row.scope, row.avg_note].filter(Boolean).join(' ');
+    table += `<tr><td style="text-align:left">${escHtml(row.origin)}</td><td style="text-align:left" title="${escAttr(tip)}">${escHtml(row.crop+' '+row.item)}</td>`;
+    table += `<td title="${escAttr(row.week||'')}">${escHtml(deskDay(row.week))}</td>`;
+    table += `<td class="latest">${deskPctLevel(row.current)}</td>`;
+    table += `<td>${deskPctLevel(row.prev_week)}</td>`;
+    table += `<td>${deskPctLevel(row.last_year)}</td>`;
+    table += `<td title="${escAttr(row.avg_note||'')}">${deskPctLevel(row.avg5)}</td></tr>`;
+  });
+  table += `</tbody></table>`;
+  const lines = [];
+  const seen = {};
+  rows.forEach(row=>{
+    if(seen[row.origin]) return;
+    seen[row.origin] = 1;
+    lines.push(row.source+(row.url?': '+row.url:''));
+  });
+  lines.push('A dash is a comparison the report did not print.');
+  lines.push('United States good to excellent is the published good column plus the published excellent column.');
+  if(nassOver) lines.push('The NASS weekly season has ended. A United States row is the last report that still published that item, with its week.');
+  html += deskPanel('Conditions and progress', asof, lines, table, false);
+  return html;
+}
+
 function renderDesk(comm){
   const box = document.getElementById('comm-desk');
   if(!box) return;
-  const show = comm==='Soybeans' || comm==='Vegoils' || comm==='Meal' || comm==='Corn' || comm==='Wheat';
+  const show = comm==='Soybeans' || comm==='Vegoils' || comm==='Meal' || comm==='Corn' || comm==='Wheat' || comm==='Cotton';
   if(!show){ box.innerHTML = ''; return; }
-  if(!PROCESSING){
-    box.innerHTML = renderProcessing(comm);
+  if(processingState!=='ready'){
+    box.innerHTML = renderProcessing(comm) + renderProgress(comm);
     deskLoad();
     return;
   }
-  box.innerHTML = renderProcessing(comm);
+  box.innerHTML = renderProcessing(comm) + renderProgress(comm);
 }

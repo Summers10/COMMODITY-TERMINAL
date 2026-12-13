@@ -1,5 +1,8 @@
 """Parsers for the crush, ethanol, and crop-progress files. No network."""
 from scripts.desk_parse import (
+    parse_conab_grid,
+    parse_france_condition,
+    parse_france_stage,
     absorb,
     eia_changes,
     linear_trend,
@@ -225,6 +228,52 @@ def test_linear_trend_does_not_invent_a_fit_from_a_short_history():
     assert fit["n"] == 20
     assert abs(fit["slope"] - 2) < 1e-9
     assert abs((fit["intercept"] + fit["slope"] * 2020) - 140) < 1e-6
+
+
+def test_conab_national_row_is_a_percentage():
+    from datetime import datetime
+    grid = [
+        [None, "Soja - Safra 2026/27"],
+        [None, "Semeadura"],
+        [None, None, datetime(2025, 12, 5), datetime(2026, 11, 27), datetime(2026, 12, 4), 0],
+        [None, "13 estados", 0.888, 0.895, 0.920, 0.921],
+    ]
+    # The date row also needs a numeric average column. Rebuild it the way the sheet is laid out.
+    grid[2] = [None, None, datetime(2025, 12, 5), datetime(2026, 11, 27), datetime(2026, 12, 4), None]
+    grid.append([None, "13 estados", 0.888, 0.895, 0.920, 0.921])
+    # The header detection wants the average in a later numeric cell on the date row.
+    grid[2][5] = 0
+    report, rows = parse_conab_grid(grid)
+    assert report == "2026-12-04"
+    assert rows[0]["crop"] == "Soybeans"
+    assert rows[0]["item"] == "Planted"
+    assert abs(rows[0]["current"] - 92.0) < 0.01
+    assert abs(rows[0]["prev_week"] - 89.5) < 0.01
+    assert abs(rows[0]["last_year"] - 88.8) < 0.01
+
+
+def test_france_national_rows():
+    stage = [
+        ["Blé tendre-Semis-France"],
+        ["", "30 novembre 2026\n %", "23 novembre 2026\n %", "30 novembre 2025\n %", "Moyenne  2021 - 2025\n %"],
+        ["Moyenne France", 99, 98, 99, 96],
+    ]
+    got = parse_france_stage(stage)
+    assert got["crop"] == "Blé tendre"
+    assert got["item"] == "Semis"
+    assert got["current"] == 99
+    assert got["avg5"] == 96
+    cond = [
+        ["Conditions de culture  - Blé tendre - France"],
+        ["", "Semaine 48 se terminant le 30 novembre 2026"],
+        ["", "Très mauvaises\n %", "Mauvaises\n %", "Assez bonnes\n %", "Bonnes\n %", "Très bonnes\n %"],
+        ["Moyenne France (1)", 0, 0, 6, 88, 7],
+    ]
+    got = parse_france_condition(cond)
+    assert got["crop"] == "Blé tendre"
+    assert got["week"] == "2026-11-30"
+    assert got["current"] == 95
+    assert got["prev_week"] is None
 
 
 def test_eia_week_change_is_the_published_levels():
