@@ -496,25 +496,11 @@ function demandChoice(comm, items){
 }
 function demandSlice(comm){
   let slice = demandStored(comm, 'slice', 'weeks');
-  if(slice!=='summary' && slice!=='destinations' && slice!=='weeks'){
+  if(slice!=='destinations' && slice!=='weeks'){
     slice = 'weeks';
     demandRemember(comm, 'slice', slice);
   }
   return slice;
-}
-function demandCurrentWeek(name){
-  const total = (typeof EXPORTS_DATA!=='undefined' && EXPORTS_DATA && EXPORTS_DATA.commodities && EXPORTS_DATA.commodities[name] && EXPORTS_DATA.commodities[name].total) || null;
-  if(!total || (total.weekly_exports==null && total.accumulated_exports==null)) return [];
-  const label = total.period_ending ? (typeof deskDay==='function' ? deskDay(total.period_ending) : total.period_ending) : 'Latest';
-  return [{
-    label: label,
-    value: total.weekly_exports,
-    ly: null,
-    ytd: total.accumulated_exports,
-    lyYtd: null,
-    yoy: total.yoy_accum_exports_pct,
-    lyLabel: ''
-  }];
 }
 function renderDemand(comm){
   const box = document.getElementById('comm-exports');
@@ -545,35 +531,21 @@ function renderDemand(comm){
     views.push(`<div class="demand-view" data-item="exports" data-mode="${mode}" data-slice="${slice}"${sAttr}>${html||''}</div>`);
   }
   series.forEach(name=>{
-    const unit = name==='ALL UPLAND COTTON' ? 'Running bales' : 'Metric tons';
-    const historyReady = typeof EXPORTS_HISTORY!=='undefined' && EXPORTS_HISTORY && EXPORTS_HISTORY.weeks;
     const historyFailed = typeof exportHistoryState!=='undefined' && exportHistoryState==='failed';
-    let rows = (historyReady && typeof demandExportRows==='function') ? demandExportRows(name) : [];
-    if(!rows.length) rows = demandCurrentWeek(name);
-    const shipments = rows.length
-      ? demandRowsTable(rows.map(r=>Object.assign({dec:0, valueTitle:'Weekly exports, '+unit+'.'}, r)), 'Week ending', unit)
-      : (historyFailed
-          ? `<p class="legend-line" id="demand-err">Export history did not load.</p>`
-          : `<p class="legend-line">Loading…</p>`);
-    const note = historyFailed
-      ? `<p class="legend-line" id="demand-err">Earlier weeks did not load.</p>`
-      : (!historyReady && rows.length ? `<p class="legend-line">Loading earlier weeks…</p>` : '');
     const fas = typeof buildExportsWowTable==='function' ? buildExportsWowTable(name) : '';
-    const summary = typeof buildCommodityExportSummary==='function' ? buildCommodityExportSummary(name) : '';
     const dest = typeof buildExportsCountryTable==='function' ? buildExportsCountryTable(name) : '';
+    const note = historyFailed ? `<p class="legend-line" id="demand-err">Earlier weeks did not load.</p>` : '';
     const flowId = 'demand:'+comm+':exports'+(series.length>1?':'+name:'');
     if(typeof exportFlowSpec==='function' && typeof registerFlow==='function') registerFlow(flowId, exportFlowSpec(name));
-    pushExport(name, 'summary', 'table', summary);
     pushExport(name, 'destinations', 'table', dest);
-    pushExport(name, 'weeks', 'table', shipments+note+fas);
+    pushExport(name, 'weeks', 'table', `<div class="flow-body"><div class="flow-table">${fas}</div></div>${note}`);
     pushExport(name, 'weeks', 'chart', `<div class="flow-chart" data-flow-id="${escAttr(flowId)}"></div>`);
     const st = (typeof exportsStatus==='function') ? exportsStatus() : {parts:[]};
     if(!metas.some(m=>m.id==='exports')) metas.push({id:'exports', html:(typeof provMark==='function') ? provMark(st.parts.concat([
-      'Summary is this week\'s net sales, outstanding sales, accumulated exports and total commitment.',
+      'Metric tons (cotton: running bales). Current marketing year.',
       'Destinations are the published country rows, largest accumulated exports first.',
-      'Week over week is the current marketing year. The first table is weekly exports. The second is net sales and commitment.',
-      'Year ago is the same marketing-year week last year.',
-      'YoY is this cumulative versus last year\'s cumulative.',
+      'Week over week is one row per weekly report: net sales, outstanding sales, accumulated exports and total commitment.',
+      'Net sales are new sales this week, net of cancellations. Outstanding is sold and not yet shipped. Accumulated exports are shipped year to date. Total commitment is accumulated plus outstanding.',
       'Chart: this year, last year, and the min-max of up to five earlier seasons. The pace line is the WASDE export forecast times the five-year average seasonal share, when five complete seasons are on file.'
     ]), false, deskDay((EXPORTS_DATA.commodities[name].total||{}).period_ending)) : ''});
   });
@@ -626,7 +598,7 @@ function renderDemand(comm){
   const lineToggle = items.length>1
     ? `<span class="toggle flow-toggle demand-items">${items.map(it=>`<button type="button" class="tbtn${it.id===item?' active':''}" data-item="${escAttr(it.id)}">${escHtml(it.label)}</button>`).join('')}</span>`
     : '';
-  const slices = [{id:'summary', label:'Summary'}, {id:'destinations', label:'Destinations'}, {id:'weeks', label:'Week over week'}];
+  const slices = [{id:'destinations', label:'Destinations'}, {id:'weeks', label:'Week over week'}];
   const sliceToggle = series.length
     ? `<span class="toggle flow-toggle demand-slice${item==='exports'?'':' is-off'}">${slices.map(s=>`<button type="button" class="tbtn${slice===s.id?' active':''}" data-slice="${s.id}">${s.label}</button>`).join('')}</span>`
     : '';
