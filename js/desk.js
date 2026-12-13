@@ -142,47 +142,128 @@ function marketingStart(latest, startMonth){
   const startYear = m>=startMonth ? y : y-1;
   return startYear+'-'+String(startMonth).padStart(2,'0');
 }
-function deskRunTable(points, header, startMonth, weekly, valueTitle){
+function deskPad(n){ return String(n).padStart(2,'0'); }
+function deskIso(d){
+  return d.getUTCFullYear()+'-'+deskPad(d.getUTCMonth()+1)+'-'+deskPad(d.getUTCDate());
+}
+function deskFirstFriday(year, month){
+  const d = new Date(Date.UTC(year, month-1, 1));
+  d.setUTCDate(d.getUTCDate() + (5 - d.getUTCDay() + 7) % 7);
+  return d;
+}
+function deskWeekIndex(period, startMonth){
+  const y = +period.slice(0,4), m = +period.slice(5,7);
+  const startYear = m>=startMonth ? y : y-1;
+  const first = deskFirstFriday(startYear, startMonth);
+  const d = new Date(period.slice(0,10)+'T00:00:00Z');
+  const diff = Math.round((d - first) / 86400000);
+  if(diff<0 || diff%7) return null;
+  return {startYear:startYear, index:diff/7};
+}
+function deskWeekOn(startYear, startMonth, index){
+  const d = deskFirstFriday(startYear, startMonth);
+  d.setUTCDate(d.getUTCDate() + index*7);
+  return deskIso(d);
+}
+function deskMonthKeys(startKey, throughKey){
+  const keys = [];
+  let y = +startKey.slice(0,4), m = +startKey.slice(5,7);
+  while(keys.length<18){
+    const key = y+'-'+deskPad(m);
+    keys.push(key);
+    if(key===throughKey) return keys;
+    m += 1;
+    if(m===13){ m = 1; y += 1; }
+  }
+  return null;
+}
+function deskSumThrough(keys, by){
+  if(!keys) return null;
+  let run = 0;
+  for(let i=0;i<keys.length;i++){
+    const v = by[keys[i]];
+    if(v==null || isNaN(v)) return null;
+    run += Number(v);
+  }
+  return run;
+}
+function deskSignedPct(v){
+  if(v===null || v===undefined || isNaN(v)) return na();
+  const s = v>=0 ? '+' : '';
+  return s+Number(v).toFixed(1)+'%';
+}
+function deskCompareRows(points, startMonth, weekly){
   const dated = (points||[]).filter(p=>p && p.period);
-  if(!dated.length) return '';
+  if(!dated.length) return [];
+  const by = {};
+  dated.forEach(p=>{ by[p.period] = p.value==null || isNaN(p.value) ? null : Number(p.value); });
   const latest = dated.map(p=>p.period).sort().pop();
   const start = marketingStart(latest, startMonth);
-  const endYear = +start.slice(0,4)+1;
-  const end = endYear+'-'+start.slice(5,7);
+  const end = (+start.slice(0,4)+1)+'-'+start.slice(5,7);
   let inYear = dated.filter(p=>{
     const key = weekly ? p.period.slice(0,7) : p.period;
     return key>=start && key<end;
   });
   if(!weekly){
-    const by = {};
-    inYear.forEach(p=>{ if(p.period) by[p.period]=p.value; });
-    const slots = [];
-    let y = +start.slice(0,4), m = +start.slice(5,7);
-    const endKey = String(latest).slice(0,7);
-    while(slots.length<18){
-      const key = y+'-'+String(m).padStart(2,'0');
-      slots.push({period:key, value: by[key]==null ? null : by[key]});
-      if(key===endKey) break;
-      m += 1;
-      if(m===13){ m = 1; y += 1; }
-    }
-    inYear = slots;
+    const have = {};
+    inYear.forEach(p=>{ have[p.period] = by[p.period]; });
+    const slots = deskMonthKeys(start, String(latest).slice(0,7)) || [];
+    inYear = slots.map(key=>({period:key, value: have[key]==null ? null : have[key]}));
   }
   inYear.sort((a,b)=>a.period<b.period?-1:1);
-  let gap = false;
-  let run = 0;
-  const rows = inYear.map(p=>{
-    if(p.value==null || gap){ gap = true; return {period:p.period, value:p.value, ytd:null}; }
-    run += Number(p.value);
-    return {period:p.period, value:Number(p.value), ytd:run};
+  let gap = false, run = 0;
+  return inYear.map(p=>{
+    const value = p.value==null || isNaN(p.value) ? null : Number(p.value);
+    let ytd = null;
+    if(value==null || gap) gap = true;
+    else { run += value; ytd = run; }
+    let ly = null, lyYtd = null, lyPeriod = null, weekNo = null;
+    if(!weekly){
+      lyPeriod = (+p.period.slice(0,4)-1)+p.period.slice(4);
+      ly = by[lyPeriod]==null ? null : by[lyPeriod];
+      const lyStart = (+start.slice(0,4)-1)+start.slice(4);
+      lyYtd = deskSumThrough(deskMonthKeys(lyStart, lyPeriod), by);
+    } else {
+      const info = deskWeekIndex(p.period, startMonth);
+      if(info){
+        weekNo = info.index+1;
+        lyPeriod = deskWeekOn(info.startYear-1, startMonth, info.index);
+        ly = by[lyPeriod]==null ? null : by[lyPeriod];
+        const keys = [];
+        for(let i=0;i<=info.index;i++) keys.push(deskWeekOn(info.startYear-1, startMonth, i));
+        lyYtd = deskSumThrough(keys, by);
+      }
+    }
+    const yoy = (ytd==null || lyYtd==null || lyYtd===0) ? null : (ytd-lyYtd)/lyYtd*100;
+    return {period:p.period, value:value, ytd:ytd, ly:ly, lyYtd:lyYtd, lyPeriod:lyPeriod, weekNo:weekNo, yoy:yoy};
   }).reverse();
-  let html = `<table class="term-table exp-table">${fitColgroup([1.4,1,1.2])}<thead><tr>`;
-  html += `<th>${header}</th><th>Million bu</th><th title="Sum of published periods so far this marketing year. A missing period stops the sum.">MY cumulative</th></tr></thead><tbody>`;
+}
+function deskLevelCell(v, title){
+  if(v==null || isNaN(v)) return `<td>${na()}</td>`;
+  return `<td title="${escAttr(title)}">${deskNum(v,1)}</td>`;
+}
+function deskRunTable(points, header, startMonth, weekly, valueTitle){
+  const rows = deskCompareRows(points, startMonth, weekly);
+  if(!rows.length) return '';
+  let html = `<table class="term-table exp-table">${fitColgroup([1.45,1,1,1.15,1.15,1.05])}<thead><tr>`;
+  html += `<th>${header}</th><th>Million bu</th>`;
+  html += `<th title="${weekly?'Same marketing-year week last year. Weeks are counted from the first Friday on or after 1 September.':'Same month last year.'}">Year ago</th>`;
+  html += `<th title="Sum of published periods so far this marketing year. A missing period stops the sum.">MY cumulative</th>`;
+  html += `<th title="Marketing-year cumulative last year, through the same month or marketing-year week. A missing period stops the sum.">LY cumulative</th>`;
+  html += `<th title="This marketing-year cumulative versus last year's cumulative.">MY cumulative YoY</th></tr></thead><tbody>`;
   rows.forEach((r,k)=>{
     const label = weekly ? deskDay(r.period) : deskPeriod(r.period);
+    const lyTitle = r.ly==null ? '' : (weekly
+      ? 'Marketing-year week '+r.weekNo+', week ending '+deskDay(r.lyPeriod)+'. Converted with the same factor as this table.'
+      : 'Same month last year, '+deskPeriod(r.lyPeriod)+'.');
+    const lyYtdTitle = r.lyYtd==null ? '' : 'Marketing-year cumulative last year, million bushels.';
     html += `<tr class="${k===0?'exp-latest':''}"><td>${escHtml(label)}</td>`;
     html += `<td title="${escAttr(r.value==null?'Not available':(valueTitle||''))}">${r.value==null?na():deskNum(r.value,1)}</td>`;
-    html += `<td title="${escAttr(r.ytd==null?'Not available':'Marketing-year cumulative, million bushels.')}">${r.ytd==null?na():deskNum(r.ytd,1)}</td></tr>`;
+    html += deskLevelCell(r.ly, lyTitle);
+    html += `<td title="${escAttr(r.ytd==null?'Not available':'Marketing-year cumulative, million bushels.')}">${r.ytd==null?na():deskNum(r.ytd,1)}</td>`;
+    html += deskLevelCell(r.lyYtd, lyYtdTitle);
+    html += r.yoy==null ? `<td>${na()}</td>` : `<td class="${r.yoy>=0?'cftc-up':'cftc-dn'}" title="This marketing-year cumulative versus last year's cumulative.">${deskSignedPct(r.yoy)}</td>`;
+    html += `</tr>`;
   });
   html += `</tbody></table>`;
   return html;
@@ -212,6 +293,7 @@ function renderProcessing(comm){
         'Release '+(soy.release||'—')+'.',
         'Monthly. Current marketing year only, September to August. Newest month first.',
         'The month is the published crush. MY cumulative adds the published months from September.',
+        'Year ago is the same month last year. LY cumulative is that marketing year through the same month. A missing month is not filled in.',
         crush.unit_note||'',
         soy.url||''
       ];
@@ -257,6 +339,7 @@ function renderProcessing(comm){
         'Each week is the published daily rate times 7 days, divided by that factor.',
         'Current marketing year only, September to August. Newest week first.',
         'MY cumulative adds the published weeks from 1 September.',
+        'Year ago is the same marketing-year week last year, counted from the first Friday on or after 1 September. A missing week is not filled in.',
         ethanol.production_url||''
       ];
       blocks.push(`<div class="sec-hdr"><span>Fuel alcohol</span><span class="sec-asof">${escHtml(deskDay((ethanol.production||{}).week))}</span></div>`);
@@ -269,6 +352,7 @@ function renderProcessing(comm){
         'Release '+(alcohol.release||'—')+'.',
         'NASS monthly corn consumed for fuel alcohol. Current marketing year only, September to August.',
         'Newest month first. MY cumulative adds the published months from September.',
+        'Year ago is the same month last year. LY cumulative is that marketing year through the same month. A missing month is not filled in.',
         row.unit_note||'',
         alcohol.url||''
       ];
@@ -405,4 +489,7 @@ function renderDesk(comm){
   if(!html){ box.remove(); return; }
   box.innerHTML = html;
   if(comm==='Vegoils') drawPalmStocks();
+}
+if(typeof module!=='undefined' && module.exports){
+  module.exports = {deskCompareRows:deskCompareRows, deskWeekOn:deskWeekOn, deskWeekIndex:deskWeekIndex};
 }
