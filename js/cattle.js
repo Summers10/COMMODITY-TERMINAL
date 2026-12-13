@@ -11,11 +11,16 @@ function cattleDay(raw){
   if(!d) return '';
   return typeof fmtCaDate==='function' ? fmtCaDate(d) : '';
 }
-function cattleAsOf(raw, tip){
-  const day = cattleDay(raw);
-  if(!day) return '';
+function cattleTag(phrase, tip){
+  if(!phrase) return '';
   const title = tip ? ` title="${escAttr(tip)}"` : '';
-  return `<span class="asof"${title}>As of ${escHtml(day)}</span>`;
+  return `<span class="asof"${title}>As of ${escHtml(phrase)}</span>`;
+}
+function cattleReleased(asOf, released){
+  const data = cattleDay(asOf);
+  const rel = cattleDay(released);
+  if(data && rel && data!==rel) return data+', released '+rel;
+  return rel || data || '';
 }
 function renderCattle(box){
   const root = box || document.getElementById('cattle-root');
@@ -29,7 +34,7 @@ function renderCattle(box){
   ];
   const hist = C.on_feed || [];
   const latest = hist[hist.length-1];
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cattle on feed</span>${provMark(lines, cattleStale(), latest ? cattleDay(latest.released) : '')}</div>`;
+  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cattle on feed</span>${provMark(lines, cattleStale(), latest ? cattleReleased(latest.as_of, latest.released) : '')}</div>`;
   if(!latest){
     html += `<p class="legend-line">${na()}</p></div>`;
   } else {
@@ -53,13 +58,8 @@ function renderCattle(box){
   if(latest) drawCof(hist, C.on_feed_gaps);
 }
 function inventoryBlock(rows){
-  let stamp = null;
-  (rows||[]).forEach(rep=>{
-    const raw = rep.released || rep.as_of;
-    const d = cattleDate(raw);
-    if(d && (!stamp || d > stamp.d)) stamp = {d, raw};
-  });
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cattle inventory</span><span class="panel-sub">January and July</span><span class="hdr-end">${cattleAsOf(stamp && stamp.raw)}</span></div>`;
+  const invBits = (rows||[]).map(rep=>cattleReleased(rep.as_of, rep.released)).filter(Boolean);
+  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cattle inventory</span><span class="panel-sub">January and July</span><span class="hdr-end">${cattleTag(invBits.join(' · '))}</span></div>`;
   if(!rows || !rows.length){ return html+`<p class="legend-line">${na()}</p></div>`; }
   rows.slice().reverse().forEach(rep=>{
     html += `<table class="term-table bal-table">${fitColgroup([2,1.2,1,0.8])}<thead><tr><th>${rep.as_of}</th><th>000 head</th><th>Year ago</th><th>%</th></tr></thead><tbody>`;
@@ -79,9 +79,10 @@ function cutoutCells(price, change){
 }
 function priceBlock(C){
   const s = C.steer, c = C.cutout;
-  const cashWhen = (c && c.as_of) || (s && s.week_ending);
-  const cashTip = (c && c.as_of && s && s.week_ending) ? `Boxed beef ${cattleDay(c.as_of)}. 5-area steer week ending ${cattleDay(s.week_ending)}.` : '';
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cash and wholesale</span><span class="hdr-end">${cattleAsOf(cashWhen, cashTip)}</span></div>`;
+  const cashBits = [];
+  if(c && c.as_of) cashBits.push(cattleDay(c.as_of)+' cutout');
+  if(s && s.week_ending) cashBits.push(cattleDay(s.week_ending)+' steer');
+  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cash and wholesale</span><span class="hdr-end">${cattleTag(cashBits.filter(Boolean).join(' · '))}</span></div>`;
   html += `<table class="term-table bal-table">${fitColgroup([2,1,1,1])}<thead><tr><th>Item</th><th>Latest</th><th>Week ago</th><th>Year ago</th></tr></thead><tbody>`;
   if(s && s.live_fob_steer){
     const a=s.live_fob_steer, b=s.live_fob_steer_week_ago, y=s.live_fob_steer_year_ago;
@@ -95,7 +96,7 @@ function priceBlock(C){
   return html;
 }
 function wasdeBeefBlock(w){
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">WASDE beef</span><span class="panel-sub">million pounds</span><span class="hdr-end">${cattleAsOf(w && w.dated)}</span></div>`;
+  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">WASDE beef</span><span class="panel-sub">million pounds</span><span class="hdr-end">${cattleTag(cattleDay(w && w.dated))}</span></div>`;
   if(!w || !w.beef_current) return html+`<p class="legend-line">${na()}</p></div>`;
   const cur = w.beef_current, pri = w.beef_prior || {};
   html += `<table class="term-table bal-table">${fitColgroup([1.6,1,1,1])}<thead><tr><th>2026</th><th>Current</th><th>Prior month</th><th>MoM</th></tr></thead><tbody>`;

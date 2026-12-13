@@ -195,6 +195,60 @@ def test_world_scope_defaults_to_ex_china_and_keeps_a_saved_choice():
         httpd.shutdown()
 
 
+def test_every_data_panel_header_has_an_as_of():
+    """A data panel or section header shows a faint as-of tag from that report."""
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    httpd = _server()
+    script = """() => {
+      const missing = [];
+      document.querySelectorAll('.panel-hdr, .sec-hdr').forEach(header => {
+        const panel = header.closest('.panel') || header.parentElement;
+        const blob = ((panel && panel.innerText) || '').slice(0, 180);
+        if (/Loading/.test(blob)) return;
+        const tagged = [...header.querySelectorAll('.asof, .sec-asof')].some(el => {
+          return !el.closest('.is-off') && el.textContent.trim().length > 0;
+        });
+        if (!tagged) {
+          const title = header.querySelector('.panel-title, .sec-title') || header;
+          missing.push(title.textContent.trim().replace(/\\s+/g, ' ').slice(0, 80));
+        }
+      });
+      return missing;
+    }"""
+    try:
+        with sync_playwright() as playwright:
+            browser = _launch(playwright)
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script("sessionStorage.setItem('pw-ok','1')")
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="domcontentloaded")
+                page.evaluate("localStorage.clear()")
+                page.reload(wait_until="networkidle")
+                page.wait_for_timeout(400)
+                missing = []
+                names = page.locator("#comm-toggle button").evaluate_all("els => els.map(e => e.textContent.trim())")
+                for i, name in enumerate(names):
+                    page.locator("#comm-toggle button").nth(i).click()
+                    page.wait_for_timeout(250)
+                    missing.extend(f"{name}: {item}" for item in page.evaluate(script))
+                page.locator("#comm-toggle").get_by_role("button", name="Wheat", exact=True).click()
+                page.locator("#us-wheat-scope").get_by_role("button", name="By class", exact=True).click()
+                page.wait_for_selector("#wheat-class-toggle")
+                missing.extend(f"Wheat by class: {item}" for item in page.evaluate(script))
+                for tab in ("EXPORTS", "CFTC REPORT", "DATA"):
+                    page.locator("#page-tabs").get_by_role("button", name=tab, exact=True).click()
+                    page.wait_for_timeout(400)
+                    missing.extend(f"{tab}: {item}" for item in page.evaluate(script))
+                assert missing == [], missing
+                assert page.evaluate("() => document.documentElement.scrollWidth <= 1280")
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
+
+
 def test_commodity_selector_sticks_under_the_header():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     assert "position:sticky;top:48px;z-index:9" in page

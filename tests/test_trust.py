@@ -211,8 +211,9 @@ def test_cattle_on_feed_uses_the_printed_percent():
     page = (ROOT / "js" / "cattle.js").read_text(encoding="utf-8")
     assert "Feeder cattle index" not in page
     assert "Federally inspected slaughter" not in page
-    assert "function cattleAsOf" in page
-    assert "As of ${escHtml(day)}" in page
+    assert "function cattleTag" in page
+    assert "released " in page
+    assert "cutout" in page and "steer" in page
     reports = [r for r in book.get("inventory") or [] if (r.get("outside_feedlots") or {}).get("pct_of_year_ago") is not None]
     assert reports, "Cattle report did not print the outside-feedlots total"
     latest_inv = max(reports, key=lambda r: r["as_of"])

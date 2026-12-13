@@ -1361,7 +1361,7 @@ function wheatClassHtml(){
     'Stocks to use is ending stocks divided by total use in that column. A cell the file does not print is a dash.',
     unit
   ].filter(Boolean);
-  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">${short}</span>${scope}${toggles}<span class="hdr-end">${typeof paceButton==='function'?paceButton():''}${provMark(lines, null)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">${short}</span>${scope}${toggles}<span class="hdr-end">${typeof paceButton==='function'?paceButton():''}${provMark(lines, null, classAsOf)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function canadaBalanceRows(){
   return [
@@ -1548,7 +1548,7 @@ function statcanBalanceHtml(){
     'The tonne rows follow the unit toggle. A line neither department prints is a dash. A star is calculated from the published figures in that column.'
   ];
   const sub = currentUnit==='bu' ? 'Million bu' : '1000 t';
-  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">CGC</span>${scope}<span class="panel-sub">${sub}</span><span class="hdr-end">${pace}${provMark(lines, null)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">CGC</span>${scope}<span class="panel-sub">${sub}</span><span class="hdr-end">${pace}${provMark(lines, null, cgcAsOf)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function refreshBalance(){
   const el = document.getElementById('balance-sheet');
@@ -1629,7 +1629,7 @@ function refreshBalance(){
   const prov = usdaProv(when, onWorld ? [WORLD_TRADE_NOTE, regionMembershipNote()] : []);
   const subTip = (selected.kind==='origin' && allNamed.length>1) ? 'Products with non-zero production in a year shown.' : '';
   const showPace = selected.kind==='origin' && selected.id==='United States';
-  html += panelWrap(title, sub, inner, prov, subTip, null, tools, showPace && typeof paceButton==='function' ? paceButton() : '');
+  html += panelWrap(title, sub, inner, prov, subTip, when, tools, showPace && typeof paceButton==='function' ? paceButton() : '');
   el.innerHTML = html;
 }
 function appendCanolaWeekly(root){
@@ -3709,7 +3709,7 @@ function renderSeasonals(){
   selHtml += `</div>`;
   const seasAsOf = seasonalsAsOf();
   root.innerHTML = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Seasonal scores</span>${provMark(seasonalsStatus().parts.concat([SEASONALS_METHOD, spanTxt]), seasonalsStatus().stale, seasAsOf)}</div><div style="padding:12px 16px 8px">${selHtml}</div></div>`
-    + `<div class="panel"><div class="panel-hdr"><span class="panel-title">Weekly scores</span></div><div class="tbl-wrap">${buildSeasonalsTable(seasonalsMonth)}</div></div>`;
+    + `<div class="panel"><div class="panel-hdr"><span class="panel-title">Weekly scores</span><span class="hdr-end">${asofSpan(seasAsOf)}</span></div><div class="tbl-wrap">${buildSeasonalsTable(seasonalsMonth)}</div></div>`;
   root.querySelectorAll('.seas-month-btn').forEach(b=>{
     b.addEventListener('click', ()=>{ seasonalsMonth = b.dataset.m; renderSeasonals(); });
   });
@@ -3875,7 +3875,8 @@ function renderExports(){
     }
 
     const expNote = [...st.parts, 'Metric tons (cotton: running bales). Current marketing year.', 'Net sales are new sales this week, net of cancellations. Outstanding is sold and not yet shipped. Accumulated exports are shipped year to date. Total commitment is accumulated plus outstanding.'];
-    root.insertAdjacentHTML('beforeend', `<div class="panel"><div class="panel-hdr"><span class="panel-title">Commodity summary</span>${provMark(expNote, st.stale)}</div>${buildExportsSummaryTable()}</div>`);
+    const expAsOf = (typeof latestExportsDate==='function' && latestExportsDate()) ? fmtCaDate(latestExportsDate()) : '';
+    root.insertAdjacentHTML('beforeend', `<div class="panel"><div class="panel-hdr"><span class="panel-title">Commodity summary</span>${provMark(expNote, st.stale, expAsOf)}</div>${buildExportsSummaryTable()}</div>`);
     root.insertAdjacentHTML('beforeend', `<div id="exports-detail"></div>`);
 
     // click a commodity in the summary to switch the detail below (no re-render of the page, so nothing jumps)
@@ -3902,7 +3903,8 @@ function renderExportsDetail(){
     const flowId = 'exp:'+exportsCommodity;
     if(wow && typeof registerFlow==='function') registerFlow(flowId, exportFlowSpec(exportsCommodity));
     const toggle = wow && typeof flowToggleHtml==='function' ? flowToggleHtml(flowId) : '';
-    let html = `<div class="panel" style="margin-top:22px"${wow?` data-flow="${escAttr(flowId)}"`:''}><div class="panel-hdr"><span class="panel-title">${title}</span><span class="hdr-end">${toggle}${provMark(st.parts, st.stale)}</span></div>`;
+    const expAsOf = (typeof latestExportsDate==='function' && latestExportsDate()) ? fmtCaDate(latestExportsDate()) : '';
+    let html = `<div class="panel" style="margin-top:22px"${wow?` data-flow="${escAttr(flowId)}"`:''}><div class="panel-hdr"><span class="panel-title">${title}</span><span class="hdr-end">${toggle}${provMark(st.parts, st.stale, expAsOf)}</span></div>`;
     html += `<div class="toggle" style="display:inline-flex;margin:14px 0"><button class="tbtn exp-view-btn${exportsView==='country'?' active':''}" data-v="country">Country Breakdown</button><button class="tbtn exp-view-btn${exportsView==='wow'?' active':''}" data-v="wow">Week over Week</button></div>`;
     const table = wow ? buildExportsWowTable(exportsCommodity) : buildExportsCountryTable(exportsCommodity);
     html += wow ? `<div class="flow-body"><div class="flow-table">${table}</div></div>` : table;
@@ -4131,7 +4133,9 @@ function buildOilBalanceTable(yearDataFn, years, includeYoy, allYearsFull, world
 }
 
 function vegoilPanelWrap(title, sub, innerHtml){
-  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub">${sub}</span>`:''}${usdaProv()}</div>${innerHtml}</div>`;
+  const release = DATA && DATA._meta && DATA._meta.wasde_release;
+  const when = release ? fmtCaDate(parseAnyDate(release)) : '';
+  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub">${sub}</span>`:''}<span class="hdr-end">${asofSpan(when)}${usdaProv()}</span></div>${innerHtml}</div>`;
 }
 
 function combinedBag(list, picker){
