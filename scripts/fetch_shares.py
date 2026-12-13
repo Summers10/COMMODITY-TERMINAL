@@ -182,6 +182,8 @@ def main():
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(text + "\n")
     print(f"wrote {OUT} crops {list(book)}", flush=True)
+    if errors:
+        raise SystemExit("production shares were not all read: " + "; ".join(errors))
 
 
 if __name__ == "__main__":

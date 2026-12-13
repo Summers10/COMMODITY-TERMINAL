@@ -165,6 +165,12 @@ def main():
             errors.append(f"{name}: {exc}")
             provinces[name] = _blank(name, None, str(exc))
             print("  FAILED", exc, flush=True)
+        else:
+            # Manitoba often prints no provincial canola yield. Saskatchewan and
+            # Alberta do. A blank from those two is a failed fetch, not a gap.
+            err = (provinces[name] or {}).get("error")
+            if err and name != "Manitoba":
+                errors.append(f"{name}: {err}")
     acres_year, acres = None, {}
     try:
         acres_year, acres = statcan_canola_acres(get(STATCAN))
@@ -186,6 +192,8 @@ def main():
         handle.write(raw + "\n")
     print(f"wrote {OUT}", flush=True)
     print(canola.get("note"), flush=True)
+    if errors:
+        raise SystemExit("prairie crop reports were not all read: " + "; ".join(errors))
 
 
 if __name__ == "__main__":

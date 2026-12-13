@@ -52,6 +52,24 @@ def test_market_fetch_is_split_by_source():
     assert "deploy-pages" in pages
 
 
+def test_a_failed_fetch_or_sanity_check_fails_the_run():
+    """A blocked publish or a missed source must leave a red check on main."""
+    for name in EXPECTED:
+        text = (WF / name).read_text()
+        trust = text.split("Trust audit", 1)[1].split("- name:", 1)[0]
+        assert "continue-on-error" not in trust, name
+        if "continue-on-error: true" in text:
+            assert "exit 1" in text, name
+            assert "outcome == 'failure'" in text, name
+    psd = (ROOT / "scripts" / "fetch_psd.py").read_text()
+    assert "SANITY CHECK WARNINGS" in psd
+    assert psd.count("sys.exit(1)") >= 1
+    prairie = (ROOT / "scripts" / "fetch_prairie.py").read_text()
+    shares = (ROOT / "scripts" / "fetch_shares.py").read_text()
+    assert 'raise SystemExit("prairie crop reports were not all read:' in prairie
+    assert 'raise SystemExit("production shares were not all read:' in shares
+
+
 def test_each_workflow_owns_its_files_and_can_be_dispatched():
     seen = {}
     for name, owned in EXPECTED.items():
