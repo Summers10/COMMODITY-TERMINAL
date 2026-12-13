@@ -126,13 +126,14 @@ function usPacePack(comm, country, year){
   const note = modelNote(model);
   const name = FAS_BALANCE[comm];
   const exp = name ? seriesProjection1000(name, wasdeForecast1000(name)) : null;
-  const proc = (typeof processingLookup==='function') ? processingLookup(PROCESSING, comm, country, year) : null;
+  const explicit = (typeof processingLookup==='function') ? processingLookup(PROCESSING, comm, country, year) : null;
+  const nass = (!explicit && typeof nassUsePace==='function') ? nassUsePace(PROCESSING, comm) : null;
+  const proc = explicit || nass;
   const pr = modelProduction(comm, model);
   const ex = exp && exp.v!=null ? exp.v : null;
-  const dcPace = proc ? proc.value_1000mt : null;
   const ended = paceEnding({
     bs:getRaw(rec,'bs'), pr:pr, im:getRaw(rec,'im'),
-    dc: dcPace!=null ? dcPace : getRaw(rec,'dc'), ex:ex
+    dc: domesticForEnding(getRaw(rec,'dc'), explicit), ex:ex
   });
   const endNote = 'Beginning stocks, imports and domestic use stay at the published estimates where no pace figure replaces them. Production is the yield model and exports are the seasonal projection.';
   const yld = modelYield(comm, model);
@@ -140,7 +141,7 @@ function usPacePack(comm, country, year){
     yield: yld==null ? null : {v:yld, kind:'model', note:note||'Yield model.'},
     pr: pr==null ? null : {v:pr, kind:'model', note:note||'Yield model.'},
     ex: exp,
-    dc: proc ? {v:dcPace, kind:'calculated', note:[proc.source, proc.as_of].filter(Boolean).join(', ')||'Processing pace.'} : null,
+    dc: proc ? {v:proc.value_1000mt, kind:'calculated', note:[proc.source, proc.as_of, proc.note].filter(Boolean).join('. ').replace(/\.\./g, '.')||'Processing pace.'} : null,
     supply: ended ? {v:ended.supply, kind:'calculated', note:endNote} : null,
     use: ended ? {v:ended.use, kind:'calculated', note:endNote} : null,
     es: ended && ended.end!=null ? {v:ended.end, kind:'calculated', note:endNote} : null,

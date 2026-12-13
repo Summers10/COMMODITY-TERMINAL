@@ -13,6 +13,8 @@ from scripts.pace import (
     fas_shares,
     pace_ending,
     pace_metrics,
+    domestic_for_ending,
+    nass_use_pace,
     processing_lookup,
     trailing_weekly,
     yield_lookup,
@@ -214,6 +216,46 @@ def test_yield_and_processing_files_only_fill_rows_they_name():
     assert processing_lookup(domestic, "Soybeans", "United States", "2026")["value_1000mt"] == 64000
     explicit = {"Corn": {"United States": {"ethanol_1000mt": 130000, "applies_to": "dc", "value_1000mt": 130000}}}
     assert processing_lookup(explicit, "Corn", "United States", "2026")["value_1000mt"] == 130000
+    assert domestic_for_ending(78760, {"replaces_domestic": True, "value_1000mt": 64000}) == 64000
+    assert domestic_for_ending(78760, {"replaces_domestic": False, "value_1000mt": 72067}) == 78760
+
+
+def test_nass_crush_and_ethanol_show_on_domestic_use_without_entering_stocks():
+    """December 2026 NASS file. Implied crush and fuel alcohol, converted at the sheet's bushel factors."""
+    model = json.loads((ROOT / "data" / "processing.json").read_text())
+    soy = nass_use_pace(model, "Soybeans")
+    corn = nass_use_pace(model, "Corn")
+    assert soy["million_bu"] == model["soy"]["rows"][0]["pace"]["implied"]
+    assert corn["million_bu"] == model["corn_alcohol"]["rows"][0]["pace"]["implied"]
+    assert soy["value_1000mt"] == soy["million_bu"] * 1000 / 36.7437
+    assert corn["value_1000mt"] == corn["million_bu"] * 1000 / 39.368
+    assert round(soy["value_1000mt"]) == 72067
+    assert round(corn["value_1000mt"]) == 143793
+    assert soy["replaces_domestic"] is False
+    assert corn["replaces_domestic"] is False
+    assert "not all of domestic use" in soy["note"]
+    assert "The average uses 4 seasons." in corn["note"]
+    assert nass_use_pace(model, "Wheat") is None
+    assert processing_lookup(model, "Soybeans", "United States", "2026") is None
+    script = r"""
+const api = require('./js/pace.js');
+const fs = require('fs');
+const model = JSON.parse(fs.readFileSync('data/processing.json','utf8'));
+const out = {
+  soy: api.nassUsePace(model, 'Soybeans'),
+  corn: api.nassUsePace(model, 'Corn'),
+  wheat: api.nassUsePace(model, 'Wheat'),
+  stocks: api.domesticForEnding(78760, {replaces_domestic:false, value_1000mt:72067})
+};
+process.stdout.write(JSON.stringify(out));
+"""
+    proc = subprocess.run(["node", "-e", script], cwd=ROOT, check=True, capture_output=True, text=True)
+    got = json.loads(proc.stdout)
+    assert abs(got["soy"]["value_1000mt"] - soy["value_1000mt"]) < 1e-6
+    assert abs(got["corn"]["value_1000mt"] - corn["value_1000mt"]) < 1e-6
+    assert got["soy"]["note"] == soy["note"]
+    assert got["wheat"] is None
+    assert got["stocks"] == 78760
 
 
 def test_canola_pace_copy_does_not_mention_usda():

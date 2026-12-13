@@ -1,6 +1,5 @@
 /* Processing tables: NASS crush, EIA ethanol, flour milling.
    Figures are the published ones. A dash is a month the report did not print. */
-let PROCESSING = null;
 let CROP_PROGRESS = null;
 let processingState = 'idle';
 

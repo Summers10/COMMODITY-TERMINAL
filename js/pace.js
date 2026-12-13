@@ -300,9 +300,41 @@
       const explicit = applies==='dc' || applies==='domestic' || applies==='domestic use' || applies==='domestic_use' || measure==='domestic' || measure==='domestic use' || measure==='domestic_use';
       if(value==null && explicit) value = num(row.value_1000mt);
       if(value==null || !explicit) return;
-      chosen = {value_1000mt:value, source:row.source||'', as_of:row.as_of||row.asOf||''};
+      chosen = {value_1000mt:value, replaces_domestic:true, source:row.source||'', as_of:row.as_of||row.asOf||''};
     });
     return chosen;
+  }
+  const BU_PER_MT = {Soybeans:36.7437, Corn:39.368};
+  const NASS_ROWS = {
+    Soybeans:['soy','Soybeans crushed'],
+    Corn:['corn_alcohol','Corn for fuel alcohol']
+  };
+  function domesticForEnding(published, proc){
+    if(proc && proc.replaces_domestic && num(proc.value_1000mt)!=null) return num(proc.value_1000mt);
+    return num(published);
+  }
+  function nassUsePace(model, commodity){
+    const spec = NASS_ROWS[commodity];
+    if(!model || !spec) return null;
+    const block = model[spec[0]];
+    if(!block || typeof block!=='object') return null;
+    const rows = Array.isArray(block.rows) ? block.rows : [];
+    let row = null;
+    rows.forEach(item=>{ if(item && item.label===spec[1]) row = item; });
+    const pace = row && row.pace;
+    const implied = pace ? num(pace.implied) : null;
+    if(implied==null || !row || row.unit!=='million bu') return null;
+    const seasons = Array.isArray(pace.share_years) ? pace.share_years.length : null;
+    let note = spec[1]+'. This is not all of domestic use, so ending stocks stay on the published domestic-use figure.';
+    if(seasons!=null && seasons!==5) note += ' The average uses '+seasons+' seasons.';
+    return {
+      value_1000mt: implied*1000/BU_PER_MT[commodity],
+      million_bu: implied,
+      replaces_domestic: false,
+      source: block.source||'',
+      as_of: block.release||'',
+      note: note
+    };
   }
 
   const api = {
@@ -310,7 +342,8 @@
     paceMetrics:paceMetrics, paceEnding:paceEnding, canolaDomestic:canolaDomestic,
     esrWeek:esrWeek, trailingWeekly:trailingWeekly, cgcPaceRow:cgcPaceRow,
     fasShares:fasShares, buildSeriesPace:buildSeriesPace, fasInt:fasInt,
-    yieldLookup:yieldLookup, processingLookup:processingLookup
+    yieldLookup:yieldLookup, processingLookup:processingLookup,
+    domesticForEnding:domesticForEnding, nassUsePace:nassUsePace
   };
   if(typeof module!=='undefined' && module.exports) module.exports = api;
   Object.keys(api).forEach(k=>{ root[k] = api[k]; });
