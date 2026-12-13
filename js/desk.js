@@ -1,4 +1,4 @@
-/* Processing tables: NASS crush, EIA ethanol, flour milling.
+/* Processing tables: NASS crush, corn for fuel alcohol, flour milling.
    Figures are the published ones. A dash is a month the report did not print. */
 let REGION_SHARES = null;
 let shareState = 'idle';
@@ -170,47 +170,9 @@ function renderProcessing(comm){
       blocks.push(deskPanel('NASS fats and oils', deskDay(soy.release), lines, deskFlowTable(rows, false), false));
     }
   }
-  if(comm==='Corn' && PROCESSING.ethanol){
-    const e = PROCESSING.ethanol;
-    const p = e.production || {};
-    const s = e.stocks || {};
-    const g = e.implied_grind;
-    const weights = [2.2, 1.1, 1.1, 0.9, 1.1, 0.9, 1.1];
-    let html = `<table class="term-table bal-table">${fitColgroup(weights)}<thead><tr>`;
-    html += `<th style="text-align:left">Item</th><th>Latest</th><th>Prior week</th><th title="Change from the published prior week">w/w</th><th>Year ago</th><th title="Change from the published week 52 weeks earlier">y/y</th><th title="Average of the last four published weeks">4-wk</th></tr></thead><tbody>`;
-    function eiaRow(label, unit, rec, dec){
-      if(!rec) return `<tr><td>${escHtml(label)}</td><td colspan="6">${na()}</td></tr>`;
-      return `<tr><td title="${escAttr(unit)}">${escHtml(label)}</td>`
-        + `<td class="latest" title="${escAttr(rec.week||'')}">${deskNum(rec.value, dec)}</td>`
-        + `<td title="${escAttr(rec.prior_week||'')}">${deskNum(rec.prior, dec)}</td>`
-        + `<td class="${chgClass(rec.wow, dec)}">${deskNum(rec.wow, dec)}</td>`
-        + `<td title="${escAttr(rec.year_ago_week||'')}">${deskNum(rec.year_ago, dec)}</td>`
-        + `<td class="${chgClass(rec.yoy, dec)}">${deskNum(rec.yoy, dec)}</td>`
-        + `<td>${deskNum(rec.avg4, dec)}</td></tr>`;
-    }
-    html += eiaRow('Fuel ethanol production', e.production_unit, p, 0);
-    html += eiaRow('Fuel ethanol stocks', e.stocks_unit, s, 0);
-    if(g){
-      html += `<tr><td title="${escAttr(g.note)}">Implied corn grind, million bu</td>`
-        + `<td class="latest">${deskNum(g.week_million_bu, 1)}</td>`
-        + `<td>${na()}</td><td>${na()}</td><td>${na()}</td><td>${na()}</td>`
-        + `<td title="${escAttr(g.note)}">${deskNum(g.avg4_million_bu, 1)}</td></tr>`;
-    } else {
-      html += `<tr><td title="Not available">Implied corn grind</td><td colspan="6">${na()}</td></tr>`;
-    }
-    html += `</tbody></table>`;
-    const lines = [
-      'EIA Weekly Petroleum Status Report.',
-      'Production is thousand barrels per day. Stocks are thousand barrels.',
-      'Release '+(e.release||'—')+'. Week of '+(p.week||'—')+'.',
-      'w/w and y/y are the change between published weeks. The 4-week average is the last four published production or stock figures.',
-      g ? g.note : 'Implied corn grind is not available.',
-      g ? ('Factor '+Number(g.gallons_per_bushel).toFixed(2)+' gallons per bushel, from '+g.basis_month+'.') : '',
-      e.production_url
-    ];
-    blocks.push(`<div class="sec-hdr"><span>Ethanol</span><span class="sec-asof">${escHtml(p.week||'')}</span></div>`);
-    blocks.push(deskPanel('EIA weekly ethanol', deskDay(e.release), lines, html, false));
+  if(comm==='Corn'){
     const alcohol = PROCESSING.corn_alcohol;
+    const grind = PROCESSING.ethanol && PROCESSING.ethanol.implied_grind;
     if(alcohol && alcohol.rows && alcohol.rows.length){
       const alines = [
         alcohol.source,
@@ -220,7 +182,20 @@ function renderProcessing(comm){
         'NASS fuel alcohol and the WASDE ethanol line are published separately.',
         alcohol.url||''
       ];
+      blocks.push(`<div class="sec-hdr"><span>Fuel alcohol</span><span class="sec-asof">${escHtml(deskPeriod(alcohol.rows[0].latest_period))}</span></div>`);
       blocks.push(deskPanel('NASS corn for fuel alcohol', deskDay(alcohol.release), alines, deskFlowTable(alcohol.rows, false), false));
+    }
+    if(grind){
+      const grow = `<table class="term-table bal-table">${fitColgroup([2.4,1,1])}<thead><tr><th style="text-align:left">Item</th><th>Latest week</th><th title="Average of the last four published weeks">4-wk</th></tr></thead><tbody>`
+        + `<tr><td title="${escAttr(grind.note)}">Implied corn grind, million bu</td>`
+        + `<td class="latest">${deskNum(grind.week_million_bu, 1)}</td>`
+        + `<td title="${escAttr(grind.note)}">${deskNum(grind.avg4_million_bu, 1)}</td></tr></tbody></table>`;
+      const glines = [
+        grind.note,
+        'Factor '+Number(grind.gallons_per_bushel).toFixed(2)+' gallons per bushel, from '+grind.basis_month+'.',
+        'This is corn use, not the EIA ethanol production or stocks series.'
+      ];
+      blocks.push(deskPanel('Implied corn grind', deskDay(PROCESSING.ethanol.release), glines, grow, false));
     }
   }
   if(comm==='Wheat' && PROCESSING.flour && PROCESSING.flour.rows){
