@@ -1146,7 +1146,14 @@ const WX_FOR = {
   Sugar: ['Lucas do Rio Verde, MT','Cascavel, PR']
 };
 let balancePick = {};
-let worldExChina = false;
+function worldScopeSaved(){
+  try{
+    const saved = localStorage.getItem('world-scope');
+    if(saved==='world' || saved==='exchina') return saved;
+  }catch(e){}
+  return 'exchina';
+}
+let worldExChina = worldScopeSaved()==='exchina';
 let paceOn = false, YIELD_MODEL = null, PROCESSING = null;
 let usWheatClass = false;
 let canadaCgc = false;
@@ -1846,6 +1853,7 @@ function wireUsda(root){
     const scope = ev.target.closest('#world-scope .tbtn');
     if(scope && root.contains(scope)){
       worldExChina = scope.dataset.scope==='exchina';
+      try{ localStorage.setItem('world-scope', worldExChina ? 'exchina' : 'world'); }catch(e){}
       refreshBalance();
       return;
     }
