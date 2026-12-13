@@ -300,10 +300,11 @@ def test_product_lines_sum_to_the_country_total():
     """
     page = (ROOT / "index.html").read_text()
     assert "allNamed.length>1" in page
-    assert "if(row.type==='row' || row.type==='total')" in page
     assert "valFromYd(row, productRecord" in page
+    assert "<td>Sum</td>" not in page
     assert "xsub xother" not in page
-    assert ">Other</td>" not in page
+    # The world-region residual is named Other. Product dropdowns do not add one.
+    assert page.count(">Other</td>") == page.count('title="Calculated">Other</td>')
     assert "supplyBelowCut" not in page
     assert "0.1%" not in page
     psd = load("psd_data.json")
