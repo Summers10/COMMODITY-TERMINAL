@@ -466,3 +466,73 @@ United States ...:   177.3       179.3       186.5    15,340,520  14,891,756  17
     assert rows["rows"]["Iowa"]["production_k_bu"] == 2772000
     assert rows["rows"]["United States"]["year"] == 2025
 
+
+def test_palm_stocks_chart_uses_the_energy_seasonal_chart():
+    """Closing stocks match the energy chart: 5-year min/max band, average, last year, this year.
+
+    A month MPOB has not published stays blank. A hole is not filled from its neighbours.
+    """
+    import json
+    import subprocess
+
+    root = Path(__file__).resolve().parents[1]
+    stocks = json.loads((root / "data" / "palm.json").read_text())["series"]["stocks"]
+    latest = max(stocks)
+    cur_year = int(latest[:4])
+    published = sorted(k for k in stocks if k.startswith(f"{cur_year}-") and stocks[k] and k != latest)
+    assert len(published) >= 2
+    gap = published[len(published) // 2]
+    zeroed = published[min(len(published) // 2 + 1, len(published) - 1)]
+    script = """
+const {palmStockRows} = require('./js/palm_chart.js');
+let raw = '';
+process.stdin.on('data', c => raw += c);
+process.stdin.on('end', () => {
+  const payload = JSON.parse(raw);
+  const built = palmStockRows(payload.stocks);
+  const hole = Object.assign({}, payload.stocks);
+  delete hole[payload.gap];
+  hole[payload.zeroed] = 0;
+  const holed = palmStockRows(hole);
+  process.stdout.write(JSON.stringify({rows: built.rows, holed: holed.rows}));
+});
+"""
+    proc = subprocess.run(
+        ["node", "-e", script],
+        input=json.dumps({"stocks": stocks, "gap": gap, "zeroed": zeroed}),
+        capture_output=True,
+        text=True,
+        cwd=root,
+        check=True,
+    )
+    got = json.loads(proc.stdout)
+    rows = {r["date"]: r for r in got["rows"]}
+    assert len(rows) == 12
+    assert rows[latest]["cur"] == stocks[latest] / 1000
+    for month in range(1, 13):
+        key = f"{cur_year}-{month:02d}"
+        vals = [stocks[f"{year}-{month:02d}"] / 1000 for year in range(cur_year - 5, cur_year)]
+        row = rows[key]
+        assert row["min"] == min(vals)
+        assert row["max"] == max(vals)
+        assert abs(row["avg"] - sum(vals) / 5) < 1e-9
+        assert row["ya"] == stocks[f"{cur_year - 1}-{month:02d}"] / 1000
+        if key in stocks and stocks[key]:
+            assert row["cur"] == stocks[key] / 1000
+        else:
+            assert row["cur"] is None
+    holed = {r["date"]: r for r in got["holed"]}
+    assert holed[gap]["cur"] is None
+    assert holed[zeroed]["cur"] is None
+    assert holed[gap]["min"] == rows[gap]["min"]
+    assert holed[latest]["cur"] == stocks[latest] / 1000
+
+    desk = (root / "js" / "desk.js").read_text()
+    energy = (root / "js" / "energy.js").read_text()
+    html = (root / "index.html").read_text()
+    assert "drawSeasonalChart" in desk and "thousand tonnes" in desk
+    assert "Closing stocks by month" not in desk
+    assert "function drawSeasonalChart" in energy
+    assert "million bbl" in energy and "en-tip" in energy
+    assert "#palm-chart" in html and "#palm-tip" in html
+
