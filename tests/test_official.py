@@ -332,14 +332,67 @@ def test_corrupt_wasde_download_is_refused():
 
 
 def test_a_new_wasde_month_is_not_held_to_the_previous_edition():
+    """The lock matches only the edition it names. The next monthly report is a new edition."""
     from scripts.wasde_lock import same_edition
     lock = json.loads((ROOT / "tests" / "wasde_edition_lock.json").read_text())
-    current = {"wasde_number": lock["wasde_number"], "wasde_release": lock["wasde_release"]}
-    wheat = {"wasde_number": lock["wasde_number"], "report_month": lock["report_month"]}
-    assert same_edition(current, wheat, lock)
-    later = {"wasde_number": str(int(lock["wasde_number"]) + 1), "wasde_release": "2027-01-12"}
-    assert not same_edition(later, {"wasde_number": later["wasde_number"], "report_month": "January 2027"}, lock)
-    assert not same_edition(current, {"wasde_number": lock["wasde_number"], "report_month": "January 2027"}, lock)
+    this_edition = {"wasde_number": lock["wasde_number"], "wasde_release": lock["wasde_release"]}
+    this_wheat = {"wasde_number": lock["wasde_number"], "report_month": lock["report_month"]}
+    assert same_edition(this_edition, this_wheat, lock)
+    later_number = str(int(lock["wasde_number"]) + 1)
+    later = {"wasde_number": later_number, "wasde_release": "2099-01-10"}
+    assert not same_edition(later, {"wasde_number": later_number, "report_month": "January 2099"}, lock)
+    assert not same_edition(
+        this_edition,
+        {"wasde_number": lock["wasde_number"], "report_month": "Not this month"},
+        lock,
+    )
+
+
+def test_a_new_edition_passes_and_a_same_edition_change_fails():
+    """December's 339 is a new edition. The same 339 inside November's edition is blocked."""
+    from scripts.wasde_lock import locked_cells_ok
+    exporters = {
+        "United States": 41740,
+        "European Union": 133000,
+        "Russia": 88000,
+        "Canada": 36500,
+        "Australia": 32500,
+        "Ukraine": 26500,
+        "Argentina": 23000,
+    }
+    lock = {
+        "wasde_number": "677",
+        "wasde_release": "2026-11-10",
+        "report_month": "November 2026",
+        "hrw_2026_pr": 466,
+        "hrw_2026_es": 344,
+        "hrw_prior_es": 333,
+        "wheat_exporter_production_2026": sum(exporters.values()),
+    }
+
+    def sheet(number, release, month, es, prior, production):
+        psd = {
+            "_meta": {"wasde_number": number, "wasde_release": release},
+            "Wheat": {name: {"2026": {"pr": value}} for name, value in production.items()},
+        }
+        wheat = {
+            "wasde_number": number,
+            "report_month": month,
+            "series": {"Hard Red Winter": {"2026": {"pr": 466, "es": es}, "prior": {"es": prior}}},
+        }
+        return psd, wheat
+
+    november = sheet("677", "2026-11-10", "November 2026", 344, 333, exporters)
+    assert locked_cells_ok(*november, lock)
+    # WASDE-678 revised Hard Red Winter ending stocks from 344 to 339.
+    december = sheet("678", "2026-12-10", "December 2026", 339, 344, exporters)
+    assert locked_cells_ok(*december, lock)
+    silent = sheet("677", "2026-11-10", "November 2026", 339, 333, exporters)
+    assert not locked_cells_ok(*silent, lock)
+    saved_psd = json.loads((ROOT / "data" / "psd_data.json").read_text())
+    saved_wheat = json.loads((ROOT / "data" / "wheat_class.json").read_text())
+    saved_lock = json.loads((ROOT / "tests" / "wasde_edition_lock.json").read_text())
+    assert locked_cells_ok(saved_psd, saved_wheat, saved_lock)
 
 
 def test_saved_wheat_by_class_is_the_wasde_xml():
@@ -366,16 +419,20 @@ def test_saved_wheat_by_class_is_the_wasde_xml():
     for year in [str(y) for y in range(2021, 2027)]:
         assert needed <= set(hrw[year])
         assert "stu" not in hrw[year]
-    # 2021/22 is the ERS figure. The current-year WASDE cells are locked only
-    # for the edition named in tests/wasde_edition_lock.json. A later month
-    # is a new edition and is not compared with the previous month's cells.
+    # 2021/22 is the ERS figure. Current-year cells must match the lock for
+    # whatever edition the fetch last accepted. A new month rewrites the lock;
+    # the November cells are checked only while the lock is still that edition.
     from scripts.wasde_lock import same_edition
     assert hrw["2021"]["pr"] == 749.878
     lock = json.loads((ROOT / "tests" / "wasde_edition_lock.json").read_text())
-    if same_edition(psd["_meta"], doc, lock):
-        assert hrw["2026"]["pr"] == lock["hrw_2026_pr"] == 466
-        assert hrw["2026"]["es"] == lock["hrw_2026_es"] == 339
-        assert hrw["prior"]["es"] == lock["hrw_prior_es"] == 344
+    assert same_edition(psd["_meta"], doc, lock)
+    assert hrw["2026"]["pr"] == lock["hrw_2026_pr"]
+    assert hrw["2026"]["es"] == lock["hrw_2026_es"]
+    assert hrw["prior"]["es"] == lock["hrw_prior_es"]
+    if lock["wasde_number"] == "677" and lock["report_month"] == "November 2026":
+        assert lock["hrw_2026_pr"] == 466
+        assert lock["hrw_2026_es"] == 344
+        assert lock["hrw_prior_es"] == 333
     assert doc["ers"]["member"].endswith("05_11_US_Supply_And_Disappearance.csv")
     assert "1984" in hrw and "im" not in hrw["1984"]
 

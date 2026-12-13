@@ -38,6 +38,26 @@ def same_edition(psd_meta, wheat, lock):
     )
 
 
+def locked_cells_ok(psd, wheat, lock):
+    """A new edition is accepted. A cell change inside the locked edition is not."""
+    if not same_edition((psd or {}).get("_meta"), wheat, lock):
+        return True
+    try:
+        hrw = wheat["series"]["Hard Red Winter"]
+        total = 0
+        for name in WHEAT_EXPORTERS:
+            total += psd["Wheat"][name]["2026"]["pr"]
+        prior = (hrw.get("prior") or {}).get("es")
+        return (
+            hrw["2026"]["pr"] == lock["hrw_2026_pr"]
+            and hrw["2026"]["es"] == lock["hrw_2026_es"]
+            and prior == lock["hrw_prior_es"]
+            and total == lock["wheat_exporter_production_2026"]
+        )
+    except (KeyError, TypeError):
+        return False
+
+
 def build_lock(psd, wheat):
     total = 0
     for name in WHEAT_EXPORTERS:
