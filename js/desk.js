@@ -406,36 +406,35 @@ function renderPalm(){
     table += `<td class="${chgClass(mom,1)}">${deskPct(mom)}</td><td class="${chgClass(yoy,1)}">${deskPct(yoy)}</td></tr>`;
   });
   table += `</tbody></table>`;
-  const stocks = PALM.series.stocks||{};
-  const years = [...new Set(Object.keys(stocks).map(p=>p.slice(0,4)))].sort().slice(-4);
-  let chart = '';
-  if(years.length){
-    const w = 360, h = 88, pad = 4;
-    const vals = Object.values(stocks);
-    const max = Math.max.apply(null, vals);
-    const min = Math.min.apply(null, vals);
-    const span = (max-min)||1;
-    chart = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="88" role="img" aria-label="Palm oil stocks by month">`;
-    years.forEach((year, yi)=>{
-      let d = '';
-      for(let mo=1; mo<=12; mo++){
-        const v = stocks[year+'-'+String(mo).padStart(2,'0')];
-        if(v==null) continue;
-        const x = pad + (mo-1)*(w-pad*2)/11;
-        const yv = h-pad - (v-min)/span*(h-pad*2);
-        d += (d?'L':'M')+x.toFixed(1)+' '+yv.toFixed(1);
-      }
-      const colour = ['#8a847c','#c4a574','#b83838','#f5a623'][yi]||'#f5a623';
-      chart += `<path d="${d}" fill="none" stroke="${colour}" stroke-width="1.5"/>`;
-    });
-    chart += `</svg><p class="legend-line">Closing stocks by month, ${escHtml(years.join(', '))}. Tonnes, MPOB.</p>`;
-  }
+  const sourceLines = [
+    PALM.source||'Malaysian Palm Oil Board',
+    'Published monthly closing stocks, thousand tonnes. '+(PALM.note||''),
+    'Lines: this year, last year, 5-yr avg. Band: 5-yr range.',
+    'A month MPOB has not published is left blank.',
+    PALM.url||''
+  ];
+  const prov = (typeof provMark==='function') ? provMark(sourceLines, false) : '';
+  const chart = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Closing stocks</span>${prov}</div><div id="palm-chart"></div></div>`;
   return `<div class="sec-hdr"><span>Palm oil</span><span class="sec-asof">${escHtml(deskPeriod(latest))}</span></div>`
     + deskPanel('MPOB Malaysia', deskDay(PALM.fetched_at), [
       PALM.source||'Malaysian Palm Oil Board',
       'Tonnes, as published. '+(PALM.note||''),
       PALM.url||''
-    ], table+chart, false);
+    ], table, false)
+    + chart;
+}
+function drawPalmStocks(){
+  const box = document.getElementById('palm-chart');
+  if(!box || !PALM || !PALM.series || typeof palmStockRows!=='function' || typeof drawSeasonalChart!=='function') return;
+  const built = palmStockRows(PALM.series.stocks||{});
+  drawSeasonalChart(box, {
+    rows: built.rows,
+    unit: 'thousand tonnes',
+    label: 'Palm oil closing stocks',
+    decimals: 3,
+    tipId: 'palm-tip',
+    guideId: 'palm-guide'
+  });
 }
 
 function renderDesk(comm){
@@ -443,10 +442,7 @@ function renderDesk(comm){
   if(!box) return;
   const show = comm==='Soybeans' || comm==='Vegoils' || comm==='Meal' || comm==='Corn' || comm==='Wheat' || comm==='Cotton' || comm==='Rapeseed/Canola';
   if(!show){ box.innerHTML = ''; return; }
-  if(processingState!=='ready'){
-    box.innerHTML = (comm==='Vegoils'?renderPalm():'') + renderProcessing(comm) + renderProgress(comm) + renderYield(comm);
-    deskLoad();
-    return;
-  }
   box.innerHTML = (comm==='Vegoils'?renderPalm():'') + renderProcessing(comm) + renderProgress(comm) + renderYield(comm);
+  if(comm==='Vegoils') drawPalmStocks();
+  if(processingState!=='ready') deskLoad();
 }

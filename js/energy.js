@@ -112,6 +112,20 @@ function drawEnergy(s){
       ? 'Level / year ago / 5-yr avg / 5-yr range. 5-yr range and avg are the figures WNGSR publishes for each week.'
       : 'Level / year ago / 5-yr avg / 5-yr range. 5-yr range and avg from EIA weekly levels.';
   }
+  const unit = (s.unit||'').toLowerCase().indexOf('bcf')>=0 ? 'Bcf' : 'million bbl';
+  drawSeasonalChart(box, {
+    rows, unit, label: s.label, decimals: s.decimals||0,
+    tipId: 'en-tip', guideId: 'en-guide', probe: true
+  });
+}
+function drawSeasonalChart(box, opts){
+  if(!box || !opts) return;
+  const rows = opts.rows || [];
+  const unit = opts.unit || '';
+  const label = opts.label || 'Level';
+  const dec = opts.decimals || 0;
+  const tipId = opts.tipId || 'en-tip';
+  const guideId = opts.guideId || 'en-guide';
   if(rows.length<8){ box.innerHTML = `<p class="legend-line">${na()}</p>`; return; }
   const vals = [];
   rows.forEach(r=>{ vals.push(r.min, r.max); if(r.cur!=null) vals.push(r.cur); if(r.ya!=null) vals.push(r.ya); });
@@ -120,17 +134,10 @@ function drawEnergy(s){
   const W=1000, H=460, M={l:72,r:18,t:28,b:36};
   const x = i => M.l + (rows.length<2 ? 0 : i/(rows.length-1))*(W-M.l-M.r);
   const y = v => M.t + (hi-v)/(hi-lo)*(H-M.t-M.b);
-  const unit = (s.unit||'').toLowerCase().indexOf('bcf')>=0 ? 'Bcf' : 'million bbl';
-  const dec = s.decimals||0;
   const fmt = v => v==null ? '—' : Number(v).toLocaleString(undefined,{minimumFractionDigits:dec, maximumFractionDigits:dec});
   const fmtTick = v => Number(v).toLocaleString(undefined,{maximumFractionDigits: Math.abs(v)>=100?0:1});
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const line = (pick, color, width, dash) => {
-    const pts = [];
-    rows.forEach((r,i)=>{ if(pick(r)!=null) pts.push(x(i).toFixed(1)+','+y(pick(r)).toFixed(1)); });
-    return `<polyline fill="none" stroke="${color}" stroke-width="${width}" ${dash?`stroke-dasharray="${dash}"`:''} points="${pts.join(' ')}"/>`;
-  };
-  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${s.label} level">`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${label} level">`;
   svg += `<text x="${M.l}" y="16" style="fill:var(--text3);font-size:12px;font-family:Courier New,Courier,monospace">${unit}</text>`;
   axisTicks(lo, hi).forEach(v=>{
     const yy = y(v);
@@ -139,9 +146,23 @@ function drawEnergy(s){
   });
   const band = rows.map((r,i)=>x(i).toFixed(1)+','+y(r.max).toFixed(1)).concat(rows.slice().reverse().map((r,i)=>x(rows.length-1-i).toFixed(1)+','+y(r.min).toFixed(1)));
   svg += `<polygon class="band" points="${band.join(' ')}" fill="var(--amber)" fill-opacity="0.16" stroke="none"/>`;
-  svg += line(r=>r.avg, 'var(--text2)', 1.5, '5 4');
-  svg += line(r=>r.ya, 'var(--text3)', 1.4, '');
-  svg += line(r=>r.cur, 'var(--amber)', 2.2, '');
+  const stroke = (pick, color, width, dash) => {
+    let pts = [];
+    const flush = ()=>{
+      if(!pts.length) return;
+      svg += `<polyline fill="none" stroke="${color}" stroke-width="${width}" ${dash?`stroke-dasharray="${dash}"`:''} points="${pts.join(' ')}"/>`;
+      pts = [];
+    };
+    rows.forEach((r,i)=>{
+      const v = pick(r);
+      if(v==null){ flush(); return; }
+      pts.push(x(i).toFixed(1)+','+y(v).toFixed(1));
+    });
+    flush();
+  };
+  stroke(r=>r.avg, 'var(--text2)', 1.5, '5 4');
+  stroke(r=>r.ya, 'var(--text3)', 1.4, '');
+  stroke(r=>r.cur, 'var(--amber)', 2.2, '');
   let prevMonth = -1;
   rows.forEach((r,i)=>{
     const month = Number(String(r.date).slice(5,7)) - 1;
@@ -150,12 +171,12 @@ function drawEnergy(s){
       svg += `<text x="${x(i).toFixed(1)}" y="${H-10}" text-anchor="middle" style="fill:var(--text3);font-size:12px;font-family:Courier New,Courier,monospace">${months[month]}</text>`;
     }
   });
-  svg += `<line id="en-guide" y1="${M.t}" y2="${H-M.b}" stroke="var(--amber)" stroke-width="1" visibility="hidden"/>`;
-  svg += `</svg><div id="en-tip" hidden></div>`;
+  svg += `<line id="${guideId}" y1="${M.t}" y2="${H-M.b}" stroke="var(--amber)" stroke-width="1" visibility="hidden"/>`;
+  svg += `</svg><div id="${tipId}" hidden></div>`;
   box.innerHTML = svg;
   const svgEl = box.querySelector('svg');
-  const guide = box.querySelector('#en-guide');
-  const tip = box.querySelector('#en-tip');
+  const guide = box.querySelector('#'+guideId);
+  const tip = box.querySelector('#'+tipId);
   const hide = ()=>{ guide.setAttribute('visibility','hidden'); tip.hidden = true; };
   function showAt(i){
     const gx = x(i);
@@ -181,10 +202,12 @@ function drawEnergy(s){
     showAt(best);
   });
   svgEl.addEventListener('mouseleave', hide);
-  const probe = new URLSearchParams(location.search).get('probe');
-  if(probe){
-    const i = probe === '1' ? rows.reduce((a, r, idx)=> r.cur!=null ? idx : a, 0) : Math.max(0, rows.findIndex(r=>r.date===probe));
-    requestAnimationFrame(()=>showAt(i));
+  if(opts.probe){
+    const probe = new URLSearchParams(location.search).get('probe');
+    if(probe){
+      const i = probe === '1' ? rows.reduce((a, r, idx)=> r.cur!=null ? idx : a, 0) : Math.max(0, rows.findIndex(r=>r.date===probe));
+      requestAnimationFrame(()=>showAt(i));
+    }
   }
 }
 function ethanolPanel(st){

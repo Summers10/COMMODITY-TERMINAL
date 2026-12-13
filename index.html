@@ -207,9 +207,9 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
   <div id="cftc-root" style="max-width:1500px;margin:0 auto;padding:22px"></div>
 </div>
 <style>
-#en-chart{position:relative;max-width:100%}
-#en-chart svg{width:100%;height:auto;display:block}
-#en-tip{position:absolute;pointer-events:none;background:var(--bg1);border:1px solid var(--border2);color:var(--text);font-size:12px;line-height:1.4;padding:6px 8px;z-index:2;white-space:nowrap}
+#en-chart,#palm-chart{position:relative;max-width:100%}
+#en-chart svg,#palm-chart svg{width:100%;height:auto;display:block}
+#en-tip,#palm-tip{position:absolute;pointer-events:none;background:var(--bg1);border:1px solid var(--border2);color:var(--text);font-size:12px;line-height:1.4;padding:6px 8px;z-index:2;white-space:nowrap}
 </style>
 
 <script src="js/pace.js"></script>
@@ -4132,6 +4132,7 @@ function renderMealInto(root){
 <link rel="stylesheet" href="terminal-tables.css">
 <script src="js/summary.js"></script>
 <script src="js/usda.js"></script>
+<script src="js/palm_chart.js"></script>
 <script src="js/desk.js"></script>
 <script src="js/energy.js"></script>
 <script src="js/cattle.js"></script>
