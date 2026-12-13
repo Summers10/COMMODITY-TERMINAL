@@ -42,14 +42,22 @@ body.light{
 #root{max-width:1280px;margin:0 auto;padding:22px}
 .sec-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:16px;font-size:15px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);padding:16px 0 9px;border-bottom:2px solid var(--amber);margin:24px 0 14px}
 .sec-score{letter-spacing:.04em;font-variant-numeric:tabular-nums;padding:1px 8px}
-.sec-hdr:first-child{margin-top:0}
-.panel{border-bottom:2px solid var(--amber);margin-bottom:24px;overflow:hidden}
-.panel-hdr{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px;padding:8px 14px;background:var(--bg1);border:1px solid var(--border);border-bottom:none;border-top:3px solid var(--amber)}
-.panel-title{font-size:15px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
-.panel-sub{font-size:12px;color:var(--text3);letter-spacing:.03em}
-.prov{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+#root > .sec-hdr:first-child{margin-top:0}
+.panel{border-bottom:2px solid var(--amber);margin-bottom:24px;overflow:visible}
+.panel-hdr{display:flex;align-items:center;flex-wrap:nowrap;gap:6px 10px;padding:8px 14px;background:var(--bg1);border:1px solid var(--border);border-bottom:none;border-top:3px solid var(--amber);min-height:36px}
+.panel-title{font-size:15px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);white-space:nowrap}
+.panel-sub{font-size:13px;font-weight:600;color:var(--text3);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.asof{font-size:13px;font-weight:600;letter-spacing:.02em;text-transform:none;color:var(--text3);white-space:nowrap}
+.hdr-end{margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex:0 0 auto}
+.hdr-end .prov{margin-left:0}
+.prov{margin-left:auto;display:inline-flex;align-items:center;gap:8px;position:relative;flex:0 0 auto}
 .prov-i{width:16px;height:16px;border-radius:50%;border:1px solid var(--border2);background:transparent;color:var(--text3);font:700 10px/14px 'Courier New',Courier,monospace;cursor:help;padding:0}
 .prov-i:hover,.prov-i:focus{color:var(--amber);border-color:var(--amber);outline:none}
+.prov-card{display:none;position:absolute;z-index:40;top:calc(100% + 6px);right:0;width:max-content;max-width:420px;background:var(--bg);border:1px solid var(--border2);color:var(--text);font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;line-height:1.45;padding:8px 12px;text-align:left;white-space:normal}
+.prov:hover .prov-card,.prov:focus-within .prov-card{display:block}
+.prov-card ul{margin:0;padding-left:18px}
+.prov-card li{margin:3px 0}
+.sec-hdr .asof{margin-left:auto}
 .prov-stale{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--red)}
 .legend-line{font-size:11px;color:var(--text3);margin:8px 2px 0}
 .pt{color:var(--text3);font-weight:800;margin-left:2px}
@@ -572,9 +580,10 @@ function balanceRowId(comm, country, row){
   const slug = s => String(s).replace(/[^a-z0-9]+/gi,'');
   return 'sub-'+slug(comm)+'-'+(country ? slug(country)+'-' : '')+balanceRowToken(row);
 }
-function panelWrap(title, sub, innerHtml, prov, subTip){
+function panelWrap(title, sub, innerHtml, prov, subTip, asof){
   const tip = subTip ? ` title="${escAttr(subTip)}"` : '';
-  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub"${tip}>${sub}</span>`:''}${prov||''}</div>${innerHtml}</div>`;
+  const end = (asof || prov) ? `<span class="hdr-end">${asofSpan(asof)}${prov||''}</span>` : '';
+  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub"${tip}>${sub}</span>`:''}${end}</div>${innerHtml}</div>`;
 }
 function usdaBanner(){
   const meta = (DATA && DATA._meta) || {};
@@ -883,7 +892,8 @@ function renderCanolaCgcPage(root){
   });
   const dated = SD.aafc && SD.aafc.date ? SD.aafc.date : '';
   const priorDated = SD.aafc && SD.aafc.prior_date ? SD.aafc.prior_date : '';
-  root.insertAdjacentHTML('beforeend', `<div class="sec-hdr" title="StatsCan 32-10-0013 and 32-10-0359. AAFC Outlook ${dated}. Prior report ${priorDated}. f = AAFC forecast, e = AAFC estimate.">Canada canola</div>`);
+  const canolaAsOf = outlookDay(dated);
+  root.insertAdjacentHTML('beforeend', `<div class="sec-hdr"><span class="sec-title">Canada canola</span><span class="hdr-end">${asofSpan(canolaAsOf)}${provMark(['StatsCan 32-10-0013 and 32-10-0359.','AAFC Outlook '+(dated||'—')+'. Prior report '+(priorDated||'—')+'.','f = AAFC forecast. e = AAFC estimate.'], null)}</span></div>`);
   root.insertAdjacentHTML('beforeend', panelWrap('CANADA', '1000 tonnes, crop year Aug–Jul',
     `<table class="term-table bal-table"><thead>${head}</thead><tbody>${body}</tbody></table>`));
   root.insertAdjacentHTML('beforeend', paceTable(Y[fc], fc));
@@ -911,7 +921,8 @@ function paceTable(forecast, fc){
   }
   const exp = implied('exp_cy');
   const dom = implied('dom_cy');
-  if(exp==null) return `<div class="sec-hdr">At CGC pace</div><p class="legend-line">${na()}</p>`;
+  const paceAsOf = (CGC && CGC.latest_date) ? outlookDay(CGC.latest_date) : '';
+  if(exp==null) return secHdr('At CGC pace', paceAsOf)+`<p class="legend-line">${na()}</p>`;
   const v = Object.assign({}, forecast);
   v.exp = exp;
   if(dom!=null && forecast.fi!=null && forecast.dom!=null){
@@ -939,7 +950,7 @@ function paceTable(forecast, fc){
     html += `<tr><td${tip}>${name}</td><td class="latest">${txt}</td><td class="${chgClass(dlt, dec)}">${vs}</td></tr>`;
   });
   html += `</tbody></table>`;
-  return `<div class="sec-hdr">At CGC pace</div>`+panelWrap('CGC PACE', `Week ${w}. Exports and crush follow the share of the crop year reached in earlier years.`, html);
+  return secHdr('At CGC pace', paceAsOf)+panelWrap('CGC PACE', `Week ${w}. Exports and crush follow the share of the crop year reached in earlier years.`, html);
 }
 const WHEAT_CLASS_LABEL = {
   'ALL WHEAT': ['All wheat', 'All wheat'],
@@ -1176,7 +1187,9 @@ function wheatClassHtml(){
   const ers = d.ers || {};
   const [short, full] = wheatClassLabel(wheatClassPick);
   const unit = currentUnit==='bu' ? 'Million bu, as printed' : '1000 MT, converted from the printed million bushels';
+  const classAsOf = balanceAsOf({kind:'class'});
   const lines = [
+    classAsOf ? `As of ${classAsOf}.` : '',
     `${full}. ${d.overlap||''}`,
     d.official_url || d.source_url || 'WASDE: —',
     d.source_url && d.official_url && d.source_url!==d.official_url ? ('WASDE file read from '+d.source_url) : '',
@@ -1352,7 +1365,9 @@ function statcanBalanceHtml(){
     body += canadaChgCell(chg, row, !!(curL.calc||pvL.calc))+`</tr>`;
   });
   const dated = SD.aafc && SD.aafc.date ? SD.aafc.date : '';
+  const cgcAsOf = outlookDay(dated);
   const lines = [
+    cgcAsOf ? `As of ${cgcAsOf}.` : '',
     'Statistics Canada 32-10-0013, supply and disposition, thousand tonnes, and 32-10-0359, harvested area in acres and yield in bushels per acre.',
     'AAFC Canada Outlook for Principal Field Crops'+(dated?' '+dated:'')+'. Its area is converted from the printed hectares and its yield from the printed tonnes per hectare.',
     (SD.aafc && SD.aafc.url) || 'https://agriculture.canada.ca/en/sector/crops/reports-statistics',
@@ -1373,7 +1388,8 @@ function refreshBalance(){
     balancePick[comm] = opts.some(o=>o.id===home) ? home : opts[0].id;
   }
   const selected = opts.find(o=>o.id===balancePick[comm]) || opts[0];
-  let html = `<div class="sec-hdr">Supply and demand</div><div class="toggle" id="balance-toggle" style="flex-wrap:wrap;overflow:visible;margin:8px 0">`;
+  const when = balanceAsOf(selected);
+  let html = secHdr('Supply and demand', when)+`<div class="toggle" id="balance-toggle" style="flex-wrap:nowrap;overflow:hidden;margin:8px 0">`;
   opts.forEach(o=>{
     const tip = o.kind==='cgcbal' ? ' title="Canada balance sheet - StatCan/AAFC"' : '';
     html += `<button type="button" class="tbtn${o.id===selected.id?' active':''}" data-bal="${o.id}"${tip}>${o.label}</button>`;
@@ -1411,7 +1427,7 @@ function refreshBalance(){
   const sub = selected.kind==='exporters'
     ? (EXPORTERS[comm]||[]).filter(c=>countries[c]).join(', ')
     : (selected.kind==='origin' ? originProductSub(comm, selected.id, produced) : unitLabel());
-  const prov = (selected.kind==='origin' && allNamed.length>1) ? usdaProv() : '';
+  const prov = usdaProv(when);
   const subTip = (selected.kind==='origin' && allNamed.length>1) ? 'Products with non-zero production in a year shown.' : '';
   html += panelWrap(title, sub, inner, prov, subTip);
   el.innerHTML = html;
@@ -1433,7 +1449,8 @@ function renderCommExports(comm){
   if(!series.includes(commExportPick[comm])) commExportPick[comm] = series[0];
   const name = commExportPick[comm];
   const st = (typeof exportsStatus==='function') ? exportsStatus() : {parts:[], stale:null};
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Exports</span>${typeof provMark==='function'?provMark(st.parts, st.stale):''}</div>`;
+  const expAsOf = (typeof exportAsOf==='function') ? exportAsOf(name) : '';
+  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Exports</span>${typeof provMark==='function'?provMark(st.parts.concat(expAsOf?['Week ending '+expAsOf]:[]), st.stale, expAsOf):''}</div>`;
   if(series.length>1){
     html += `<div class="toggle" id="exp-series" style="flex-wrap:wrap;overflow:visible;margin:8px 0">`;
     series.forEach(s=>{
@@ -1461,7 +1478,9 @@ function renderCommWeather(comm){
     return;
   }
   const note = (typeof weatherContextLines==='function') ? weatherContextLines() : '';
-  box.innerHTML = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Weather</span></div><div class="tbl-wrap">${buildWeatherTable(names)}</div>${note}</div>`;
+  const wxAsOf = (typeof weatherAsOf==='function') ? weatherAsOf() : '';
+  const wxProv = (typeof weatherProv==='function') ? weatherProv(wxAsOf) : provMark(['Source: Open-Meteo'], null, wxAsOf);
+  box.innerHTML = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Weather</span>${wxProv}</div><div class="tbl-wrap">${buildWeatherTable(names)}</div>${note}</div>`;
 }
 function appendCommodityTail(root, comm){
   root.insertAdjacentHTML('beforeend', `<div id="comm-exports"></div>`);
@@ -1661,6 +1680,20 @@ function fmtAsOfDate(d, withWeekday){
   return d.toLocaleDateString('en-US', o);
 }
 // CFTC: each history row's date is the Tuesday the positions are "as of" (the report itself comes out that Friday)
+function cotAsOf(codes){
+  if(!CFTC_DATA || !CFTC_DATA.codes) return '';
+  let best = null;
+  (codes||[]).forEach(code=>{
+    const rec = CFTC_DATA.codes[code];
+    const h = rec && (rec.history || rec.rows);
+    if(!h || !h.length) return;
+    const raw = h[h.length-1].date || h[h.length-1][0];
+    const d = parseAnyDate(raw);
+    if(d && (!best || d>best)) best = d;
+  });
+  if(!best) best = latestCftcDate();
+  return best ? fmtCaDate(best) : '';
+}
 function latestCftcDate(){
   if(!CFTC_DATA || !CFTC_DATA.codes) return null;
   let best = null;
@@ -1672,6 +1705,11 @@ function latestCftcDate(){
   return best;
 }
 // Export Sales: the week-ending date of the latest weekly report
+function exportAsOf(name){
+  const node = EXPORTS_DATA && EXPORTS_DATA.commodities && name && EXPORTS_DATA.commodities[name];
+  const d = parseAnyDate(node && node.total && node.total.period_ending);
+  return d ? fmtCaDate(d) : (latestExportsDate() ? fmtCaDate(latestExportsDate()) : '');
+}
 function latestExportsDate(){
   if(!EXPORTS_DATA || !EXPORTS_DATA.commodities) return null;
   let best = null;
@@ -1713,10 +1751,29 @@ function fmtStamp(s){
   return fmtCaDate(d)+', '+hh+':'+mm+' UTC';
 }
 function escAttr(t){ return String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
-function provMark(lines, stale){
-  const tip = lines.map(escAttr).join('&#10;');
+function asofSpan(when){
+  if(!when) return '';
+  return `<span class="asof">As of ${escHtml(when)}</span>`;
+}
+function secHdr(title, when){
+  return `<div class="sec-hdr"><span class="sec-title">${escHtml(title)}</span>${asofSpan(when)}</div>`;
+}
+function balanceAsOf(selected){
+  if(selected && selected.kind==='cgcbal'){
+    const iso = SD && SD.aafc && SD.aafc.date;
+    return iso ? outlookDay(iso) : '';
+  }
+  if(selected && selected.kind==='class' && WHEAT_CLASS && WHEAT_CLASS.report_month && !(DATA && DATA._meta && DATA._meta.wasde_release)){
+    return WHEAT_CLASS.report_month;
+  }
+  const release = parseAnyDate(DATA && DATA._meta && DATA._meta.wasde_release);
+  return release ? fmtCaDate(release) : '';
+}
+function provMark(lines, stale, asof){
+  const items = (lines||[]).filter(Boolean).map(t=>`<li>${escHtml(t)}</li>`).join('');
   const flag = stale===true ? '<span class="prov-stale">Stale</span>' : '';
-  return `<span class="prov">${flag}<button type="button" class="prov-i" aria-label="Source details" title="${tip}">i</button></span>`;
+  const stamp = asofSpan(asof);
+  return `<span class="prov">${stamp}${flag}<button type="button" class="prov-i" aria-label="Source details">i</button><span class="prov-card" role="tooltip"><ul>${items}</ul></span></span>`;
 }
 function usdaStatus(comm){
   const fetched = DATA && DATA._meta && DATA._meta.fetched_at;
@@ -1735,10 +1792,11 @@ function usdaStatus(comm){
   ];
   return {parts, stale};
 }
-function usdaProv(){
-  if(!DATA || !DATA._meta) return provMark(['Source: USDA PSD','Release: —','Last fetch: —', STU_DEF], null);
+function usdaProv(asof){
+  const lead = asof ? ['As of '+asof] : [];
+  if(!DATA || !DATA._meta) return provMark([...lead, 'Source: USDA PSD','Release: —','Last fetch: —', STU_DEF], null);
   const s = usdaStatus(typeof currentComm==='undefined' ? 'Wheat' : currentComm);
-  return provMark(['Source: USDA PSD', ...s.parts, STU_DEF], s.stale);
+  return provMark([...lead, 'Source: USDA PSD', ...s.parts, STU_DEF], s.stale);
 }
 function cftcStatus(){
   const asOf = (typeof CFTC_DATA!=='undefined' && CFTC_DATA) ? latestCftcDate() : null;
@@ -1770,12 +1828,22 @@ function exportsStatus(){
     'Last fetch: '+fmtStamp(fetched)
   ], stale};
 }
+function weatherAsOf(){
+  const fetched = (typeof WEATHER_DATA!=='undefined' && WEATHER_DATA && WEATHER_DATA._meta) ? WEATHER_DATA._meta.fetched_at : null;
+  const d = parseStamp(fetched);
+  return d ? fmtCaDate(d) : '';
+}
 function weatherStatus(){
   const fetched = (typeof WEATHER_DATA!=='undefined' && WEATHER_DATA && WEATHER_DATA._meta) ? WEATHER_DATA._meta.fetched_at : null;
   const fetchDate = parseStamp(fetched);
   let stale = null;
   if(fetchDate) stale = (Date.now()-fetchDate.getTime())/36e5 > STALE_WEATHER_HOURS;
   return {parts:['Source: Open-Meteo','Release: —','Last fetch: '+fmtStamp(fetched)], stale};
+}
+function seasonalsAsOf(){
+  const raw = (typeof SEASONALS_REVIEWED==='string') ? SEASONALS_REVIEWED : '';
+  const d = parseAnyDate(raw);
+  return d ? fmtCaDate(d) : '';
 }
 function seasonalsStatus(){
   const raw = (typeof SEASONALS_REVIEWED==='string') ? SEASONALS_REVIEWED : null;
@@ -2516,7 +2584,8 @@ function renderCftc(){
     'Gross long and gross short are separate. The hover has the change since last week.',
     'Historical max is one cell each for net long, net short, gross long and gross short. Click a row to chart it.'
   ];
-  root.insertAdjacentHTML('beforeend', `<div class="panel"><div class="panel-hdr"><span class="panel-title">Positions</span>${provMark(cftcNote, st.stale)}</div>${buildCftcMasterTable()}</div>`);
+  const cftcAsOf = latestCftcDate() ? fmtCaDate(latestCftcDate()) : '';
+  root.insertAdjacentHTML('beforeend', `<div class="panel"><div class="panel-hdr"><span class="panel-title">Positions</span>${provMark(cftcNote, st.stale, cftcAsOf)}</div>${buildCftcMasterTable()}</div>`);
   root.insertAdjacentHTML('beforeend', `<div id="cftc-chart"></div>`);
   root.querySelectorAll('tr.cftc-click').forEach(tr=>tr.addEventListener('click', ()=>cftcSelect(tr.dataset.code, true)));
   fitCftcTable();
@@ -3006,7 +3075,7 @@ const COT_FOR = {
 function cotSlot(comm){
   const codes = COT_FOR[comm] || [];
   if(!codes.length) return '';
-  return `<div class="sec-hdr" title="CFTC Commitments of Traders. Managed money net position, gross long and gross short. Two-year history.">CFTC COT</div><div id="cot-embed" class="cot-embed" data-codes="${codes.join(',')}"></div>`;
+  return secHdr('CFTC COT', cotAsOf(codes))+`<div id="cot-embed" class="cot-embed" data-codes="${codes.join(',')}"></div>`;
 }
 function renderCotEmbed(){
   const box = document.getElementById('cot-embed');
@@ -3015,11 +3084,17 @@ function renderCotEmbed(){
   if(!CFTC_DATA || !CFTC_DATA.codes || !codes.length) return;
   const all = typeof cftcProductList==='function' ? cftcProductList() : [];
   const list = codes.map(code=>all.find(e=>e.code===code)).filter(Boolean);
+  const hdr = box.previousElementSibling;
   if(!list.length){
     box.innerHTML = '';
-    const hdr = box.previousElementSibling;
     if(hdr && hdr.classList.contains('sec-hdr')) hdr.remove();
     return;
+  }
+  if(hdr && hdr.classList.contains('sec-hdr')){
+    const when = cotAsOf(codes);
+    const stamp = hdr.querySelector('.asof');
+    if(when && stamp) stamp.textContent = 'As of '+when;
+    else if(when) hdr.insertAdjacentHTML('beforeend', asofSpan(when));
   }
   box._cot = box._cot || {mode:'contracts', years:2, selected:list[0].code};
   box._cot.list = list;
@@ -3034,7 +3109,13 @@ function commodityCalendarHtml(comm){
   const hasCal = !!(section && typeof CROP_CALENDAR!=='undefined' && CROP_CALENDAR.some(r=>r.section===section));
   if(!hasCal && !products.length) return '';
   const title = hasCal ? 'Crop calendar' : 'Seasonal';
-  return `<div class="sec-hdr" title="P is planting. H is harvest. A seasonal row is the typed score for that month.">${title}</div><div class="tbl-wrap">${buildCropCalendarTable(hasCal?section:null, products)}</div>`;
+  const scoreAsOf = products.length ? seasonalsAsOf() : '';
+  const calNote = provMark([
+    'P is planting. H is harvest.',
+    'A seasonal row is the typed score for that month.',
+    scoreAsOf ? 'Seasonal scores reviewed '+scoreAsOf+'. Planting and harvest windows are a static reference.' : 'Planting and harvest windows are a static reference.'
+  ], null, scoreAsOf);
+  return `<div class="sec-hdr"><span class="sec-title">${escHtml(title)}</span><span class="hdr-end">${calNote}</span></div><div class="tbl-wrap">${buildCropCalendarTable(hasCal?section:null, products)}</div>`;
 }
 function buildCropCalendarTable(onlySection, products){
   const curMonth = new Date().getMonth() + 1; // 1-12
@@ -3096,15 +3177,16 @@ function renderSummary(){
 }
 
 // The Weather page: the weather table + the crop calendar (static reference). Independent of the Summary page.
-function weatherProv(){
+function weatherProv(asof){
   const st = weatherStatus();
   const meta = (WEATHER_DATA && WEATHER_DATA._meta) || {};
+  const when = asof || weatherAsOf();
   const lines = [
     ...st.parts,
     'UTC daily series. Normals: 10-year ERA5 mean of the same calendar window. SEAS5: ECMWF ensemble mean versus the model climate' + (meta.outlook_label ? ' ('+meta.outlook_label+')' : '') + '.'
   ];
   if(meta.outlook_error) lines.push('Outlook incomplete: '+meta.outlook_error);
-  return provMark(lines, weatherState==='ready' && st.stale===true);
+  return provMark(lines, weatherState==='ready' && st.stale===true, when);
 }
 function renderWeatherPage(){
   if(typeof renderCommWeather==='function' && typeof currentComm!=='undefined') renderCommWeather(currentComm);
@@ -3275,7 +3357,8 @@ function renderSeasonals(){
     ? `${seasWindow(seasonalsMonth).window[0]} ${firstBounds.start.getFullYear()} through ${seasWindow(seasonalsMonth).window[2]} ${lastBounds.start.getFullYear()}`
     : `${seasWindow(seasonalsMonth).window[0]} through ${seasWindow(seasonalsMonth).window[2]}`;
   selHtml += `</div>`;
-  root.innerHTML = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Seasonal scores</span>${provMark(seasonalsStatus().parts.concat([SEASONALS_METHOD, spanTxt]), seasonalsStatus().stale)}</div><div style="padding:12px 16px 8px">${selHtml}</div></div>`
+  const seasAsOf = seasonalsAsOf();
+  root.innerHTML = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Seasonal scores</span>${provMark(seasonalsStatus().parts.concat([SEASONALS_METHOD, spanTxt]), seasonalsStatus().stale, seasAsOf)}</div><div style="padding:12px 16px 8px">${selHtml}</div></div>`
     + `<div class="panel"><div class="panel-hdr"><span class="panel-title">Weekly scores</span></div><div class="tbl-wrap">${buildSeasonalsTable(seasonalsMonth)}</div></div>`;
   root.querySelectorAll('.seas-month-btn').forEach(b=>{
     b.addEventListener('click', ()=>{ seasonalsMonth = b.dataset.m; renderSeasonals(); });
