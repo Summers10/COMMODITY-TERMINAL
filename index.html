@@ -63,6 +63,12 @@ body.light{
 .asof{font-size:13px;font-weight:600;letter-spacing:.02em;text-transform:none;color:var(--text3);white-space:nowrap}
 .hdr-end{margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex:0 0 auto}
 .hdr-end .prov{margin-left:0}
+.flow-toggle{height:22px;flex:0 0 auto}
+.flow-toggle .tbtn{padding:0 8px;font-size:13px;line-height:20px;letter-spacing:.04em}
+.flow-body{position:relative}
+.flow-chart{position:relative;height:100%}
+.flow-chart svg{width:100%;height:100%;display:block}
+.flow-tip{position:absolute;pointer-events:none;background:var(--bg1);border:1px solid var(--border2);color:var(--text);font:13px/1.4 'Courier New',Courier,monospace;padding:6px 8px;z-index:2}
 .prov{margin-left:auto;display:inline-flex;align-items:center;gap:8px;position:relative;flex:0 0 auto}
 .pace-btn{flex:0 0 auto;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);background:transparent;border:1px solid var(--border2);border-radius:2px;padding:0 6px;line-height:18px;cursor:pointer;white-space:nowrap}
 .pace-btn.on{color:var(--amber);border-color:var(--amber)}
@@ -216,6 +222,7 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
 
 <script src="js/pace.js"></script>
 <script src="js/exports_wow.js"></script>
+<script src="js/flow_chart.js"></script>
 <script>
 const COMMS = ["Wheat","Corn","Soybeans","Rapeseed/Canola","Oats","Meal","Vegoils","Cotton","Coffee","Sugar","Energy","Cattle"];
 const BU_PER_MT = {Wheat:36.7437, Corn:39.3680, Soybeans:36.7437, "Rapeseed/Canola":44.0924, Oats:68.8955};
@@ -1612,8 +1619,10 @@ function appendCanolaWeekly(root){
     const weekly = (typeof renderCgc==='function') ? renderCgc() : '';
     const live = document.getElementById('canola-weekly');
     if(!live) return;
-    if(weekly) live.innerHTML = weekly;
-    else live.remove();
+    if(weekly){
+      live.innerHTML = weekly;
+      if(typeof bindFlowPanels==='function') bindFlowPanels(live);
+    } else live.remove();
   };
   if(!SD){
     paint();
@@ -1631,7 +1640,13 @@ function renderCommExports(comm){
   const name = commExportPick[comm];
   const st = (typeof exportsStatus==='function') ? exportsStatus() : {parts:[], stale:null};
   const expAsOf = (typeof exportAsOf==='function') ? exportAsOf(name) : '';
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Exports</span>${typeof provMark==='function'?provMark(st.parts.concat(expAsOf?['Week ending '+expAsOf]:[]), st.stale, expAsOf):''}</div>`;
+  const wow = commExportView==='wow';
+  const flowId = 'exp:'+name;
+  if(wow && typeof registerFlow==='function') registerFlow(flowId, exportFlowSpec(name));
+  const note = st.parts.concat(expAsOf?['Week ending '+expAsOf]:[], 'Chart: this year, last year, and the min-max of up to five earlier seasons. The pace line is the WASDE export forecast times the five-year average seasonal share, when five complete seasons are on file.');
+  const prov = typeof provMark==='function' ? provMark(note, st.stale, expAsOf) : '';
+  const toggle = wow && typeof flowToggleHtml==='function' ? flowToggleHtml(flowId) : '';
+  let html = `<div class="panel"${wow?` data-flow="${escAttr(flowId)}"`:''}><div class="panel-hdr"><span class="panel-title">Exports</span><span class="hdr-end">${toggle}${prov}</span></div>`;
   if(series.length>1){
     html += `<div class="toggle" id="exp-series" style="flex-wrap:wrap;overflow:visible;margin:8px 0">`;
     series.forEach(s=>{
@@ -1641,11 +1656,13 @@ function renderCommExports(comm){
     html += `</div>`;
   }
   html += `<div class="toggle" style="display:inline-flex;margin:8px 0"><button type="button" class="tbtn exp-view-btn${commExportView==='country'?' active':''}" data-v="country">By country</button><button type="button" class="tbtn exp-view-btn${commExportView==='wow'?' active':''}" data-v="wow">Week over week</button></div>`;
-  html += (commExportView==='wow' && typeof buildExportsWowTable==='function') ? buildExportsWowTable(name) : (typeof buildExportsCountryTable==='function' ? buildExportsCountryTable(name) : '');
+  const table = wow && typeof buildExportsWowTable==='function' ? buildExportsWowTable(name) : (typeof buildExportsCountryTable==='function' ? buildExportsCountryTable(name) : '');
+  html += wow ? `<div class="flow-body"><div class="flow-table">${table}</div></div>` : table;
   html += `</div>`;
   box.innerHTML = html;
   box.querySelectorAll('.exp-view-btn').forEach(b=>b.addEventListener('click', ()=>{ commExportView = b.dataset.v; renderCommExports(comm); }));
   box.querySelectorAll('.exp-series-btn').forEach(b=>b.addEventListener('click', ()=>{ commExportPick[comm] = b.dataset.series; renderCommExports(comm); }));
+  if(wow && typeof bindFlowPanels==='function') bindFlowPanels(box);
   if(typeof ensureExportHistory==='function') ensureExportHistory();
 }
 function wxStoredView(comm){
@@ -3881,12 +3898,18 @@ function renderExportsDetail(){
     ? `Week over Week — ${exportsCommodity}`
     : `By Country — ${exportsCommodity} — Largest to Smallest`;
   const st = exportsStatus();
-  let html = `<div class="panel" style="margin-top:22px"><div class="panel-hdr"><span class="panel-title">${title}</span>${provMark(st.parts, st.stale)}</div>`;
+  const wow = exportsView==='wow';
+  const flowId = 'exp:'+exportsCommodity;
+  if(wow && typeof registerFlow==='function') registerFlow(flowId, exportFlowSpec(exportsCommodity));
+  const toggle = wow && typeof flowToggleHtml==='function' ? flowToggleHtml(flowId) : '';
+  let html = `<div class="panel" style="margin-top:22px"${wow?` data-flow="${escAttr(flowId)}"`:''}><div class="panel-hdr"><span class="panel-title">${title}</span><span class="hdr-end">${toggle}${provMark(st.parts, st.stale)}</span></div>`;
   html += `<div class="toggle" style="display:inline-flex;margin:14px 0"><button class="tbtn exp-view-btn${exportsView==='country'?' active':''}" data-v="country">Country Breakdown</button><button class="tbtn exp-view-btn${exportsView==='wow'?' active':''}" data-v="wow">Week over Week</button></div>`;
-  html += exportsView === 'wow' ? buildExportsWowTable(exportsCommodity) : buildExportsCountryTable(exportsCommodity);
+  const table = wow ? buildExportsWowTable(exportsCommodity) : buildExportsCountryTable(exportsCommodity);
+  html += wow ? `<div class="flow-body"><div class="flow-table">${table}</div></div>` : table;
   html += `</div>`;
   box.innerHTML = html;
   box.querySelectorAll('.exp-view-btn').forEach(b=>b.addEventListener('click', ()=>{ exportsView = b.dataset.v; renderExportsDetail(); }));
+  if(wow && typeof bindFlowPanels==='function') bindFlowPanels(box);
 }
 
 // Week-over-week history is only needed on the Exports page, so it stays off the first load.

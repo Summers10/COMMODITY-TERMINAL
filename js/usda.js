@@ -234,7 +234,14 @@ function renderCgc(){
     }
     inner += `</tbody></table>`;
   }
-  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC canola</span>${provMark(lines, null, when)}</div>${inner}</div>`;
+  const forecast = (typeof SD!=='undefined' && SD && SD.crops && SD.crops.canola && SD.crops.canola.years)
+    ? (SD.crops.canola.years[SD.crops.canola.forecast_year]||{}).exp : null;
+  const ready = !!(h && g && cur);
+  if(ready && typeof registerFlow==='function') registerFlow('cgc:exports', cgcExportSpec(CGC, forecast));
+  const toggle = ready && typeof flowToggleHtml==='function' ? flowToggleHtml('cgc:exports') : '';
+  const body = ready ? `<div class="flow-body"><div class="flow-table">${inner}</div></div>` : inner;
+  lines.push('Chart: export crop-year cumulative. This year, last year, and the min-max of earlier seasons. The pace line is the AAFC export forecast times the five-year average seasonal share, when five complete seasons are on file.');
+  return `<div class="panel"${ready?' data-flow="cgc:exports"':''}><div class="panel-hdr"><span class="panel-title">CGC canola</span><span class="hdr-end">${toggle}${provMark(lines, null, when)}</span></div>${body}</div>`;
 }
 
 window.syncCgcToggle = function(){};
