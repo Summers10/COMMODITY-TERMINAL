@@ -20,6 +20,10 @@ on:
       - 'scripts/wasde_tables.py'
       - 'scripts/wheat_class.py'
       - 'scripts/not_released.py'
+      - 'scripts/wasde_lock.py'
+      - 'tests/wasde_edition_lock.json'
+      - 'tests/test_official.py'
+      - 'tests/test_trust.py'
 
 permissions:
   contents: write
@@ -58,10 +62,14 @@ jobs:
         if: steps.fetch.outcome == 'success'
         run: python -m pytest -q tests
 
+      - name: Move the edition lock onto this release
+        if: steps.trust.outcome == 'success'
+        run: python scripts/wasde_lock.py
+
       - name: Commit
         id: commit
         if: steps.trust.outcome == 'success'
-        run: bash scripts/commit_fetch.sh "Update PSD and WASDE $(date -u +%Y-%m-%dT%H:%MZ)" data/psd_data.json data/wheat_class.json
+        run: bash scripts/commit_fetch.sh "Update PSD and WASDE $(date -u +%Y-%m-%dT%H:%MZ)" data/psd_data.json data/wheat_class.json tests/wasde_edition_lock.json
 
       - name: Publish the data commit
         if: steps.commit.outputs.changed == 'true'

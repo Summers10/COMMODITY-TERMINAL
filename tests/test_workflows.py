@@ -11,7 +11,7 @@ WF = ROOT / ".github" / "workflows"
 SCRIPT = ROOT / "scripts" / "commit_fetch.sh"
 
 EXPECTED = {
-    "fetch-psd.yml": {"data/psd_data.json", "data/wheat_class.json"},
+    "fetch-psd.yml": {"data/psd_data.json", "data/wheat_class.json", "tests/wasde_edition_lock.json"},
     "fetch-cftc.yml": {"data/cftc_data.json"},
     "fetch-exports.yml": {"data/export_sales.json", "data/export_sales_history.json"},
     "fetch-weather.yml": {"data/weather_data.json", "data/weather_normals.json"},

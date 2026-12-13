@@ -2,9 +2,12 @@
 """EIA weekly stocks. Levels and 5-year comparisons are the published ones.
 
 Petroleum 5-year averages are the same-week mean of EIA's weekly levels.
-Natural gas uses the WNGSR published 5-year average. The weekly average,
-minimum, and maximum drawn on the gas chart come from ngsstats.xls when
-that file's figure for the latest week matches the published average.
+On 9 December 2026 EIA retired the legacy WPSR csv and xls files. Stocks now
+come from psw01.2.xlsx and psw02.2.xlsx, in published thousand barrels, stored
+here as million barrels. Natural gas uses the WNGSR published 5-year average.
+The weekly average, minimum, and maximum drawn on the gas chart come from
+ngsstats.xls when that file's figure for the latest week matches the published
+average.
 """
 from __future__ import annotations
 
@@ -21,9 +24,12 @@ import xlrd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "energy.json")
 
-TABLE1 = "https://ir.eia.gov/wpsr/table1.csv"
-TABLE4 = "https://ir.eia.gov/wpsr/table4.csv"
-PSW04 = "https://ir.eia.gov/wpsr/psw04.xls"
+# Legacy table1.csv, table4.csv, and psw04.xls now answer 403. EIA's crosswalk
+# maps those series onto these workbooks.
+STOCKS_XLSX = "https://ir.eia.gov/wpsr/psw01.2.xlsx"
+CUSHING_XLSX = "https://ir.eia.gov/wpsr/psw02.2.xlsx"
+STOCK_KEYS = ("WCESTUS1", "WGTSTUS1", "WDISTUS1")
+CUSHING_KEY = "W_EPC0_SAX_YCUOK_MBBL"
 WNGSR = "https://ir.eia.gov/ngs/wngsr.json"
 NG_HIST = "https://www.eia.gov/dnav/ng/xls/NG_STOR_WKLY_S1_W.xls"
 NG_STATS = "https://ir.eia.gov/ngs/ngsstats.xls"
@@ -95,6 +101,77 @@ def petroleum_from_table4(row):
         "value": value, "week_ago": week_ago, "change": change,
         "year_ago": year_ago, "year_ago_change": None, "year_ago_pct": yoy_pct,
         "avg5": None, "vs_avg5": None, "vs_avg5_pct": None, "decimals": 3,
+    }
+
+
+def levels_from_sheet(blob, sheet, sourcekeys):
+    """Weekly ending stocks from a WPSR xlsx tab.
+
+    The sheet publishes thousand barrels. The terminal stores million barrels,
+    which is that figure divided by 1,000.
+    """
+    from openpyxl import load_workbook
+    book = load_workbook(io.BytesIO(blob), read_only=True, data_only=True)
+    try:
+        sh = book[sheet]
+        rows = sh.iter_rows(values_only=True)
+        next(rows)
+        header = next(rows)
+        index = {name: i for i, name in enumerate(header) if name in sourcekeys}
+        missing = [key for key in sourcekeys if key not in index]
+        if missing:
+            raise ValueError(f"{sheet} is missing {', '.join(missing)}")
+        next(rows)
+        out = {key: [] for key in sourcekeys}
+        for row in rows:
+            if not row or row[0] is None:
+                continue
+            day = row[0]
+            if isinstance(day, dt.datetime):
+                day = day.date()
+            elif hasattr(day, "isoformat") and not isinstance(day, str):
+                pass
+            else:
+                continue
+            iso = day.isoformat()
+            for key, col in index.items():
+                val = row[col] if col < len(row) else None
+                if isinstance(val, (int, float)):
+                    out[key].append([iso, round(float(val) / 1000.0, 3)])
+    finally:
+        book.close()
+    for key, series in out.items():
+        if len(series) < 200:
+            raise ValueError(f"{key} history is too short ({len(series)})")
+    return out
+
+
+def year_ago_point(history, period):
+    """The published week nearest 52 weeks (364 days) before period."""
+    target = dt.date.fromisoformat(period) - dt.timedelta(days=364)
+    best = None
+    for day, val in history:
+        delta = abs((dt.date.fromisoformat(day) - target).days)
+        if best is None or delta < best[0]:
+            best = (delta, day, val)
+    if best is None or best[0] > 6:
+        raise ValueError(f"no published week within 6 days of {target.isoformat()}")
+    return best[1], best[2]
+
+
+def published_snapshot(history):
+    """Current, previous week, and year-ago levels, all published weekly stocks."""
+    period, value = history[-1]
+    week_ago = history[-2][1]
+    change = round(value - week_ago, 3)
+    _day, year_ago = year_ago_point(history, period)
+    yoy = round(value - year_ago, 3)
+    yoy_pct = round(yoy / year_ago * 100, 1)
+    return {
+        "value": value, "week_ago": week_ago, "change": change,
+        "year_ago": year_ago, "year_ago_change": yoy, "year_ago_pct": yoy_pct,
+        "avg5": None, "vs_avg5": None, "vs_avg5_pct": None, "decimals": 3,
+        "period": period,
     }
 
 
@@ -241,26 +318,24 @@ def main():
             previous = {s["key"]: s for s in json.load(f).get("series", [])}
     failures = []
     try:
-        t1 = rows_csv(get(TABLE1))
-        t4 = rows_csv(get(TABLE4))
-        hist = history_from_psw(get(PSW04))
-        period = None
-        # Table 1 header is the week ending, second column.
-        header = t1[0]
-        period = header[1]
-        period_iso = dt.datetime.strptime(period, "%m/%d/%y").date().isoformat()
+        stocks = levels_from_sheet(get(STOCKS_XLSX), "Data 1", STOCK_KEYS)
+        cushing = levels_from_sheet(get(CUSHING_XLSX), "Data 6", (CUSHING_KEY,))
+        hist = {
+            "crude_stocks": stocks["WCESTUS1"],
+            "gas_stocks": stocks["WGTSTUS1"],
+            "dist_stocks": stocks["WDISTUS1"],
+            "cushing": cushing[CUSHING_KEY],
+        }
         specs = [
-            ("crude_stocks", "Crude (ex-SPR)", "million barrels", petroleum_from_table1(find_row(t1, "Commercial (Excluding SPR)")), "WPSR Table 1", TABLE1),
-            ("gas_stocks", "Gasoline", "million barrels", petroleum_from_table1(find_row(t1, "Total Motor Gasoline")), "WPSR Table 1", TABLE1),
-            ("dist_stocks", "Distillate", "million barrels", petroleum_from_table1(find_row(t1, "Distillate Fuel Oil")), "WPSR Table 1", TABLE1),
-            ("cushing", "Crude (Cushing)", "million barrels", petroleum_from_table4(find_row(t4, "Cushing")), "WPSR Table 4", TABLE4),
+            ("crude_stocks", "Crude (ex-SPR)", "million barrels", "WPSR psw01.2", STOCKS_XLSX),
+            ("gas_stocks", "Gasoline", "million barrels", "WPSR psw01.2", STOCKS_XLSX),
+            ("dist_stocks", "Distillate", "million barrels", "WPSR psw01.2", STOCKS_XLSX),
+            ("cushing", "Crude (Cushing)", "million barrels", "WPSR psw02.2", CUSHING_XLSX),
         ]
         series = []
-        for key, label, unit, rec, table, url in specs:
-            last = hist[key][-1]
-            if last[0] != period_iso or abs(last[1] - rec["value"]) > 0.001:
-                raise ValueError(f"{key} history {last} != published {period_iso} {rec['value']}")
-            # Cushing's table4 row has a shorter header. Year-ago percent column differs.
+        for key, label, unit, table, url in specs:
+            rec = published_snapshot(hist[key])
+            period_iso = rec.pop("period")
             hist_rows = hist[key][-520:]
             avg5 = same_week_avg5(hist_rows, period_iso)
             if avg5 is None:
