@@ -309,7 +309,7 @@ def test_corrupt_wasde_download_is_refused():
 
 def test_saved_wheat_by_class_is_the_wasde_xml():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert "US by class" in page and "appendCanolaWeekly(root)" in page
+    assert "By class" in page and "All wheat" in page and "appendCanolaWeekly(root)" in page
     assert "sd-toggle" not in page
     assert "Ending stocks divided by total use." in page
     doc = json.loads((ROOT / "data" / "wheat_class.json").read_text())

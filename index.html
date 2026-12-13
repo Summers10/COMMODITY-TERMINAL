@@ -679,6 +679,15 @@ function panelWrap(title, sub, innerHtml, prov, subTip, asof, tools, extra){
 function worldScopeToggle(){
   return `<span class="toggle" id="world-scope"><button type="button" class="tbtn${!worldExChina?' active':''}" data-scope="world">World</button><button type="button" class="tbtn${worldExChina?' active':''}" data-scope="exchina">World ex-China</button></span>`;
 }
+function usWheatToggle(){
+  return `<span class="toggle" id="us-wheat-scope"><button type="button" class="tbtn${!usWheatClass?' active':''}" data-mode="all">All wheat</button><button type="button" class="tbtn${usWheatClass?' active':''}" data-mode="class">By class</button></span>`;
+}
+function canadaSourceToggle(){
+  return `<span class="toggle" id="canada-source"><button type="button" class="tbtn${!canadaCgc?' active':''}" data-mode="usda">USDA</button><button type="button" class="tbtn${canadaCgc?' active':''}" data-mode="cgc">CGC</button></span>`;
+}
+function cgcPaceControl(){
+  return (canadaCgc && typeof paceButton==='function') ? paceButton() : '';
+}
 function usdaBanner(){
   const meta = (DATA && DATA._meta) || {};
   const d = parseAnyDate(meta.wasde_release);
@@ -1063,6 +1072,8 @@ const WX_FOR = {
 let balancePick = {};
 let worldExChina = false;
 let paceOn = false, YIELD_MODEL = null, PROCESSING = null;
+let usWheatClass = false;
+let canadaCgc = false;
 let SHEET_PRODUCTS = {};
 // Regions on a world sheet. Other is not a country list: it is the published
 // world total minus the named regions, so the rows add up to that total.
@@ -1147,12 +1158,10 @@ function balanceOptions(comm){
   const opts = [];
   if(countries.World && comm!=='Oats') opts.push({id:'World', label:'World', kind:'world'});
   const exporters = (EXPORTERS[comm]||[]).filter(c=>countries[c]);
-  if(exporters.length>1) opts.push({id:'__exporters', label:'Exporters', kind:'exporters'});
+  if(exporters.length>1) opts.push({id:'__exporters', label:'Exp.', kind:'exporters'});
   originList(comm, countries).forEach(c=>{
     const label = c==='United States'?'US':(c==='European Union'?'EU':c);
     opts.push({id:c, label:label, kind:'origin'});
-    if(comm==='Wheat' && c==='United States') opts.push({id:'__us_class', label:'US by class', kind:'class'});
-    if(comm==='Rapeseed/Canola' && c==='Canada') opts.push({id:'__cgc', label:'CGC', kind:'cgcbal'});
   });
   if(countries.China && !opts.some(o=>o.id==='China')) opts.push({id:'China', label:'China', kind:'origin'});
   return opts;
@@ -1161,22 +1170,23 @@ function loadWheatClass(){
   if(WHEAT_CLASS || window._wcLoad) return;
   window._wcLoad = fetch('data/wheat_class.json').then(r=>r.ok?r.json():null).then(d=>{
     WHEAT_CLASS = d || false;
-    if(currentComm==='Wheat' && balancePick.Wheat==='__us_class') refreshBalance();
+    if(currentComm==='Wheat' && usWheatClass && balancePick.Wheat==='United States') refreshBalance();
     if(currentComm==='Wheat' && typeof renderCommExports==='function') renderCommExports(currentComm);
   }).catch(()=>{ WHEAT_CLASS = false; });
 }
 function wheatClassHtml(){
+  const scope = usWheatToggle();
   if(WHEAT_CLASS===null){
     loadWheatClass();
-    return `<div class="panel"><div class="panel-hdr"><span class="panel-title">US by class</span></div><p class="legend-line">Loading…</p></div>`;
+    return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">US</span>${scope}</div><p class="legend-line">Loading…</p></div>`;
   }
   const d = WHEAT_CLASS;
   if(!d || !d.series){
-    return `<div class="panel"><div class="panel-hdr"><span class="panel-title">US by class</span></div><p class="legend-line">${na()}</p></div>`;
+    return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">US</span>${scope}</div><p class="legend-line">${na()}</p></div>`;
   }
   const classes = (d.classes||[]).filter(name=>name!=='Total');
   if(!classes.length){
-    return `<div class="panel"><div class="panel-hdr"><span class="panel-title">US by class</span></div><p class="legend-line">${na()}</p></div>`;
+    return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">US</span>${scope}</div><p class="legend-line">${na()}</p></div>`;
   }
   if(!classes.includes(wheatClassPick)) wheatClassPick = classes[0];
   const series = (d.series||{})[wheatClassPick] || {};
@@ -1267,7 +1277,7 @@ function wheatClassHtml(){
     'Stocks to use is ending stocks divided by total use in that column. A cell the file does not print is a dash.',
     unit
   ].filter(Boolean);
-  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">${short}</span>${toggles}<span class="hdr-end">${typeof paceButton==='function'?paceButton():''}${provMark(lines, null)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">${short}</span>${scope}${toggles}<span class="hdr-end">${typeof paceButton==='function'?paceButton():''}${provMark(lines, null)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function canadaBalanceRows(){
   return [
@@ -1410,7 +1420,9 @@ function canadaChgCell(chg, row, calc){
   return `<td class="${chgClass(chg, row.pct?1:0)}"${title}>${canadaChgText(chg, row)}${star}</td>`;
 }
 function statcanBalanceHtml(){
-  if(!SD || !SD.crops || !SD.crops.canola) return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">CGC</span></div><p class="legend-line">${na()}</p></div>`;
+  const scope = canadaSourceToggle();
+  const pace = cgcPaceControl();
+  if(!SD || !SD.crops || !SD.crops.canola) return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">Canada</span>${scope}</div><p class="legend-line">${na()}</p></div>`;
   const C = SD.crops.canola, Y = C.years, fc = C.forecast_year, P = C.prior || {};
   const statYears = Object.keys(Y).filter(cy=>Y[cy].src==='StatsCan' && cy!==fc).sort();
   const estYears = (C.aafc_years||[]).filter(cy=>cy!==fc && Y[cy] && Y[cy].src==='AAFC');
@@ -1452,7 +1464,7 @@ function statcanBalanceHtml(){
     'The tonne rows follow the unit toggle. A line neither department prints is a dash. A star is calculated from the published figures in that column.'
   ];
   const sub = currentUnit==='bu' ? 'Million bu' : '1000 t';
-  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">CGC</span><span class="panel-sub">${sub}</span><span class="hdr-end">${typeof paceButton==='function'?paceButton():''}${provMark(lines, null)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">CGC</span>${scope}<span class="panel-sub">${sub}</span><span class="hdr-end">${pace}${provMark(lines, null)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function refreshBalance(){
   const el = document.getElementById('balance-sheet');
@@ -1461,12 +1473,17 @@ function refreshBalance(){
   const countries = DATA[comm] || {};
   const opts = balanceOptions(comm);
   if(!opts.length){ el.innerHTML = ''; return; }
+  if(balancePick[comm]==='__us_class'){ balancePick[comm] = 'United States'; usWheatClass = true; }
+  if(balancePick[comm]==='__cgc'){ balancePick[comm] = 'Canada'; canadaCgc = true; }
   if(!opts.some(o=>o.id===balancePick[comm])){
     const home = HOME[comm];
     balancePick[comm] = opts.some(o=>o.id===home) ? home : opts[0].id;
   }
   const selected = opts.find(o=>o.id===balancePick[comm]) || opts[0];
-  const when = balanceAsOf(selected);
+  const usClass = comm==='Wheat' && selected.id==='United States' && usWheatClass;
+  const canCgc = comm==='Rapeseed/Canola' && selected.id==='Canada' && canadaCgc;
+  const view = usClass ? {kind:'class'} : (canCgc ? {kind:'cgcbal'} : selected);
+  const when = balanceAsOf(view);
   let html = secHdr('Supply and demand', when)+`<div class="toggle" id="balance-toggle" style="flex-wrap:nowrap;overflow:hidden;margin:8px 0">`;
   opts.forEach(o=>{
     const tip = o.kind==='cgcbal' ? ' title="Canada balance sheet - StatCan/AAFC"' : '';
@@ -1477,14 +1494,14 @@ function refreshBalance(){
   Object.values(countries).forEach(yrs=>Object.keys(yrs).forEach(y=>{ if(/^\d{4}$/.test(y) && !yearsAll.includes(y)) yearsAll.push(y); }));
   yearsAll.sort();
   const years = yearsAll.slice(-HIST_YEARS);
-  if(selected.kind==='class'){
+  if(usClass){
     el.innerHTML = html + wheatClassHtml();
     return;
   }
-  if(selected.kind==='cgcbal'){
+  if(canCgc){
     if(!SD){
-      el.innerHTML = html + `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC</span></div><p class="legend-line">Loading…</p></div>`;
-      loadSd().then(()=>{ if(currentComm==='Rapeseed/Canola' && balancePick['Rapeseed/Canola']==='__cgc') refreshBalance(); });
+      el.innerHTML = html + `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">Canada</span>${canadaSourceToggle()}</div><p class="legend-line">Loading…</p></div>`;
+      loadSd().then(()=>{ if(currentComm==='Rapeseed/Canola' && canadaCgc && balancePick['Rapeseed/Canola']==='Canada') refreshBalance(); });
       return;
     }
     el.innerHTML = html + statcanBalanceHtml();
@@ -1517,6 +1534,8 @@ function refreshBalance(){
     }
     const paceCountry = (selected.kind==='origin' && selected.id==='United States') ? selected.id : null;
     inner = buildBalanceTable(comm, yearFn, years, true, yearsAll, onWorld, (breakout.products || breakout.regions) ? breakout : null, paceCountry);
+    if(comm==='Wheat' && selected.id==='United States') tools = usWheatToggle();
+    if(comm==='Rapeseed/Canola' && selected.id==='Canada') tools = canadaSourceToggle();
   }
   const produced = allNamed.length ? producedProducts(allNamed, selected.id, years) : null;
   const title = selected.kind==='exporters' ? 'Major exporters' : (onWorld && worldExChina ? 'World ex-China' : selected.label);
@@ -1744,6 +1763,18 @@ function wireUsda(root){
     const scope = ev.target.closest('#world-scope .tbtn');
     if(scope && root.contains(scope)){
       worldExChina = scope.dataset.scope==='exchina';
+      refreshBalance();
+      return;
+    }
+    const wheatScope = ev.target.closest('#us-wheat-scope .tbtn');
+    if(wheatScope && root.contains(wheatScope)){
+      usWheatClass = wheatScope.dataset.mode==='class';
+      refreshBalance();
+      return;
+    }
+    const canScope = ev.target.closest('#canada-source .tbtn');
+    if(canScope && root.contains(canScope)){
+      canadaCgc = canScope.dataset.mode==='cgc';
       refreshBalance();
       return;
     }

@@ -85,22 +85,38 @@ def test_balance_sheet_columns_and_table_top_do_not_move():
                     return geo
 
                 baseline = snap("World")
-                for label in ("Exporters", "US", "US by class", "Canada", "EU"):
+                for label in ("Exp.", "US", "Canada", "EU"):
                     page.locator("#balance-toggle").get_by_role("button", name=label, exact=True).click()
                     page.wait_for_selector("#balance-sheet table thead th")
                     geo = snap(label)
                     assert geo["top"] == baseline["top"], (label, geo["top"], baseline["top"])
                     assert geo["cols"] == baseline["cols"], (label, geo["cols"], baseline["cols"])
+                    assert page.evaluate("() => document.documentElement.scrollWidth <= 1280")
+
+                page.locator("#balance-toggle").get_by_role("button", name="US", exact=True).click()
+                page.locator("#us-wheat-scope").get_by_role("button", name="By class", exact=True).click()
+                page.wait_for_selector("#wheat-class-toggle")
+                by_class = snap("By class")
+                assert by_class["top"] == baseline["top"]
+                assert by_class["cols"] == baseline["cols"]
+                page.locator("#us-wheat-scope").get_by_role("button", name="All wheat", exact=True).click()
+                back = snap("All wheat")
+                assert back["top"] == baseline["top"]
+                assert back["cols"] == baseline["cols"]
 
                 page.locator("#comm-toggle").get_by_role("button", name="Canola", exact=True).click()
-                page.wait_for_selector("#balance-sheet table")
+                page.wait_for_selector("#canada-source")
                 canola = snap("Canola")
-                page.locator("#balance-toggle").get_by_role("button", name="CGC", exact=True).click()
+                page.locator("#canada-source").get_by_role("button", name="CGC", exact=True).click()
                 page.wait_for_selector("#balance-sheet table thead th")
                 cgc = snap("CGC")
                 assert cgc["top"] == canola["top"]
                 assert cgc["cols"] == canola["cols"]
                 assert len(cgc["cols"]) == 9
+                page.locator("#canada-source").get_by_role("button", name="USDA", exact=True).click()
+                usda = snap("Canada USDA")
+                assert usda["top"] == canola["top"]
+                assert usda["cols"] == canola["cols"]
             finally:
                 browser.close()
     finally:
