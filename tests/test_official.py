@@ -153,6 +153,81 @@ def test_energy_file_keeps_published_gas_average():
     assert "kb/d" in page and "function chartUnit" in page
 
 
+PDF_WORLD_WHEAT = """
+World Wheat Supply and Use 1/
+2026/27 Proj.
+World 3/ Nov 282.86 827.51 203.85 168.41 829.55 208.66 280.82
+Dec 282.85 829.16 204.21 168.41 829.07 208.46 282.94
+World Less China Nov 160.65 686.51 197.85 136.41 680.55 207.66 161.61
+Dec 160.65 688.16 198.21 136.41 680.07 207.46 163.74
+United States Nov 25.04 41.74 3.95 2.45 30.10 20.41 20.22
+Dec 25.04 41.74 4.08 2.45 30.10 20.41 20.35
+China Nov 122.20 141.00 6.00 32.00 149.00 1.00 119.20
+Dec 122.20 141.00 6.00 32.00 149.00 1.00 119.20
+"""
+
+TXT_WORLD_WHEAT = """
+World Wheat Supply and Use 1/
+2026/27 Proj.
+World  3/
+                     Nov  282.86  827.51  203.85  168.41  829.55  208.66  280.82
+                     Dec  282.85  829.16  204.21  168.41  829.07  208.46  282.94
+  World Less China
+                     Nov  160.65  686.51  197.85  136.41  680.55  207.66  161.61
+                     Dec  160.65  688.16  198.21  136.41  680.07  207.46  163.74
+"""
+
+
+def test_wasde_pdf_world_row_is_not_world_less_china():
+    """The PDF's next line after World is World Less China's December, not World's."""
+    from scripts.wasde_tables import parse_printed_regions
+    for text in (PDF_WORLD_WHEAT, TXT_WORLD_WHEAT):
+        world = parse_printed_regions(text)["Wheat"]["World"]
+        assert world["2026"]["pr"] == 829160
+        assert world["prior"]["pr"] == 827510
+        assert world["2026"]["pr"] != 688160
+    pdf = parse_printed_regions(PDF_WORLD_WHEAT)["Wheat"]
+    assert pdf["China"]["2026"]["pr"] == 141000
+    assert pdf["United States"]["2026"]["pr"] == 41740
+    assert "World Less China" not in pdf
+
+
+def test_missing_aafc_prior_keeps_the_saved_outlook_or_stays_blank():
+    """A timed-out prior report must not invent a column or fail the refresh."""
+    from scripts.fetch_sd import archived_outlook, build
+    saved = {
+        "2026-2027": {
+            "prod": 22051, "imp": 130, "supply": 24069, "exp": 7700,
+            "dom": 14401, "end": 1968, "beg": 1888, "src": "AAFC",
+        }
+    }
+    assert archived_outlook("2026-10-20", archive="/no/such/archive") is None
+    archive = ROOT / "data" / "aafc"
+    kept = archived_outlook("2026-10-20", archive=str(archive))
+    assert kept["2026-2027"]["end"] == 1968
+    stat = {
+        "2025-2026": {
+            "beg": 1598, "prod": 22227, "imp": 109, "supply": 23934,
+            "exp": 8956, "dom": 13089, "end": 1889, "src": "StatsCan",
+        }
+    }
+    latest = {
+        "2026-2027": {
+            "beg": 1888, "prod": 22051, "imp": 130, "supply": 24069,
+            "exp": 7700, "dom": 14501, "end": 1868, "src": "AAFC",
+        }
+    }
+    blank, errs, _warns = build(stat, {}, latest, "2026-11-19", "https://example.test", None, "2026-10-20")
+    assert not errs
+    assert blank["crops"]["canola"]["prior"] is None
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "C.prior || {}" in page
+    assert 'title="Not available"' in page
+    held, held_errs, _warns = build(stat, {}, latest, "2026-11-19", "https://example.test", kept, "2026-10-20")
+    assert not held_errs
+    assert held["crops"]["canola"]["prior"]["end"] == 1968
+
+
 def test_wasde_world_wheat_is_the_published_row():
     import pdfplumber
     pdf = Path("/tmp/work/wasde1026.pdf")
@@ -489,9 +564,18 @@ def test_canola_sheet_prints_published_lines_only():
     assert earlier["seed"] == 62.2
     assert earlier["ha"] == 8946200
     assert earlier["kg_ha"] == 1593
-    prior = crop["prior"]
-    assert "beg" in prior["derived"] and "ha_harv" not in prior["derived"]
-    assert prior["ha_harv"] == 9406 and prior["t_ha"] == 2.34
+    prior = crop.get("prior")
+    if prior is None:
+        assert 'title="Not available"' in (ROOT / "index.html").read_text(encoding="utf-8")
+    else:
+        assert "beg" in prior["derived"] and "ha_harv" not in prior["derived"]
+        assert prior["ha_harv"] == 9406 and prior["t_ha"] == 2.34
+        assert prior["exp"] + prior["dom"] == 22101
+        assert abs(prior["end"] / 22101 * 100 - 8.9045744536) < 1e-6
+        assert prior["aafc_carry_in"] == 1889
+        assert prior["aafc_carry_in_date"] == "2026-10-20"
+        assert prior["aafc_carry_in"] + prior["prod"] + prior["imp"] - prior["supply"] == 1
+        assert round(prior["ha_harv"] * 2.471054) == 23243
     assert forecast["exp"] + forecast["dom"] == 22201
     assert abs(forecast["end"] / 22201 * 100 - 8.4140354038) < 1e-6
     assert forecast["aafc_carry_in"] == 1889
@@ -499,11 +583,6 @@ def test_canola_sheet_prints_published_lines_only():
     assert forecast["aafc_carry_in_date"] == "2026-11-19"
     assert forecast["supply"] == 24069
     assert forecast["aafc_carry_in"] + forecast["prod"] + forecast["imp"] - forecast["supply"] == 1
-    assert prior["exp"] + prior["dom"] == 22101
-    assert abs(prior["end"] / 22101 * 100 - 8.9045744536) < 1e-6
-    assert prior["aafc_carry_in"] == 1889
-    assert prior["aafc_carry_in_date"] == "2026-10-20"
-    assert prior["aafc_carry_in"] + prior["prod"] + prior["imp"] - prior["supply"] == 1
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     fetcher = (ROOT / "scripts" / "fetch_sd.py").read_text(encoding="utf-8")
     assert "Canada balance sheet - StatCan/AAFC" in page
@@ -522,7 +601,6 @@ def test_canola_sheet_prints_published_lines_only():
     bu_per_t_ha = 2204.6226 / 50 / acres_per_ha
     assert round(forecast["ha_harv"] * acres_per_ha) == 23243
     assert round(forecast["t_ha"] * bu_per_t_ha, 1) == 41.8
-    assert round(prior["ha_harv"] * acres_per_ha) == 23243
     statcan_area = crop["years"]["2025-2026"]
     assert statcan_area["ac_harv"] == 21510.7 and statcan_area["bu_ac"] == 45.6
     assert "return {v:exp+dom, title:CANADA_CALC, calc:true}" in page

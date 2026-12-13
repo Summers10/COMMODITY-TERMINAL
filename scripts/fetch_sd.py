@@ -381,6 +381,22 @@ def build(sd, ayp, latest, latest_date, latest_url, prior, prior_date):
     }, errs, warns
 
 
+def archived_outlook(prior_date, archive=None):
+    """The outlook already saved for this date. A missing file is not a guess."""
+    if not prior_date:
+        return None
+    path = os.path.join(archive or ARCHIVE, f"{prior_date}.json")
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict):
+        return None
+    if not any(re.match(r"\d{4}-\d{4}$", str(key)) for key in data):
+        return None
+    return data
+
+
 def main():
     sd = parse_statcan_sd(fetch_zip(SC_SD))
     ayp = parse_statcan_ayp(fetch_zip(SC_AYP))
@@ -394,6 +410,11 @@ def main():
             prior, _ = parse_aafc(fetch(prior_url).decode("utf-8", "replace"))
         except Exception as exc:  # noqa: BLE001
             print(f"  note: prior AAFC report unreadable: {exc}")
+            prior = archived_outlook(prior_date)
+            if prior:
+                print(f"  note: prior column kept from the saved {prior_date} outlook")
+            else:
+                print("  note: no saved prior outlook; the prior column stays blank")
     print(f"  StatsCan canola {min(sd)}..{max(sd)}; AAFC latest {latest_date}, prior {prior_date}")
     doc, errs, warns = build(sd, ayp, latest, latest_date, latest_url, prior, prior_date)
     for note in warns:

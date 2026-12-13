@@ -86,26 +86,6 @@ _CELL = re.compile(r"^-?[\d,]+\.\d+$|^-?[\d,]+$")
 _FOOT = re.compile(r"^\d+/$")
 
 
-def _split_row(line: str):
-    """Leading name, then printed cells. A 3/ footnote is a blank cell."""
-    parts = line.strip().split()
-    name_parts = []
-    i = 0
-    while i < len(parts) and not (_FOOT.match(parts[i]) or _CELL.match(parts[i]) or _MONTH_WORD.match(parts[i])):
-        name_parts.append(parts[i])
-        i += 1
-    cells = []
-    for part in parts[i:]:
-        if _MONTH_WORD.match(part) and not cells:
-            continue
-        if _FOOT.match(part):
-            cells.append(None)
-        elif _CELL.match(part):
-            cells.append(part)
-    name = " ".join(name_parts).strip(" .")
-    return name, cells
-
-
 def _region_name(name: str):
     if not name or _MONTH_WORD.match(name):
         return None
@@ -115,6 +95,46 @@ def _region_name(name: str):
     if not re.match(r"^[A-Za-z]", name):
         return None
     return name
+
+
+def _balance_groups(line: str, kind: str):
+    """Name plus each month's cells.
+
+    A 3/ glued to the name is the row's footnote, not a blank cell. A footnote
+    after the numbers have started is a cell the report does not print. The PDF
+    puts the first month on the name line and the second month on the next line.
+    The text file puts the name on its own line and both months underneath.
+    """
+    parts = line.strip().split()
+    name, i = [], 0
+    while i < len(parts) and not (_MONTH_WORD.match(parts[i]) or _CELL.match(parts[i])):
+        if not _FOOT.match(parts[i]):
+            name.append(parts[i])
+        i += 1
+    groups, current = [], None
+
+    def close():
+        nonlocal current
+        if current is None:
+            return
+        groups.append(_fields_from_cells(kind, current))
+        current = None
+
+    while i < len(parts):
+        part = parts[i]
+        i += 1
+        if _MONTH_WORD.match(part):
+            close()
+            current = []
+            continue
+        if current is None:
+            current = []
+        if _FOOT.match(part):
+            current.append(None)
+        elif _CELL.match(part):
+            current.append(part)
+    close()
+    return " ".join(name).strip(" ."), groups
 
 
 def _fields_from_cells(kind: str, cells):
@@ -160,7 +180,7 @@ def parse_printed_regions(text: str) -> dict:
         year = None
         pair = False
         pending = None
-        months = []
+        first = None
         bag = out.setdefault(comm, {})
 
         def store(name, role, fields):
@@ -174,6 +194,12 @@ def parse_printed_regions(text: str) -> dict:
             elif year:
                 slot.setdefault(year, {}).update(fields)
 
+        def finish_pair():
+            nonlocal pending, first
+            if pending and first:
+                store(pending, "current", first)
+            pending, first = None, None
+
         for raw in chunk.splitlines():
             line = raw.strip()
             if not line or line.startswith("=") or line.startswith("WASDE"):
@@ -181,34 +207,47 @@ def parse_printed_regions(text: str) -> dict:
             if "Supply and Use" in line and title not in line:
                 break
             if "2024/25" in line and "World" not in line and "United" not in line:
-                year, pair, pending, months = "2024", False, None, []
+                finish_pair()
+                year, pair = "2024", False
             elif "2025/26" in line and "Proj" not in line:
-                year, pair, pending, months = "2025", False, None, []
+                finish_pair()
+                year, pair = "2025", False
             elif "2026/27" in line and "Proj" in line:
-                year, pair, pending, months = "2026", True, None, []
-            if _MONTH_WORD.match(line) and pending and pair:
-                fields = _fields_from_cells(kind, _split_row(line)[1])
-                months.append(fields)
-                if len(months) == 2:
-                    store(pending, "prior", months[0])
-                    store(pending, "current", months[1])
-                    pending, months = None, []
+                finish_pair()
+                year, pair = "2026", True
+            label, groups = _balance_groups(line, kind)
+            groups = [g for g in groups if g]
+            if not pair:
+                region = _region_name(label)
+                if region and groups and year:
+                    store(region, "year", groups[0])
                 continue
-            name, cells = _split_row(line)
-            name = _region_name(name)
-            if not name:
+            if label:
+                region = _region_name(label)
+                # World Less China and the other aggregates are not countries.
+                # Dropping them also drops the month line that follows, so that
+                # December is not stored as the World row.
+                if region is None:
+                    finish_pair()
+                    continue
+                finish_pair()
+                if len(groups) >= 2:
+                    store(region, "prior", groups[0])
+                    store(region, "current", groups[-1])
+                elif len(groups) == 1:
+                    pending, first = region, groups[0]
+                else:
+                    pending, first = region, None
                 continue
-            fields = _fields_from_cells(kind, cells) if cells else None
-            if pair and not fields:
-                pending, months = name, []
+            if not groups or not pending:
                 continue
-            if fields and year and not pair:
-                store(name, "year", fields)
-                pending = None
-            elif fields and pair:
-                # A single month printed on the name line is the current column.
-                store(name, "current", fields)
-                pending = None
+            if first is None:
+                first = groups[0]
+                continue
+            store(pending, "prior", first)
+            store(pending, "current", groups[0])
+            pending, first = None, None
+        finish_pair()
     return out
 
 

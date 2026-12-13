@@ -104,7 +104,11 @@ def test_canola_sheet_balances_and_matches_the_october_outlook():
     assert fc["exp"] == 7700
     assert fc["fi"] == 14000
     assert fc["end"] == 1868
-    mom = fc["end"] - canola["prior"]["end"]
+    prior = canola.get("prior")
+    if prior is None:
+        assert 'title="Not available"' in (ROOT / "index.html").read_text(encoding="utf-8")
+        return
+    mom = fc["end"] - prior["end"]
     assert mom == fc["end"] - 1968
 
 
