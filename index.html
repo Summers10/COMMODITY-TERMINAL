@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Winnipeg Commodity Trading</title>
+<title>WINNIPEG COMMODITY TRADING</title>
 <link rel="stylesheet" href="terminal-tables.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23b8720a'/%3E%3C/svg%3E">
 <style>
@@ -27,21 +27,23 @@ body.light{
   --amber:#B8720A;--green:#0E7A3A;--red:#C4302B;
   --th-bg:#F2F3F6;--section-bg:#ECEDF0;--row-alt:#F7F8FA;--row-latest:#FFF3DC;--grp-line:#9AA1AD;--sig-split:#1A1D24;--ref-color:#5b6f94;--ref-bg:rgba(91,111,148,.07);
 }
-#topbar{position:sticky;top:0;z-index:10;padding:14px 20px;border-bottom:1px solid var(--amber);background:var(--bg);display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;max-width:100%}
-#page-tabs,#summary-topbar,#cftc-topbar,#exports-topbar,#weather-topbar,#seasonals-topbar{flex-wrap:wrap;max-width:100%}
+/* Every page title bar is this one row. Controls sit under it, so a stamp cannot change the height. */
+.page-topbar{position:sticky;top:0;z-index:10;box-sizing:border-box;height:48px;min-height:48px;max-height:48px;padding:0 20px;border-bottom:1px solid var(--amber);background:var(--bg);display:flex;align-items:center;gap:16px;flex-wrap:nowrap;overflow:hidden;max-width:100%}
+.page-topbar h1{font-size:18px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);white-space:nowrap;line-height:1}
+.page-stamp{margin-left:auto;font-size:13px;font-weight:600;color:var(--text3);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-tabs{flex-wrap:nowrap;max-width:100%}
+#usda-tools{max-width:1280px;margin:0 auto;padding:12px 22px 0;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
 #comm-toggle{flex-wrap:wrap;max-width:100%}
-#topbar h1{font-size:18px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);white-space:nowrap}
-#conv-label{font-size:12px;color:var(--text3);letter-spacing:.04em;white-space:nowrap}
-#meta{font-size:13px;color:var(--text3);letter-spacing:.04em;margin-left:auto}
+#conv-label{font-size:13px;color:var(--text3);letter-spacing:.04em;white-space:nowrap}
 .toggle{display:flex;border:1px solid var(--border2);border-radius:3px;overflow:hidden}
 .tbtn{padding:7px 15px;background:none;border:none;color:var(--text3);cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;transition:all .1s}
 .tbtn.active{background:var(--amber);color:#000}
 .tbtn:hover:not(.active){color:var(--amber)}
 #root{max-width:1280px;margin:0 auto;padding:22px}
-.sec-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:16px;font-size:15px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);padding:16px 0 9px;border-bottom:2px solid var(--amber);margin:32px 0 14px}
+.sec-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:16px;font-size:15px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);padding:16px 0 9px;border-bottom:2px solid var(--amber);margin:24px 0 14px}
 .sec-score{letter-spacing:.04em;font-variant-numeric:tabular-nums;padding:1px 8px}
 .sec-hdr:first-child{margin-top:0}
-.panel{border-bottom:2px solid var(--amber);margin-bottom:20px;overflow:hidden}
+.panel{border-bottom:2px solid var(--amber);margin-bottom:24px;overflow:hidden}
 .panel-hdr{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px;padding:8px 14px;background:var(--bg1);border:1px solid var(--border);border-bottom:none;border-top:3px solid var(--amber)}
 .panel-title{font-size:15px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
 .panel-sub{font-size:12px;color:var(--text3);letter-spacing:.03em}
@@ -85,7 +87,7 @@ td.dn{color:var(--red) !important}
 <body class="light">
 <div id="pw-gate" style="position:fixed;top:0;left:0;width:100%;height:100%;background:#000;z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column">
   <div style="text-align:center">
-    <div style="font-size:20px;font-weight:900;letter-spacing:.14em;color:#f5a623;margin-bottom:20px">Winnipeg Commodity Trading</div>
+    <div style="font-size:20px;font-weight:900;letter-spacing:.14em;color:#f5a623;margin-bottom:20px">WINNIPEG COMMODITY TRADING</div>
     <input id="pw-input" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')checkPw()"
       style="background:#111;border:1px solid #333;color:#f5a623;font-family:'Courier New',Courier,monospace;font-size:16px;padding:10px 16px;width:240px;text-align:center;letter-spacing:.1em;outline:none;border-radius:3px">
     <br><button onclick="checkPw()" style="margin-top:12px;background:#f5a623;border:none;color:#000;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;padding:8px 24px;cursor:pointer;letter-spacing:.1em;border-radius:3px">ENTER</button>
@@ -105,7 +107,7 @@ function checkPw(){
 if(sessionStorage.getItem('pw-ok') === '1') document.getElementById('pw-gate').style.display = 'none';
 </script>
 <div id="site-header" style="padding:14px 20px;border-bottom:1px solid #f5a623;background:#000;display:flex;align-items:center">
-  <h1 style="font-size:18px;font-weight:900;letter-spacing:.12em;color:#f5a623;white-space:nowrap;font-family:'Courier New',Courier,monospace">Winnipeg Commodity Trading</h1>
+  <h1 style="font-size:18px;font-weight:900;letter-spacing:.12em;color:#f5a623;white-space:nowrap;font-family:'Courier New',Courier,monospace">WINNIPEG COMMODITY TRADING</h1>
 </div>
 <div id="page-tabs" style="display:flex;align-items:center;border-bottom:2px solid #f5a623;background:#000">
   <button class="page-tab active" data-page="usda" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#f5a623;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">FUNDAMENTALS</button>
@@ -149,30 +151,32 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
 });
 </script>
 <div id="summary-page" style="display:none">
-<div id="summary-topbar" style="padding:14px 20px;border-bottom:1px solid var(--amber);background:var(--bg);display:flex;align-items:center;gap:20px">
-  <h1 style="font-size:18px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);white-space:nowrap">Data</h1>
-  <div id="summary-meta" style="font-size:13px;color:var(--text3);letter-spacing:.04em;margin-left:auto">Loading...</div>
+<div id="summary-topbar" class="page-topbar">
+  <h1>Data</h1>
+  <div id="summary-meta" class="page-stamp"></div>
 </div>
   <div id="summary-root" style="max-width:1300px;margin:0 auto;padding:22px"></div>
   <div id="seasonals-root" style="max-width:1300px;margin:0 auto;padding:0 22px 22px"></div>
 </div>
 <div id="usda-page">
-<div id="topbar">
-  <h1>USDA Balance Sheets</h1>
+<div id="topbar" class="page-topbar">
+  <h1>Fundamentals</h1>
+  <div id="meta" class="page-stamp"></div>
+</div>
+<div id="usda-tools">
   <div class="toggle" id="comm-toggle"></div>
   <div class="toggle" id="unit-toggle">
     <button class="tbtn" data-u="mt">MT</button>
     <button class="tbtn" data-u="bu">BU</button>
   </div>
   <div id="conv-label"></div>
-  <div id="meta">Loading...</div>
 </div>
 <div id="root"></div>
 </div>
 <div id="cftc-page" style="display:none">
-<div id="cftc-topbar" style="padding:14px 20px;border-bottom:1px solid var(--amber);background:var(--bg);display:flex;align-items:center;gap:20px">
-  <h1 style="font-size:18px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);white-space:nowrap">CFTC Commitment of Traders</h1>
-  <div id="cftc-meta" style="font-size:13px;color:var(--text3);letter-spacing:.04em;margin-left:auto">Loading...</div>
+<div id="cftc-topbar" class="page-topbar">
+  <h1>CFTC Commitment of Traders</h1>
+  <div id="cftc-meta" class="page-stamp"></div>
 </div>
   <div id="cftc-root" style="max-width:1500px;margin:0 auto;padding:22px"></div>
 </div>
@@ -1824,10 +1828,11 @@ function summaryProv(){
     'Domestic production is the United States, except canola (Canada) and coffee and sugar (Brazil). Soyoil and soymeal seasonality, positioning and export sales use soybean oil and soybean meal. Their production and stocks-to-use combine the oils or the meals. Cocoa is positioning and seasonality only.'
   ], stale);
 }
-// Header block: last successful fetch, the source date, and whether that source is stale.
-function setMetaLines(id){
+// One line in the fixed-height page bar. A long stamp ellipsises; it does not wrap the bar.
+function setMetaLines(id, _fetched, sourceLine){
   const el = document.getElementById(id);
-  if(el) el.textContent = '';
+  if(!el) return;
+  el.textContent = sourceLine || '';
 }
 function updateUsdaMeta(){
   const s = usdaStatus(currentComm);
