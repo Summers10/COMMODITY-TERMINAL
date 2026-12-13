@@ -437,7 +437,54 @@ def processing_lookup(model, commodity, country, year):
             continue
         chosen = {
             "value_1000mt": value,
+            "replaces_domestic": True,
             "source": row.get("source") or "",
             "as_of": row.get("as_of") or row.get("asOf") or "",
         }
     return chosen
+
+
+# Million bushels to thousand tonnes. Same factors as the balance sheet.
+_BU_PER_MT = {"Soybeans": 36.7437, "Corn": 39.368}
+_NASS_ROWS = {
+    "Soybeans": ("soy", "Soybeans crushed"),
+    "Corn": ("corn_alcohol", "Corn for fuel alcohol"),
+}
+
+
+def domestic_for_ending(published, proc):
+    """Only a figure the file marks as domestic use enters the stocks identity."""
+    if isinstance(proc, dict) and proc.get("replaces_domestic") and _num(proc.get("value_1000mt")) is not None:
+        return _num(proc["value_1000mt"])
+    return _num(published)
+
+
+def nass_use_pace(model, commodity):
+    """Seasonal crush or fuel-alcohol pace from data/processing.json.
+
+    The figure is shown on the domestic-use row. It is not domestic use, so it
+    does not enter ending stocks.
+    """
+    spec = _NASS_ROWS.get(commodity)
+    if not isinstance(model, dict) or spec is None:
+        return None
+    block = model.get(spec[0])
+    if not isinstance(block, dict):
+        return None
+    row = next((r for r in block.get("rows") or [] if isinstance(r, dict) and r.get("label") == spec[1]), None)
+    pace = row.get("pace") if isinstance(row, dict) else None
+    implied = _num(pace.get("implied")) if isinstance(pace, dict) else None
+    if implied is None or row.get("unit") != "million bu":
+        return None
+    seasons = pace.get("share_years")
+    note = spec[1] + ". This is not all of domestic use, so ending stocks stay on the published domestic-use figure."
+    if isinstance(seasons, list) and len(seasons) != 5:
+        note += f" The average uses {len(seasons)} seasons."
+    return {
+        "value_1000mt": implied * 1000.0 / _BU_PER_MT[commodity],
+        "million_bu": implied,
+        "replaces_domestic": False,
+        "source": block.get("source") or "",
+        "as_of": block.get("release") or "",
+        "note": note,
+    }
