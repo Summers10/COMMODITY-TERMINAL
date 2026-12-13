@@ -306,14 +306,23 @@ function renderYield(comm){
   table += `<th title="Model or trend yield times the published harvested area.">Implied</th></tr></thead><tbody>`;
   rows.forEach(row=>{
     const dec = row.unit==='t/ha' ? 2 : 1;
-    const trendTip = [row.trend_source, row.trend_fit ? ('R² '+row.trend_fit.r2+' on '+row.trend_fit.n+' years.') : ''].filter(Boolean).join(' ');
+    let trendTip = row.trend_source || '';
+    if(row.trend_fit){
+      const linear = 'R² '+row.trend_fit.r2+' on '+row.trend_fit.n+' years, '+row.trend_fit.from_year+'–'+row.trend_fit.to_year+'.';
+      trendTip = row.trend_kind==='usda_weather_adjusted'
+        ? trendTip+'. The linear trend on those years is not the base. '+linear
+        : (trendTip+' '+linear).trim();
+    }
     const modelTip = row.fit ? (row.fit.method+' n='+row.fit.n+', R² '+row.fit.r2+'. Week '+row.condition_week+'.') : 'Not enough same-week ratings to fit a condition adjustment.';
+    const basis = row.model_yield!=null ? 'Model' : 'Trend';
+    const impliedTip = row.implied_production==null ? 'Not available'
+      : basis+' yield times '+(row.harvested_area==null?'':row.harvested_area+' ')+(row.area_unit||'')+'. '+(row.production_unit||'')+'. A model, not a published production.';
     table += `<tr><td style="text-align:left" title="${escAttr(row.unit)}">${escHtml(row.country)}</td>`;
     table += `<td title="${escAttr(trendTip)}">${deskNum(row.trend_yield, dec)}</td>`;
     table += `<td title="${escAttr(modelTip)}">${deskNum(row.model_yield, dec)}</td>`;
     table += `<td title="${escAttr(row.official_source||'Not available')}">${deskNum(row.official_yield, dec)}</td>`;
-    table += `<td class="${chgClass(row.difference, dec)}" title="Trend or model yield minus the official yield.">${deskNum(row.difference, dec)}</td>`;
-    table += `<td title="${escAttr((row.production_basis||'')+' , '+ (row.production_unit||'')+' . '+(row.area_unit||'')+' '+(row.harvested_area==null?'':row.harvested_area))}">${deskNum(row.implied_production, 0)}</td></tr>`;
+    table += `<td class="${chgClass(row.difference, dec)}" title="${escAttr(basis+' yield minus the official yield.')}">${deskNum(row.difference, dec)}</td>`;
+    table += `<td title="${escAttr(impliedTip)}">${deskNum(row.implied_production, 0)}</td></tr>`;
   });
   table += `</tbody></table>`;
   html += deskPanel('Model, not a published estimate', '', [
