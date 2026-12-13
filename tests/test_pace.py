@@ -1,0 +1,287 @@
+"""Hand-checked pace maths. The browser uses the same rules in js/pace.js."""
+import json
+import subprocess
+from decimal import Decimal, ROUND_HALF_UP
+from pathlib import Path
+
+from scripts.pace import (
+    build_series_pace,
+    canola_domestic,
+    cgc_pace_row,
+    cgc_shares,
+    esr_week,
+    fas_shares,
+    pace_ending,
+    pace_metrics,
+    processing_lookup,
+    trailing_weekly,
+    yield_lookup,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# Week 17 of 2026-27, read off the CGC file and the 19 Nov 2026 AAFC outlook.
+# Finals are the last printed crop-year total of each complete year.
+EXPORT_SHARES = [
+    Decimal("2087.5") / Decimal("9142.9"),
+    Decimal("3888.3") / Decimal("9518.6"),
+    Decimal("2026.7") / Decimal("6859.3"),
+    Decimal("2643.7") / Decimal("8101.1"),
+    Decimal("2379.3") / Decimal("5113.3"),
+]
+CRUSH_SHARES = [
+    Decimal("3938.1") / Decimal("12719.6"),
+    Decimal("3895.4") / Decimal("11523.8"),
+    Decimal("3475.1") / Decimal("11252.1"),
+    Decimal("3167.1") / Decimal("10285.0"),
+    Decimal("3187.1") / Decimal("9339.4"),
+]
+
+
+def half_up(value, places):
+    quant = Decimal("1").scaleb(-places)
+    return Decimal(value).quantize(quant, rounding=ROUND_HALF_UP)
+
+
+def test_canola_export_pace_matches_the_hand_fixture():
+    """3,106.5 kt exported by week 17 against the AAFC 7,700 kt forecast."""
+    weekly = [Decimal("308.5"), Decimal("141.0"), Decimal("202.1"), Decimal("167.9")]
+    metrics = pace_metrics(3106.5, 7700, 17, 52, [float(v) for v in weekly], [float(v) for v in EXPORT_SHARES])
+    avg = sum(EXPORT_SHARES) / 5
+    projection = Decimal("3106.5") / avg
+    assert metrics["ytd"] == 3106.5
+    assert metrics["forecast"] == 7700
+    assert metrics["weeks_left"] == 35
+    assert metrics["early"] is False
+    assert abs(metrics["pct"] - float(Decimal("3106.5") / Decimal("7700") * 100)) < 1e-9
+    assert abs(metrics["share_avg"] - float(avg)) < 1e-12
+    assert abs(metrics["projection"] - float(projection)) < 1e-6
+    assert abs(metrics["needed"] - float((Decimal("7700") - Decimal("3106.5")) / 35)) < 1e-9
+    assert abs(metrics["avg4"] - float(sum(weekly) / 4)) < 1e-9
+    assert half_up(Decimal("3106.5") / Decimal("7700") * 100, 1) == Decimal("40.3")
+    assert half_up(avg * 100, 1) == Decimal("34.5")
+    assert half_up(projection, 1) == Decimal("9009.9")
+    assert half_up(projection - Decimal("7700"), 1) == Decimal("1309.9")
+    assert half_up((projection - Decimal("7700")) / Decimal("7700") * 100, 1) == Decimal("17.0")
+    assert half_up((Decimal("7700") - Decimal("3106.5")) / 35, 1) == Decimal("131.2")
+    assert half_up(sum(weekly) / 4, 1) == Decimal("204.9")
+
+
+def test_canola_crush_pace_uses_domestic_disappearance():
+    weekly = [Decimal("190.8"), Decimal("246.3"), Decimal("272.9"), Decimal("281.8")]
+    metrics = pace_metrics(4288.7, 14000, 17, 52, [float(v) for v in weekly], [float(v) for v in CRUSH_SHARES])
+    avg = sum(CRUSH_SHARES) / 5
+    projection = Decimal("4288.7") / avg
+    assert abs(metrics["projection"] - float(projection)) < 1e-6
+    assert half_up(Decimal("4288.7") / Decimal("14000") * 100, 1) == Decimal("30.6")
+    assert half_up(avg * 100, 1) == Decimal("32.1")
+    assert metrics["projection_reason"] is None
+
+
+def test_early_weeks_blank_the_projection_only():
+    metrics = pace_metrics(100, 400, 8, 52, [1, 2, 3, 4], [0.2, 0.2, 0.2, 0.2, 0.2])
+    assert metrics["early"] is True
+    assert metrics["projection"] is None
+    assert metrics["vs"] is None
+    assert metrics["vs_pct"] is None
+    assert metrics["projection_reason"] == "early"
+    assert metrics["pct"] == 25
+    assert abs(metrics["share_pct"] - 20) < 1e-9
+    assert metrics["needed"] == (400 - 100) / (52 - 8)
+    later = pace_metrics(100, 400, 9, 52, [1, 2, 3, 4], [0.2, 0.2, 0.2, 0.2, 0.2])
+    assert later["projection"] == 500
+    assert later["vs"] == 100
+    assert later["vs_pct"] == 25
+
+
+def test_five_shares_and_four_weeks_are_required():
+    assert pace_metrics(10, 40, 20, 52, [1, 2, 3, 4], [0.2, 0.2, 0.2, 0.2])["share_avg"] is None
+    assert pace_metrics(10, 40, 20, 52, [1, 2, 3, 4], [0.2, 0.2, 0.2, 0.2, None])["share_avg"] is None
+    assert pace_metrics(10, 40, 20, 52, [1, None, 3, 4], [0.2] * 5)["avg4"] is None
+    assert trailing_weekly([
+        {"iso": "2026-11-12", "value": 1},
+        {"iso": "2026-11-19", "value": 2},
+        {"iso": "2026-12-03", "value": 4},
+        {"iso": "2026-12-10", "value": 5},
+    ]) is None
+
+
+def test_ending_stocks_need_every_input():
+    full = pace_ending({"bs": 100, "pr": 50, "im": 10, "dc": 40, "ex": 30})
+    assert full["supply"] == 160
+    assert full["use"] == 70
+    assert full["end"] == 90
+    assert abs(full["stu"] - (90 / 70 * 100)) < 1e-9
+    assert pace_ending({"bs": 100, "pr": None, "im": 10, "dc": 40, "ex": 30}) is None
+    assert pace_ending({"bs": 100, "im": 10, "dc": 40, "ex": 30}) is None
+    assert canola_domestic(14501, 14000, 10000) == 10501
+    assert canola_domestic(14501, None, 10000) is None
+
+
+def test_esr_week_numbers_for_the_3_december_2026_report():
+    assert esr_week("2026-12-03", "Jun 2026/May 2027") == 27
+    assert esr_week("2026-12-03", "Sep 2026/Aug 2027") == 14
+    assert esr_week("2026-12-03", "Oct 2026/Sep 2027") == 10
+    assert esr_week("2026-12-03", "Aug 2026/Jul 2027") == 18
+    assert esr_week("12/03/2026", "Sep 2026/Aug 2027") == 14
+
+
+def test_five_year_shares_use_the_five_newest_complete_years():
+    weeks = {}
+    for i, year in enumerate(range(2017, 2023)):
+        label = f"Sep {year}/Aug {year + 1}"
+        weeks[f"{year}-11-01"] = {"mkt_year": label, "mkt_year_week": 10, "accumulated_exports": (i + 1) * 10}
+        weeks[f"{year}-08-01"] = {"mkt_year": label, "mkt_year_week": 52, "accumulated_exports": 100}
+    shares = fas_shares(weeks, "accumulated_exports", 10, "Sep 2026/Aug 2027")
+    # 2017 is the sixth and oldest complete year, so it drops out.
+    assert shares == [0.6, 0.5, 0.4, 0.3, 0.2]
+    del weeks["2020-11-01"]
+    assert fas_shares(weeks, "accumulated_exports", 10, "Sep 2026/Aug 2027") is None
+
+
+def test_cgc_file_matches_the_week_17_export_example():
+    cgc = json.loads((ROOT / "data" / "cgc.json").read_text())
+    sd = json.loads((ROOT / "data" / "sd.json").read_text())
+    canola = sd["crops"]["canola"]
+    forecast = canola["years"][canola["forecast_year"]]
+    assert cgc["latest_week"] == 17
+    assert cgc["headline"]["grains"]["canola"]["exp_cy"] == 3106.5
+    assert forecast["exp"] == 7700
+    assert forecast["fi"] == 14000
+    assert sd["aafc"]["date"] == "2026-11-19"
+    assert "exp" not in forecast["derived"]
+    assert "fi" not in forecast["derived"]
+    shares = cgc_shares(cgc, "exp_cy", 17)
+    assert abs(shares[0] - float(EXPORT_SHARES[0])) < 1e-12
+    row = cgc_pace_row(cgc, "exp_cy", "exp_wk", forecast["exp"])
+    assert row["ytd"] == 3106.5
+    assert abs(row["projection"] - float(Decimal("3106.5") / (sum(EXPORT_SHARES) / 5))) < 1e-6
+    crush = cgc_pace_row(cgc, "dom_cy", "dom_wk", forecast["fi"])
+    assert crush["ytd"] == 4288.7
+    assert crush["forecast"] == 14000
+
+
+def test_us_corn_shipments_against_wasde_when_five_year_history_is_absent():
+    """Week 14 corn. FAS history does not yet cover five complete seasons."""
+    exports = json.loads((ROOT / "data" / "export_sales.json").read_text())
+    history = json.loads((ROOT / "data" / "export_sales_history.json").read_text())
+    psd = json.loads((ROOT / "data" / "psd_data.json").read_text())
+    total = exports["commodities"]["CORN - UNMILLED"]["total"]
+    assert total["accumulated_exports"] == 16363222
+    assert total["mkt_year_week"] == 14
+    assert total["period_ending"] == "12/03/2026"
+    assert psd["Corn"]["United States"]["2026"]["ex"] == 83190
+    weekly = []
+    for iso in ("2026-11-12", "2026-11-19", "2026-11-26", "2026-12-03"):
+        weekly.append(history["weeks"][iso]["CORN - UNMILLED"]["weekly_exports"])
+    assert weekly == [942597, 1193360, 973072, 1258824]
+    forecast = 83190 * 1000
+    weeks = {iso: bag["CORN - UNMILLED"] for iso, bag in history["weeks"].items() if "CORN - UNMILLED" in bag}
+    built = build_series_pace(weeks, total, forecast)
+    ship = built["shipments"]
+    assert ship["week"] == 14
+    assert ship["ytd"] == 16363222
+    assert abs(ship["pct"] - (16363222 / forecast * 100)) < 1e-9
+    assert half_up(Decimal(ship["pct"]), 1) == Decimal("19.7")
+    assert ship["share_avg"] is None
+    assert ship["projection"] is None
+    assert ship["projection_reason"] == "missing"
+    assert abs(ship["needed"] - ((forecast - 16363222) / 38)) < 1e-6
+    assert half_up(Decimal(ship["needed"]) / Decimal(1000), 1) == Decimal("1758.6")
+    assert ship["avg4"] == 1091963.25
+    assert half_up(Decimal("1091963.25") / Decimal(1000), 1) == Decimal("1092.0")
+    comm = built["commitments"]
+    assert comm["ytd"] == 33464469
+    assert half_up(Decimal(comm["pct"]), 1) == Decimal("40.2")
+    assert comm["projection_reason"] == "missing"
+
+
+def test_yield_and_processing_files_only_fill_rows_they_name():
+    model = {"rows": [{
+        "commodity": "Wheat", "country": "United States", "year": "2026",
+        "yield_bu_ac": 51.2, "production_1000mt": 50000, "source": "Yield model", "as_of": "2026-12-01",
+    }]}
+    got = yield_lookup(model, "Wheat", "United States", "2026")
+    assert got["yield_bu_ac"] == 51.2
+    assert got["production_1000mt"] == 50000
+    assert yield_lookup(model, "Corn", "United States", "2026") is None
+    canola = {"Canola": {"Canada": {"2026": {"yield_bu_ac": 40}}}}
+    assert yield_lookup(canola, "Canola", "Canada", "2026-2027")["yield_bu_ac"] == 40
+    crush_only = {"Soybeans": {"United States": {"crush_1000mt": 62000, "source": "NASS"}}}
+    assert processing_lookup(crush_only, "Soybeans", "United States", "2026") is None
+    domestic = {"rows": [{
+        "commodity": "Soybeans", "country": "United States", "year": "2026",
+        "measure": "domestic", "value_1000mt": 64000, "source": "NASS",
+    }]}
+    assert processing_lookup(domestic, "Soybeans", "United States", "2026")["value_1000mt"] == 64000
+    explicit = {"Corn": {"United States": {"ethanol_1000mt": 130000, "applies_to": "dc", "value_1000mt": 130000}}}
+    assert processing_lookup(explicit, "Corn", "United States", "2026")["value_1000mt"] == 130000
+
+
+def test_canola_pace_copy_does_not_mention_usda():
+    view = (ROOT / "js" / "pace_view.js").read_text(encoding="utf-8")
+    canola = view.split("function canolaPaceSection", 1)[1].split("function usdaPaceSection", 1)[0]
+    assert "USDA" not in canola
+    assert "CGC domestic disappearance used as the crush measure" in view
+    assert "Early crop year, projection unreliable" in view
+    assert "different bases" in canola
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "pace-btn" in html
+    assert "canolaPaceSection" in html
+
+
+def test_javascript_matches_the_python_fixture():
+    job = {
+        "pace": [3106.5, 7700, 17, 52, [308.5, 141.0, 202.1, 167.9], [float(v) for v in EXPORT_SHARES]],
+        "early": [100, 400, 8, 52, [1, 2, 3, 4], [0.2, 0.2, 0.2, 0.2, 0.2]],
+        "ending": {"bs": 100, "pr": 50, "im": 10, "dc": 40, "ex": 30},
+        "ending_gap": {"bs": 100, "pr": None, "im": 10, "dc": 40, "ex": 30},
+        "domestic": [14501, 14000, 10000],
+        "weeks": [
+            ["2026-12-03", "Jun 2026/May 2027"],
+            ["2026-12-03", "Sep 2026/Aug 2027"],
+            ["12/03/2026", "Oct 2026/Sep 2027"],
+            ["2026-12-03", "Aug 2026/Jul 2027"],
+        ],
+    }
+    cgc = json.loads((ROOT / "data" / "cgc.json").read_text())
+    sd = json.loads((ROOT / "data" / "sd.json").read_text())
+    forecast = sd["crops"]["canola"]["years"]["2026-2027"]["exp"]
+    script = r"""
+const api = require('./js/pace.js');
+const fs = require('fs');
+const job = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+const out = {
+  pace: api.paceMetrics(...job.pace),
+  early: api.paceMetrics(...job.early),
+  ending: api.paceEnding(job.ending),
+  endingGap: api.paceEnding(job.ending_gap),
+  domestic: api.canolaDomestic(...job.domestic),
+  weeks: job.weeks.map(pair => api.esrWeek(pair[0], pair[1])),
+  cgc: api.cgcPaceRow(job.cgc, 'exp_cy', 'exp_wk', job.forecast)
+};
+process.stdout.write(JSON.stringify(out));
+"""
+    payload = dict(job, cgc=cgc, forecast=forecast)
+    path = ROOT / "tests" / "_pace_job.json"
+    path.write_text(json.dumps(payload))
+    try:
+        proc = subprocess.run(
+            ["node", "-e", script, str(path)],
+            cwd=ROOT, check=True, capture_output=True, text=True,
+        )
+    finally:
+        path.unlink(missing_ok=True)
+    got = json.loads(proc.stdout)
+    py = pace_metrics(*job["pace"])
+    js_names = {"share_pct": "sharePct", "vs_pct": "vsPct"}
+    for key in ("ytd", "pct", "share_pct", "projection", "needed", "avg4", "vs", "vs_pct"):
+        assert abs(got["pace"][js_names.get(key, key)] - py[key]) < 1e-6
+    assert got["early"]["projection"] is None
+    assert got["early"]["projectionReason"] == "early"
+    assert got["early"]["pct"] == 25
+    assert got["ending"]["end"] == 90
+    assert got["endingGap"] is None
+    assert got["domestic"] == 10501
+    assert got["weeks"] == [27, 14, 10, 18]
+    assert abs(got["cgc"]["projection"] - py["projection"]) < 1e-4
