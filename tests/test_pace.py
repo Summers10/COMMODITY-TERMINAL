@@ -369,6 +369,18 @@ process.stdout.write(JSON.stringify({got:got, none:none}));
     assert js["none"] is None
     assert abs(js["got"]["production"] - got["production"]) < 1e-6
     assert js["got"]["yield_per_ac"] == 50
+    labelled = {"rows": [{
+        "commodity": "Soybeans", "country": "United States", "unit": "bu/acre",
+        "model_yield": 52.77, "trend_yield": 53.0, "implied_production": 1,
+    }, {
+        "commodity": "Corn", "country": "United States", "unit": "bu/acre",
+        "model_yield": None, "trend_yield": 183.0,
+    }]}
+    soy = pace_yield_production(labelled, "Soybeans", "United States", "2026", 85900, 36.7437)
+    assert soy["yield_per_ac"] == 52.77
+    assert abs(soy["production"] - 85900 * 52.77 / 36.7437) < 1e-6
+    assert soy["production"] != 1
+    assert pace_yield_production(labelled, "Corn", "United States", "2026", 88500, 39.368) is None
 
 
 def test_canola_pace_copy_does_not_mention_usda():

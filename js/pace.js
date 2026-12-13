@@ -296,6 +296,9 @@
       const n = num(found[key]);
       if(n!=null) out[key] = n;
     });
+    const unit = String(found.unit||'');
+    const modelYield = num(found.model_yield);
+    if(modelYield!=null && out.yield_bu_ac==null && (unit==='' || unit==='bu/acre' || unit==='bu/ac')) out.yield_bu_ac = modelYield;
     if(out.yield_bu_ac==null && out.yield_lb_ac==null && out.production_1000mt==null) return null;
     return out;
   }

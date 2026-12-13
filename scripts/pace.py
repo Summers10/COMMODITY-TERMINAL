@@ -451,6 +451,10 @@ def yield_lookup(model, commodity, country, year):
         n = _num(found.get(key))
         if n is not None:
             out[key] = n
+    unit = str(found.get("unit") or "")
+    model_yield = _num(found.get("model_yield"))
+    if model_yield is not None and "yield_bu_ac" not in out and unit in ("", "bu/acre", "bu/ac"):
+        out["yield_bu_ac"] = model_yield
     if not out:
         return None
     out["source"] = found.get("source") or ""
