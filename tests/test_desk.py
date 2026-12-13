@@ -10,7 +10,6 @@ from scripts.desk_parse import (
     linear_trend,
     pace_vs_forecast,
     parse_fats_oils,
-    parse_flour,
     parse_grain_crushings,
     parse_progress_report,
     parse_state_production,
@@ -55,22 +54,6 @@ Consumed for alcohol production :
  Wet mill ...............................................: 35,489 34,028 39,336
 ------------------------------------------------------------------------------------------------------------
 Dry and Wet Mill, Co-products and Products Produced
-"""
-
-FLOUR = """
-Released November 2, 2026, by the National Agricultural Statistics Service.
-
-Flour Milling Production, and Capacity - United States: July 2026 - September 2026 with Comparisons
-------------------------------------------------------------------------------------------------------------------------------
-                         Item                         : July - September 2025 :   April - June 2026   : July - September 2026
-------------------------------------------------------------------------------------------------------------------------------
-All wheat
-Wheat ground for flour...................1,000 bushels:         231,402                 223,067                 227,003
-Flour production.............................1,000 cwt:         106,230                 103,683                 104,863
-  Whole wheat flour production...............1,000 cwt:           4,352                   4,220                   4,297
-  Wheat, durum
-    Wheat ground for flour and semolina..1,000 bushels:          16,295                  16,091                  15,525
-Statistical Methodology
 """
 
 WASDE = """
@@ -139,15 +122,6 @@ def test_fuel_alcohol_is_the_total_not_the_mill_split():
     assert vals["2026-10"] == 482217
     assert vals["2026-09"] == 444718
     assert vals["2025-10"] == 474949
-
-
-def test_flour_is_all_wheat_not_durum():
-    parsed = parse_flour(FLOUR)
-    ground = dict(parsed["rows"]["wheat_ground_kbu"])
-    assert ground["2026-09"] == 227003
-    assert ground["2026-06"] == 223067
-    assert ground["2025-09"] == 231402
-    assert dict(parsed["rows"]["flour_kcwt"])["2026-09"] == 104863
 
 
 def test_wasde_678_current_column():

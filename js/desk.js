@@ -1,4 +1,4 @@
-/* Processing tables: NASS crush, corn for fuel alcohol, flour milling.
+/* Processing tables: NASS crush and corn for fuel alcohol.
    Figures are the published ones. A dash is a month the report did not print. */
 let REGION_SHARES = null;
 let shareState = 'idle';
@@ -136,6 +136,57 @@ function deskFlowTable(rows, quarter){
   return html;
 }
 
+function marketingStart(latest, startMonth){
+  const y = +String(latest).slice(0,4);
+  const m = +String(latest).slice(5,7);
+  const startYear = m>=startMonth ? y : y-1;
+  return startYear+'-'+String(startMonth).padStart(2,'0');
+}
+function deskRunTable(points, header, startMonth, weekly, valueTitle){
+  const dated = (points||[]).filter(p=>p && p.period);
+  if(!dated.length) return '';
+  const latest = dated.map(p=>p.period).sort().pop();
+  const start = marketingStart(latest, startMonth);
+  const endYear = +start.slice(0,4)+1;
+  const end = endYear+'-'+start.slice(5,7);
+  let inYear = dated.filter(p=>{
+    const key = weekly ? p.period.slice(0,7) : p.period;
+    return key>=start && key<end;
+  });
+  if(!weekly){
+    const by = {};
+    inYear.forEach(p=>{ if(p.period) by[p.period]=p.value; });
+    const slots = [];
+    let y = +start.slice(0,4), m = +start.slice(5,7);
+    const endKey = String(latest).slice(0,7);
+    while(slots.length<18){
+      const key = y+'-'+String(m).padStart(2,'0');
+      slots.push({period:key, value: by[key]==null ? null : by[key]});
+      if(key===endKey) break;
+      m += 1;
+      if(m===13){ m = 1; y += 1; }
+    }
+    inYear = slots;
+  }
+  inYear.sort((a,b)=>a.period<b.period?-1:1);
+  let gap = false;
+  let run = 0;
+  const rows = inYear.map(p=>{
+    if(p.value==null || gap){ gap = true; return {period:p.period, value:p.value, ytd:null}; }
+    run += Number(p.value);
+    return {period:p.period, value:Number(p.value), ytd:run};
+  }).reverse();
+  let html = `<table class="term-table exp-table">${fitColgroup([1.4,1,1.2])}<thead><tr>`;
+  html += `<th>${header}</th><th>Million bu</th><th title="Sum of published periods so far this marketing year. A missing period stops the sum.">MY cumulative</th></tr></thead><tbody>`;
+  rows.forEach((r,k)=>{
+    const label = weekly ? deskDay(r.period) : deskPeriod(r.period);
+    html += `<tr class="${k===0?'exp-latest':''}"><td>${escHtml(label)}</td>`;
+    html += `<td title="${escAttr(r.value==null?'Not available':(valueTitle||''))}">${r.value==null?na():deskNum(r.value,1)}</td>`;
+    html += `<td title="${escAttr(r.ytd==null?'Not available':'Marketing-year cumulative, million bushels.')}">${r.ytd==null?na():deskNum(r.ytd,1)}</td></tr>`;
+  });
+  html += `</tbody></table>`;
+  return html;
+}
 function deskPanel(title, asof, sourceLines, inner, stale){
   const sub = asof ? `<span class="sec-asof">${escHtml(asof)}</span>` : '';
   const prov = (typeof provMark==='function') ? provMark(sourceLines, stale) : '';
@@ -150,9 +201,24 @@ function renderProcessing(comm){
   const soy = PROCESSING.soy;
   const wasde = PROCESSING.wasde || {};
   const wasdeLine = wasde.wasde ? `WASDE-${wasde.wasde} ${wasde.month||''} ${wasde.year||''}`.trim() : 'WASDE';
-  if(soy && (comm==='Soybeans' || comm==='Vegoils' || comm==='Meal')){
+  if(soy && comm==='Soybeans'){
+    const crush = (soy.rows||[]).find(r=>r.label==='Soybeans crushed');
+    const table = crush && deskRunTable(crush.months, 'Month', 9, false, crush.unit_note||'');
+    if(table){
+      const lines = [
+        soy.source,
+        'Release '+(soy.release||'—')+'.',
+        'Monthly. Current marketing year only, September to August. Newest month first.',
+        'The month is the published crush. MY cumulative adds the published months from September.',
+        crush.unit_note||'',
+        soy.url||''
+      ];
+      blocks.push(`<div class="sec-hdr"><span>Crush</span><span class="sec-asof">${escHtml(deskPeriod(crush.latest_period))}</span></div>`);
+      blocks.push(deskPanel('Soybeans crushed', deskDay(soy.release), lines, table, false));
+    }
+  }
+  if(soy && (comm==='Vegoils' || comm==='Meal')){
     const want = {
-      Soybeans: ['Soybeans crushed'],
       Vegoils: ['Crude soybean oil', 'Crude soybean oil stocks'],
       Meal: ['Soybean meal', 'Soybean meal stocks']
     }[comm];
@@ -172,45 +238,41 @@ function renderProcessing(comm){
   }
   if(comm==='Corn'){
     const alcohol = PROCESSING.corn_alcohol;
-    const grind = PROCESSING.ethanol && PROCESSING.ethanol.implied_grind;
-    if(alcohol && alcohol.rows && alcohol.rows.length){
+    const row = alcohol && (alcohol.rows||[])[0];
+    const ethanol = PROCESSING.ethanol || {};
+    const grind = ethanol.implied_grind;
+    const weeks = (ethanol.weeks||[]).map(w=>{
+      if(!grind || grind.gallons_per_bushel==null || w.value==null) return {period:w.week, value:null};
+      const millionBu = w.value * 7 * 1000 * 42 / grind.gallons_per_bushel / 1000000;
+      return {period:w.week, value:millionBu};
+    });
+    const factor = grind ? Number(grind.gallons_per_bushel).toFixed(2) : '';
+    const weekly = grind && deskRunTable(weeks, 'Week ending', 9, true, 'Converted. Factor '+factor+' gallons per bushel, from '+grind.basis_month+'.');
+    if(weekly){
+      const lines = [
+        'Converted from EIA weekly fuel ethanol production.',
+        'Factor '+factor+' gallons per bushel, from NASS corn for fuel alcohol in '+grind.basis_month+'.',
+        'Each week is the published daily rate times 7 days, divided by that factor.',
+        'Current marketing year only, September to August. Newest week first.',
+        'MY cumulative adds the published weeks from 1 September.',
+        ethanol.production_url||''
+      ];
+      blocks.push(`<div class="sec-hdr"><span>Fuel alcohol</span><span class="sec-asof">${escHtml(deskDay((ethanol.production||{}).week))}</span></div>`);
+      blocks.push(deskPanel('Weekly, converted', deskDay(ethanol.release), lines, weekly, false));
+    }
+    const monthly = row && deskRunTable(row.months, 'Month', 9, false, row.unit_note||'');
+    if(monthly){
       const alines = [
         alcohol.source,
         'Release '+(alcohol.release||'—')+'.',
-        'Corn consumed for fuel alcohol. Marketing year September to August.',
-        'Pace is set against the WASDE ethanol and by-products line ('+wasdeLine+', '+deskNum(wasde.ethanol_m_bu, 0)+' million bushels).',
-        'NASS fuel alcohol and the WASDE ethanol line are published separately.',
+        'NASS monthly corn consumed for fuel alcohol. Current marketing year only, September to August.',
+        'Newest month first. MY cumulative adds the published months from September.',
+        row.unit_note||'',
         alcohol.url||''
       ];
-      blocks.push(`<div class="sec-hdr"><span>Fuel alcohol</span><span class="sec-asof">${escHtml(deskPeriod(alcohol.rows[0].latest_period))}</span></div>`);
-      blocks.push(deskPanel('NASS corn for fuel alcohol', deskDay(alcohol.release), alines, deskFlowTable(alcohol.rows, false), false));
+      if(!weekly) blocks.push(`<div class="sec-hdr"><span>Fuel alcohol</span><span class="sec-asof">${escHtml(deskPeriod(row.latest_period))}</span></div>`);
+      blocks.push(deskPanel('NASS monthly', deskDay(alcohol.release), alines, monthly, false));
     }
-    if(grind){
-      const grow = `<table class="term-table bal-table">${fitColgroup([2.4,1,1])}<thead><tr><th style="text-align:left">Item</th><th>Latest week</th><th title="Average of the last four published weeks">4-wk</th></tr></thead><tbody>`
-        + `<tr><td title="${escAttr(grind.note)}">Implied corn grind, million bu</td>`
-        + `<td class="latest">${deskNum(grind.week_million_bu, 1)}</td>`
-        + `<td title="${escAttr(grind.note)}">${deskNum(grind.avg4_million_bu, 1)}</td></tr></tbody></table>`;
-      const glines = [
-        grind.note,
-        'Factor '+Number(grind.gallons_per_bushel).toFixed(2)+' gallons per bushel, from '+grind.basis_month+'.',
-        'This is corn use, not the EIA ethanol production or stocks series.'
-      ];
-      blocks.push(deskPanel('Implied corn grind', deskDay(PROCESSING.ethanol.release), glines, grow, false));
-    }
-  }
-  if(comm==='Wheat' && PROCESSING.flour && PROCESSING.flour.rows){
-    const f = PROCESSING.flour;
-    const lines = [
-      f.source,
-      'Release '+(f.release||'—')+'.',
-      'Quarterly all-wheat grind and flour production, United States.',
-      'Marketing-year sum is June to May and leaves out April to June, which crosses 1 June.',
-      'No WASDE flour-grind forecast is published, so there is no pace column value.',
-      f.url||''
-    ];
-    const q = f.rows[0] ? deskQuarter(f.rows[0].latest_period) : '';
-    blocks.push(`<div class="sec-hdr"><span>Flour milling</span><span class="sec-asof">${escHtml(q)}</span></div>`);
-    blocks.push(deskPanel('NASS flour milling', deskDay(f.release), lines, deskFlowTable(f.rows, true), false));
   }
   return blocks.join('');
 }

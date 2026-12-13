@@ -185,25 +185,6 @@ def parse_grain_crushings(text):
     return {"release": release_date(text), "rows": rows}
 
 
-def parse_flour(text):
-    section = _section(
-        text,
-        "Flour Milling Production, and Capacity - United States",
-        "Statistical Methodology",
-    )
-    if not section:
-        return None
-    # The first "wheat ground for flour" is all wheat. Durum repeats the words
-    # with "and semolina", which _label drops, so keep the first row only.
-    rows = _take(section, {
-        "wheat ground for flour": "wheat_ground_kbu",
-        "flour production": "flour_kcwt",
-    })
-    if "wheat_ground_kbu" not in rows:
-        return None
-    return {"release": release_date(text), "rows": rows}
-
-
 def absorb(store, parsed):
     """Keep the value from the latest release that printed each month."""
     if not parsed:
