@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-13T01:03:50+00:00",
+ "generated_at": "2026-12-13T01:03:54+00:00",
  "config": {
   "stu_bull_pct": 33,
   "stu_bear_pct": 67,
@@ -100,7 +100,7 @@
   {
    "feed": "Export sales",
    "as_of": "2026-12-03",
-   "last_run": "2026-12-10 14:46",
+   "last_run": "2026-12-13 01:03",
    "cadence_days": 14
   },
   {
