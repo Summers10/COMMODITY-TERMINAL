@@ -227,54 +227,50 @@ function paceHead(forecastName, basis){
     [forecastName, forecastName==='AAFC'?'AAFC forecast for the current crop year':'WASDE export forecast for the current marketing year'],
     ['% done','Year to date as a percent of the forecast'],
     ['5-yr %', basis],
-    ['Projection','Year to date divided by the five-year average share. Blank in weeks 1 to 8. The i gives the needed weekly rate, the four-week average, and the percent versus the forecast.'],
+    ['Projection','Year to date divided by the five-year average share. Blank in weeks 1 to 8. Hover the row for the needed weekly rate, the four-week average, and the percent versus the forecast.'],
     ['vs fcst','Projection minus the forecast']
   ];
   return '<tr><th>Item</th>'+cols.map(c=>`<th title="${escAttr(c[1])}">${c[0]}</th>`).join('')+'</tr>';
 }
-function paceDetail(row, scale, copy){
+function paceRowTip(row, scale, copy){
   const s = scale || 1;
+  const src = row || {projectionReason:'missing'};
   function line(label, key, pct, signed, how){
-    if(key==='vsPct' && row.projectionReason==='early') return label+': '+EARLY_TIP;
-    const raw = row[key];
+    if(key==='vsPct' && src.projectionReason==='early') return label+': '+EARLY_TIP;
+    const raw = src[key];
     if(raw==null) return label+': Not available. '+(how||'');
     const shown = key==='vsPct' ? raw : raw/s;
     let text = signed ? paceSigned(shown, 1) : paceText(shown, 1);
     if(pct) text += '%';
     return label+': '+text+'. '+(how||'');
   }
-  const items = [
+  const lines = [
     line('Need/wk', 'needed', false, false, copy.needed||'Forecast minus year to date, divided by the weeks left in a 52-week year.'),
     line('4-wk', 'avg4', false, false, copy.avg||'Mean of the last four weekly rates.'),
     line('vs %', 'vsPct', true, true, 'Projection minus the forecast, as a percent of the forecast.')
   ];
-  const lis = items.map(t=>`<li>${typeof escHtml==='function' ? escHtml(t) : escAttr(t)}</li>`).join('');
-  return `<span class="prov pace-detail"><button type="button" class="prov-i" aria-label="Need per week, four-week average, and percent versus forecast">i</button><span class="prov-card" role="tooltip"><ul>${lis}</ul></span></span>`;
+  if(src.projectionReason==='early') lines.unshift(EARLY_TIP);
+  return lines.join('\n');
 }
 function paceFigureCells(m, scale, copy){
   const s = scale || 1;
   const row = m || {projectionReason:'missing'};
+  const tip = paceRowTip(row, s, copy);
   function derived(key, how, pct, signed){
     if((key==='projection'||key==='vs') && row.projectionReason==='early'){
-      const inner = key==='projection' ? paceEarlyHtml()+paceDetail(row, s, copy) : paceEarlyHtml();
-      return `<td title="${escAttr(EARLY_TIP)}">${inner}</td>`;
+      return paceTd('<span class="na">—</span>', tip);
     }
     const raw = row[key];
-    if(raw==null){
-      const inner = (key==='projection' ? na()+paceDetail(row, s, copy) : na());
-      return paceTd(inner, copy.missing||'Not available');
-    }
+    if(raw==null) return paceTd(na(), tip);
     const shown = (key==='pct'||key==='sharePct') ? raw : raw/s;
     let text = signed ? paceSigned(shown, 1) : paceText(shown, 1);
     if(pct) text += '%';
-    if(key==='projection') text = `<span class="pace-fig">${text}${paceDetail(row, s, copy)}</span>`;
-    return paceTd(text, 'Calculated. '+how, signed ? chgClass(shown, 1) : '');
+    return paceTd(text, tip, signed ? chgClass(shown, 1) : '');
   }
   const fc = row.forecast==null ? null : row.forecast/s;
   const fcDec = fc==null ? 0 : (Math.abs(fc-Math.round(fc))<1e-6 ? 0 : 1);
-  const fcTitle = fc==null ? (copy.forecastMissing||'Not available') : (copy.forecastCalculated ? 'Calculated. '+copy.forecastTitle : copy.forecastTitle);
-  let html = paceTd(row.ytd==null ? na() : paceText(row.ytd/s, copy.ytdDec==null?1:copy.ytdDec), copy.ytdTitle||'Not available');
-  html += paceTd(fc==null ? na() : paceText(fc, fcDec), fcTitle);
+  let html = paceTd(row.ytd==null ? na() : paceText(row.ytd/s, copy.ytdDec==null?1:copy.ytdDec), tip);
+  html += paceTd(fc==null ? na() : paceText(fc, fcDec), tip);
   html += derived('pct', copy.pct||'Year to date divided by the forecast.', true, false);
   html += derived('sharePct', copy.share||CANOLA_BASIS, true, false);
   html += derived('projection', 'Year to date divided by the five-year average share.', false, false);
@@ -283,7 +279,7 @@ function paceFigureCells(m, scale, copy){
 }
 function pacePanel(id, title, sub, lines, forecastName, basis, body){
   const hdr = (typeof secHdr==='function') ? secHdr('Pace') : '<div class="sec-hdr"><span class="sec-title">Pace</span></div>';
-  return `${hdr}<div class="panel" id="${id}"><div class="panel-hdr"><span class="panel-title">${title}</span><span class="panel-sub">${sub}</span><span class="hdr-end">${provMark(lines, null)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([1.5,1.05,0.95,0.75,0.8,1.35,0.9])}<thead>${paceHead(forecastName, basis)}</thead><tbody>${body}</tbody></table></div></div>`;
+  return `${hdr}<div class="panel" id="${id}"><div class="panel-hdr"><span class="panel-title">${title}</span><span class="panel-sub">${sub}</span><span class="hdr-end">${provMark(lines, null)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([1.7,1,1,0.85,0.85,1.15,0.95])}<thead>${paceHead(forecastName, basis)}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function canolaPaceSection(){
   const week = CGC && CGC.latest_week;
@@ -306,16 +302,18 @@ function canolaPaceSection(){
     'The crush row uses CGC domestic disappearance as the crush measure.',
     'The needed rate uses the weeks left in a 52-week crop year.'
   ];
-  const expRow = `<tr><td title="CGC crop-year exports">Exports</td>${paceFigureCells(exp, 1, {
+  const expCopy = {
     ytdTitle: src+' Crop-year exports, thousand tonnes.',
     forecastTitle: fc+' Exports, thousand tonnes.',
     share: CANOLA_BASIS
-  })}</tr>`;
-  const crushRow = `<tr><td title="CGC domestic disappearance used as the crush measure">Crush</td>${paceFigureCells(crush, 1, {
+  };
+  const crushCopy = {
     ytdTitle: src+' CGC domestic disappearance used as the crush measure.',
     forecastTitle: fc+' Food and industrial use, the crush line AAFC publishes, thousand tonnes.',
     share: CANOLA_BASIS
-  })}</tr>`;
+  };
+  const expRow = `<tr><td title="${escAttr(paceRowTip(exp, 1, expCopy))}">Exports</td>${paceFigureCells(exp, 1, expCopy)}</tr>`;
+  const crushRow = `<tr><td title="${escAttr(paceRowTip(crush, 1, crushCopy))}">Crush</td>${paceFigureCells(crush, 1, crushCopy)}</tr>`;
   const sub = '1,000 t'+(when?' · '+when:'');
   return pacePanel('pace-canola', 'Canola', sub, lines, 'AAFC', CANOLA_BASIS, expRow+crushRow);
 }
@@ -352,7 +350,7 @@ function usdaPaceSection(comm, seriesName){
   const commN = fasInt(total.total_commitment);
   const tonne = n => n==null ? '' : ', '+Math.round(n).toLocaleString()+' t';
   const share = USDA_BASIS;
-  const body = `<tr><td title="Accumulated exports, shipped year to date">Shipments</td>${paceFigureCells(built.shipments, scale, {
+  const shipCopy = {
     ytdTitle: 'FAS accumulated exports'+tonne(shipN)+'.',
     forecastTitle: fcTitle,
     forecastCalculated: !!klass,
@@ -360,7 +358,8 @@ function usdaPaceSection(comm, seriesName){
     share: share,
     needed: 'WASDE exports minus shipments, divided by the weeks left in a 52-week marketing year.',
     avg: 'Mean of the last four weekly shipments.'
-  })}</tr><tr><td title="Total commitments, accumulated exports plus outstanding sales">Commitments</td>${paceFigureCells(built.commitments, scale, {
+  };
+  const commCopy = {
     ytdTitle: 'FAS total commitments'+tonne(commN)+'.',
     forecastTitle: fcTitle,
     forecastCalculated: !!klass,
@@ -369,7 +368,8 @@ function usdaPaceSection(comm, seriesName){
     pct: 'Total commitments divided by the WASDE export forecast.',
     needed: 'WASDE exports minus total commitments, divided by the weeks left in a 52-week marketing year.',
     avg: 'Mean of the last four weekly net sales.'
-  })}</tr>`;
+  };
+  const body = `<tr><td title="${escAttr(paceRowTip(built.shipments, scale, shipCopy))}">Shipments</td>${paceFigureCells(built.shipments, scale, shipCopy)}</tr><tr><td title="${escAttr(paceRowTip(built.commitments, scale, commCopy))}">Commitments</td>${paceFigureCells(built.commitments, scale, commCopy)}</tr>`;
   return pacePanel('pace-usda', pretty, sub, lines, 'WASDE', USDA_BASIS, body);
 }
 function projItem(metrics, note){
