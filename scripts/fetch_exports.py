@@ -271,6 +271,25 @@ def update_history(result):
             print(f"WARNING: could not rebuild earlier weeks from git history - {e}", file=sys.stderr)
             print(f"::warning title=Export history backfill skipped::{e}")
 
+    # Repair first, while a partial week is still partial. A week saved before
+    # WeeklyExports was read used to stay partial forever: the backfill treated
+    # "already on file" as finished and never asked FAS again.
+    try:
+        try:
+            from scripts.esr_history import repair_partial_weeks
+        except ImportError:
+            from esr_history import repair_partial_weeks
+        repaired = repair_partial_weeks(hist["weeks"])
+        if repaired:
+            print(f"ESR historical repair: {len(repaired)} commodity-weeks")
+            for note in repaired:
+                print(f"  {note}")
+        else:
+            print("ESR historical repair: no partial weeks")
+    except Exception as e:
+        print(f"WARNING: partial export weeks were not repaired from the FAS historical report - {e}", file=sys.stderr)
+        print(f"::warning title=Export history repair skipped::{e}")
+
     try:
         try:
             from scripts.esr_history import download_rows, merge_public_history
