@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-13T12:46:22+00:00",
+ "generated_at": "2026-12-13T12:46:44+00:00",
  "config": {
   "stu_bull_pct": 33,
   "stu_bear_pct": 67,
@@ -88,7 +88,7 @@
   {
    "feed": "WASDE",
    "as_of": "2026-12-10",
-   "last_run": "2026-12-13 12:19",
+   "last_run": "2026-12-13 12:46",
    "cadence_days": 45
   },
   {
@@ -963,10 +963,10 @@
        "as_of": "2026-12-10",
        "inputs": {
         "percentile": 33.3333,
-        "revision": 0,
+        "revision": 3,
         "stu": 0.6019,
         "ending_stocks": 363,
-        "ending_stocks_prior": 363,
+        "ending_stocks_prior": 360,
         "history": [
          0.5846,
          0.8893,
@@ -982,7 +982,7 @@
          0.6019
         ]
        },
-       "detail": "US soybean meal stocks/use. Stocks/use 0.6% is the 33rd percentile of all 12 years, including this one. Ending stocks 363 versus prior 363 (+0).",
+       "detail": "US soybean meal stocks/use. Stocks/use 0.6% is the 33rd percentile of all 12 years, including this one. Ending stocks 363 versus prior 360 (+3).",
        "reason": null,
        "text": "33rd pct"
       },
@@ -1068,7 +1068,7 @@
       },
       {
        "label": "Stocks revision",
-       "value": "+0"
+       "value": "+3"
       }
      ],
      "page": "usda",
