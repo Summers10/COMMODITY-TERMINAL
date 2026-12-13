@@ -31,6 +31,8 @@ body.light{
 .page-topbar{position:sticky;top:0;z-index:10;box-sizing:border-box;height:48px;min-height:48px;max-height:48px;padding:0 20px;border-bottom:1px solid var(--amber);background:var(--bg);display:flex;align-items:center;gap:16px;flex-wrap:nowrap;overflow:hidden;max-width:100%}
 .page-topbar h1{font-size:18px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);white-space:nowrap;line-height:1}
 .page-stamp{margin-left:auto;font-size:13px;font-weight:600;color:var(--text3);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.print-toggle{flex:0 0 auto;margin-left:14px;background:none;border:none;padding:0;color:var(--text3);font:600 13px 'Courier New',Courier,monospace;letter-spacing:.04em;cursor:pointer}
+.print-toggle:hover,.print-toggle[aria-pressed="true"]{color:var(--text2)}
 #page-tabs{flex-wrap:nowrap;max-width:100%}
 #usda-tools{max-width:1280px;margin:0 auto;padding:12px 22px 0;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
 #comm-toggle{flex-wrap:wrap;max-width:100%}
@@ -189,6 +191,7 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
 <div id="cftc-topbar" class="page-topbar">
   <h1>CFTC Commitment of Traders</h1>
   <div id="cftc-meta" class="page-stamp"></div>
+  <button type="button" id="cftc-print" class="print-toggle" aria-pressed="false">Print view</button>
 </div>
   <div id="cftc-root" style="max-width:1500px;margin:0 auto;padding:22px"></div>
 </div>
@@ -1982,6 +1985,14 @@ fetch('data/psd_data.json')
 .cftc-extreme-lo{background:rgba(184,56,56,.22) !important;font-weight:800 !important}
 .cftc-extreme-yellow{background:rgba(230,180,20,.32) !important;font-weight:800 !important}
 #cftc-err{padding:40px;text-align:center;color:var(--red);font-size:14px}
+.cftc-print-title{font-size:15px;font-weight:900;letter-spacing:.04em;color:var(--text)}
+.cftc-print-sub{font-size:13px;font-weight:600;color:var(--text3);margin:2px 0 8px}
+.cftc-print-table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse}
+.cftc-print-table th,.cftc-print-table td{padding:2px 4px;text-align:right;border-bottom:1px solid var(--border);background:var(--bg);color:var(--text)}
+.cftc-print-table th{font-weight:800;white-space:normal;color:var(--text2)}
+.cftc-print-table td{white-space:nowrap}
+.cftc-print-table th:first-child,.cftc-print-table td:first-child{text-align:left}
+.cftc-print-sec td{font-weight:800;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding-top:8px;border-bottom:none}
 .cal-table{border:1px solid var(--border2);background:var(--bg)}
 #comm-weather,#comm-weather .panel,#comm-weather .tbl-wrap,#comm-weather .weather-table{width:100%;max-width:100%}
 .weather-table{border:1px solid var(--border2);background:var(--bg);width:100%;table-layout:fixed}
@@ -2236,6 +2247,7 @@ function grossExtremeClass(p){
 
 // Chart state: which contract is selected (click a row), contracts vs % of OI, and how many years to show
 let cftcSelected = null;
+let cftcPrint = false;
 let cftcChartMode = 'contracts';   // 'contracts' | 'pct'
 let cftcChartYears = 2;
 
@@ -2584,12 +2596,44 @@ function normaliseCftc(data){
   });
   return data;
 }
+const CFTC_PRINT_GROUPS = ['Grains','Oilseeds','Meats'];
+function buildCftcPrint(){
+  const when = latestCftcDate() ? fmtCaDate(latestCftcDate()) : '—';
+  let html = `<div class="cftc-print"><div class="cftc-print-title">Commitments of Traders - Managed Money, Aggregated</div>`;
+  html += `<div class="cftc-print-sub">CFTC Disaggregated, futures and options combined. As of ${escHtml(when)}</div>`;
+  html += `<table class="term-table cftc-print-table">${fitColgroup([2.4,1.15,1.25,1.15,1.15,1.35,1.15])}<thead><tr>`;
+  ['Market','Net position','Change in net','Gross long','Gross short','Open interest','OI change'].forEach(label=>{
+    html += `<th>${label}</th>`;
+  });
+  html += `</tr></thead><tbody>`;
+  CFTC_GROUPS.filter(g=>CFTC_PRINT_GROUPS.includes(g.label)).forEach(group=>{
+    html += `<tr class="cftc-print-sec"><td colspan="7">${group.label}</td></tr>`;
+    group.codes.forEach(entry=>{
+      const hist = (CFTC_DATA.codes && CFTC_DATA.codes[entry.code]) ? CFTC_DATA.codes[entry.code].history : null;
+      const m = computeLatestMetrics(entry, hist);
+      html += `<tr><td>${entry.label}</td>`;
+      if(!m){
+        html += `<td colspan="6">${na()}</td></tr>`;
+        return;
+      }
+      html += `<td>${cftcFmt(m.net)}</td><td>${cftcSignedNum(m.weeklyChange)}</td>`;
+      html += `<td>${cftcFmt(m.mmL)}</td><td>${cftcFmt(m.mmS)}</td>`;
+      html += `<td>${cftcFmt(m.oi)}</td><td>${cftcSignedNum(m.oiChg)}</td></tr>`;
+    });
+  });
+  html += `</tbody></table></div>`;
+  return html;
+}
 function renderCftc(){
   const root = document.getElementById('cftc-root');
   root.innerHTML = '';
   const yrs = CFTC_DATA._meta?.years_history;
   const st = cftcStatus();
   setMetaLines('cftc-meta', CFTC_DATA._meta?.fetched_at, st.parts.slice(0,2).join(' · '), st.stale);
+  if(cftcPrint){
+    root.insertAdjacentHTML('beforeend', buildCftcPrint());
+    return;
+  }
   const list = cftcProductList();
   if(!list.some(e=>e.code === cftcSelected)) cftcSelected = list.length ? list[0].code : null;   // first product with data
   const cftcNote = [
@@ -2606,6 +2650,16 @@ function renderCftc(){
   fitCftcTable();
   renderCftcChart();
 }
+(function(){
+  const btn = document.getElementById('cftc-print');
+  if(!btn) return;
+  btn.addEventListener('click', ()=>{
+    cftcPrint = !cftcPrint;
+    btn.setAttribute('aria-pressed', cftcPrint ? 'true' : 'false');
+    btn.textContent = cftcPrint ? 'Full view' : 'Print view';
+    if(CFTC_DATA) renderCftc();
+  });
+})();
 
 function loadCftc(){
   if(cftcLoaded) return;
