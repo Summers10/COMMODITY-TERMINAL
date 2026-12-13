@@ -295,7 +295,7 @@ function renderYield(comm){
     let offTip = row.official_source || 'Not available';
     if(row.official_converted && row.official_t_ha!=null) offTip = 'Converted from '+Number(row.official_t_ha).toFixed(2)+' t/ha. '+offTip;
     const impliedTip = row.implied_production==null ? 'Not available'
-      : basis+' yield times '+(row.harvested_area==null?'':row.harvested_area+' ')+(row.area_unit||'')+'. '+(row.area_source?row.area_source+' ':'')+(row.production_unit||'')+'. A model, not a published production.';
+      : basis+' yield times '+(row.harvested_area==null?'':row.harvested_area+' ')+(row.area_unit||'')+'. '+(row.area_source?row.area_source+' ':'')+(row.production_unit||'')+'. Model estimate.';
     table += `<tr><td style="text-align:left" title="${escAttr(row.unit)}">${escHtml(row.country)}</td>`;
     table += `<td title="${escAttr(trendTip)}">${deskNum(row.trend_yield, dec)}</td>`;
     table += `<td title="${escAttr(modelTip)}">${deskNum(row.model_yield, dec)}</td>`;
@@ -308,10 +308,9 @@ function renderYield(comm){
     table += `<td title="${escAttr(impliedTip)}">${deskNum(row.implied_production, 0)}</td></tr>`;
   });
   table += `</tbody></table>`;
-  html += deskPanel('Model, not a published estimate', '', [
+  html += deskPanel('Yield', '', [
     YIELD_MODEL.note||'',
-    'The word model is on the section header and in the hover.',
-    'A dash means that input was not published or the fit was not made.'
+    'A dash means that input is missing or the fit was not made.'
   ], table, false);
   return html;
 }

@@ -1,7 +1,7 @@
 {
   "generated": "2026-12-13T02:55Z",
   "model": true,
-  "note": "Trend and condition-adjusted yields are a model, not a published estimate. The official yield is the department's latest published figure. A condition adjustment is included only when at least 7 same-week ratings could be read from NASS Crop Progress. The fit count and R-squared are on the row.",
+  "note": "The official yield is the department's latest published figure. A condition adjustment is included only when at least 7 same-week ratings could be read from NASS Crop Progress. The fit count and R-squared are on the row.",
   "rows": [
     {
       "commodity": "Corn",
@@ -51,7 +51,7 @@
         "n": 7,
         "r2": 0.34,
         "slope_bu_per_point": 0.123,
-        "method": "Linear fit of published good-to-excellent at the same week against the yield's deviation from a 20-year linear trend. The adjustment is added to the trend base. It is a model."
+        "method": "Linear fit of published good-to-excellent at the same week against the yield's deviation from a 20-year linear trend. The adjustment is added to the trend base."
       },
       "official_yield": 53.3,
       "official_source": "WASDE-678 December 2026",
