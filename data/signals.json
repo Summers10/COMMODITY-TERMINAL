@@ -45,7 +45,7 @@
   },
   {
    "id": "seasonal",
-   "text": "Average of the Peak Trading Research weekly scores for the current week and the next four weeks. Scores run from \u22125 to +5. An average of 1 or higher is bullish. An average of -1 or lower is bearish. Otherwise neutral. The same scores are reused every year, keyed by calendar week, and a late-December window continues into January. They are typed on the Seasonals page, not fetched, and they do not expire. A market with no typed score is a dash. Peak Trading Research seasonal, last reviewed 2026-10-24."
+   "text": "Average of the typed weekly scores for the current week and the next four weeks. Scores run from \u22125 to +5. An average of 1 or higher is bullish. An average of -1 or lower is bearish. Otherwise neutral. The same scores are reused every year, keyed by calendar week, and a late-December window continues into January. They are typed on the Seasonals page, not fetched, and they do not expire. A market with no typed score is a dash. Typed seasonal scores, last reviewed 2026-10-24."
   },
   {
    "id": "colour",
@@ -289,7 +289,7 @@
          }
         ]
        },
-       "detail": "Dec 07 +1, Dec 14 +4, Dec 21 +2, Dec 28 +2, Dec 29 +4. Average +2.6. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 +1, Dec 14 +4, Dec 21 +2, Dec 28 +2, Dec 29 +4. Average +2.6. Typed seasonal scores, last reviewed 2026-10-24.",
        "reason": null,
        "text": "\u25b2 +2.6 next 4w"
       }
@@ -409,7 +409,7 @@
          }
         ]
        },
-       "detail": "Dec 07 -2, Dec 14 0, Dec 21 +1, Dec 28 -2, Dec 29 -1. Average -0.8. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 -2, Dec 14 0, Dec 21 +1, Dec 28 -2, Dec 29 -1. Average -0.8. Typed seasonal scores, last reviewed 2026-10-24.",
        "reason": null,
        "text": "-0.8 next 4w"
       }
@@ -529,7 +529,7 @@
          }
         ]
        },
-       "detail": "Dec 07 -2, Dec 14 +3, Dec 21 +2, Dec 28 -1, Dec 29 -2. Average +0.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 -2, Dec 14 +3, Dec 21 +2, Dec 28 -1, Dec 29 -2. Average +0.0. Typed seasonal scores, last reviewed 2026-10-24.",
        "reason": null,
        "text": "+0.0 next 4w"
       }
@@ -649,7 +649,7 @@
          }
         ]
        },
-       "detail": "Dec 07 -2, Dec 14 0, Dec 21 -1, Dec 28 -2, Dec 29 -2. Average -1.4. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 -2, Dec 14 0, Dec 21 -1, Dec 28 -2, Dec 29 -2. Average -1.4. Typed seasonal scores, last reviewed 2026-10-24.",
        "reason": null,
        "text": "\u25bc -1.4 next 4w"
       }
@@ -816,7 +816,7 @@
          }
         ]
        },
-       "detail": "Dec 07 0, Dec 14 0, Dec 21 0, Dec 28 0, Dec 29 +1. Average +0.2. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 0, Dec 14 0, Dec 21 0, Dec 28 0, Dec 29 +1. Average +0.2. Typed seasonal scores, last reviewed 2026-10-24.",
        "reason": null,
        "text": "+0.2 next 4w"
       }
@@ -932,7 +932,7 @@
          }
         ]
        },
-       "detail": "Dec 07 -1, Dec 14 -1, Dec 21 +1, Dec 28 -1, Dec 29 -2. Average -0.8. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 -1, Dec 14 -1, Dec 21 +1, Dec 28 -1, Dec 29 -2. Average -0.8. Typed seasonal scores, last reviewed 2026-10-24.",
        "reason": null,
        "text": "-0.8 next 4w"
       }
@@ -1052,7 +1052,7 @@
          }
         ]
        },
-       "detail": "Dec 07 +2, Dec 14 +2, Dec 21 +1, Dec 28 -1, Dec 29 +1. Average +1.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 +2, Dec 14 +2, Dec 21 +1, Dec 28 -1, Dec 29 +1. Average +1.0. Typed seasonal scores, last reviewed 2026-10-24.",
        "reason": null,
        "text": "\u25b2 +1.0 next 4w"
       }
@@ -1172,7 +1172,7 @@
          }
         ]
        },
-       "detail": "Dec 07 -4, Dec 14 -1, Dec 21 0, Dec 28 +2, Dec 29 -2. Average -1.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 -4, Dec 14 -1, Dec 21 0, Dec 28 +2, Dec 29 -2. Average -1.0. Typed seasonal scores, last reviewed 2026-10-24.",
        "reason": null,
        "text": "\u25bc -1.0 next 4w"
       }
@@ -1311,7 +1311,7 @@
          }
         ]
        },
-       "detail": "Dec 07 -3, Dec 14 -2, Dec 21 -3, Dec 28 -1, Dec 29 -1. Average -2.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 -3, Dec 14 -2, Dec 21 -3, Dec 28 -1, Dec 29 -1. Average -2.0. Typed seasonal scores, last reviewed 2026-10-24.",
        "reason": null,
        "text": "\u25bc -2.0 next 4w"
       },
@@ -1416,7 +1416,7 @@
          }
         ]
        },
-       "detail": "Dec 07 -5, Dec 14 -3, Dec 21 +1, Dec 28 +1, Dec 29 +1. Average -1.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 -5, Dec 14 -3, Dec 21 +1, Dec 28 +1, Dec 29 +1. Average -1.0. Typed seasonal scores, last reviewed 2026-10-24.",
        "reason": null,
        "text": "\u25bc -1.0 next 4w"
       },
@@ -1523,7 +1523,7 @@
          }
         ]
        },
-       "detail": "Dec 07 +2, Dec 14 +4, Dec 21 +2, Dec 28 +4, Dec 29 +1. Average +2.6. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 +2, Dec 14 +4, Dec 21 +2, Dec 28 +4, Dec 29 +1. Average +2.6. Typed seasonal scores, last reviewed 2026-10-24.",
        "reason": null,
        "text": "\u25b2 +2.6 next 4w"
       },
@@ -1890,7 +1890,7 @@
   {
    "id": "cattle",
    "title": "Cattle",
-   "basis": "Live supply is on feed and pipeline is marketings. Feeder supply is cattle outside feedlots and pipeline is placements. Seasonal is Peak. Managed money is out of 2.",
+   "basis": "Live supply is on feed and pipeline is marketings. Feeder supply is cattle outside feedlots and pipeline is placements. Seasonal is the typed weekly score. Managed money is out of 2.",
    "groups": [
     {
      "label": "Fundamentals",
@@ -1922,7 +1922,7 @@
     {
      "id": "seasonal",
      "label": "Seasonal",
-     "tip": "Peak Trading Research seasonal for this cattle contract."
+     "tip": "Typed seasonal score for this cattle contract."
     },
     {
      "id": "mm_extension",
@@ -2016,7 +2016,7 @@
          }
         ]
        },
-       "detail": "Dec 07 0, Dec 14 +5, Dec 21 +4, Dec 28 +1, Dec 29 +1. Average +2.2. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 0, Dec 14 +5, Dec 21 +4, Dec 28 +1, Dec 29 +1. Average +2.2. Typed seasonal scores, last reviewed 2026-10-24.",
        "reason": null,
        "text": "\u25b2 +2.2 next 4w"
       }
@@ -2107,7 +2107,7 @@
          }
         ]
        },
-       "detail": "Dec 07 +1, Dec 14 +5, Dec 21 +3, Dec 28 +3, Dec 29 +3. Average +3.0. Peak Trading Research seasonal, last reviewed 2026-10-24.",
+       "detail": "Dec 07 +1, Dec 14 +5, Dec 21 +3, Dec 28 +3, Dec 29 +3. Average +3.0. Typed seasonal scores, last reviewed 2026-10-24.",
        "reason": null,
        "text": "\u25b2 +3.0 next 4w"
       }

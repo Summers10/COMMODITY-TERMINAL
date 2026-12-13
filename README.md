@@ -11,7 +11,7 @@ The summary page is a rule-based board. Each cell is bullish, bearish, neutral, 
 | Stocks/use percentile, every year on the sheet including the current year | the same rank the Fundamentals page prints. At or below the 33rd percentile bullish; at or above the 67th bearish. A stocks revision the other way makes the cell neutral. |
 | Managed money, last 156 weeks | at or above the 85th percentile is extended long (bearish); at or below the 15th is extended short (bullish). |
 | Money flow | both the 1-week and 4-week changes in managed-money net up, or both down. Mixed or zero is neutral. |
-| Seasonal | average of the typed Peak Trading Research scores for this calendar week and the next four, wrapping from December into January. +1 or higher is bullish, −1 or lower is bearish. The same scores are reused every year and do not expire. No typed score is a dash. |
+| Seasonal | average of the typed weekly scores for this calendar week and the next four, wrapping from December into January. +1 or higher is bullish, −1 or lower is bearish. The same scores are reused every year and do not expire. No typed score is a dash. |
 | Colour | each cell on its own: bullish green, bearish red, neutral plain. The cell shows the figure only. A missing figure is a dash with no colour. No row total and no section score. |
 | Demand | export commitment versus a year ago, the same percent the Exports page uses. At least +5% is bullish and at least −5% is bearish. Canola uses CGC exports versus a year ago with the same band. |
 | Energy stocks | 3% versus the 5-year average. Gas uses the published WNGSR percent. Petroleum uses the computed percent. Energy has no seasonal column. |
@@ -20,13 +20,13 @@ The summary page is a rule-based board. Each cell is bullish, bearish, neutral, 
 | Feeder placements | the same printed percent, reversed: at or above 102 is bullish and at or below 98 is bearish. |
 | Feeder supply outside feedlots | the percent printed in the January and July Cattle report. At or below 98 is bullish and at or above 102 is bearish. It stays current until 10 days after the next scheduled release. |
 
-A cell older than its cadence (WASDE and AAFC 45 days, the monthly Cattle on Feed figures 45 days, the weekly feeds 14, weather 2) is a dash. The semiannual outside-feedlots figure stays until 10 days after the next January 31 or July 31. Seasonal scores are not on that clock. The summary lists each feed's as-of date, the last successful run, and whether it is OK or stale. `scripts/build_signals.py` runs after each fetch. Update the typed Peak scores, and `SEASONALS_REVIEWED`, only when the chart itself changes.
+A cell older than its cadence (WASDE and AAFC 45 days, the monthly Cattle on Feed figures 45 days, the weekly feeds 14, weather 2) is a dash. The semiannual outside-feedlots figure stays until 10 days after the next January 31 or July 31. Seasonal scores are not on that clock. The summary lists each feed's as-of date, the last successful run, and whether it is OK or stale. `scripts/build_signals.py` runs after each fetch. Update the typed seasonal scores, and `SEASONALS_REVIEWED`, only when the chart itself changes.
 
 ## Pages
 
-- Fundamentals opens first. The crop calendar and the monthly Peak scores are at the top. One supply-and-demand table switches among World, the major exporters, and each origin. Export sales for that commodity, then the weather for its regions, sit underneath. Canola can switch the Canada sheet between USDA and CGC, and the CGC weekly table stays on the page.
+- Fundamentals opens first. The crop calendar and the monthly seasonal scores are at the top. One supply-and-demand table switches among World, the major exporters, and each origin. Export sales for that commodity, then the weather for its regions, sit underneath. Canola can switch the Canada sheet between USDA and CGC, and the CGC weekly table stays on the page.
 - CFTC
-- Data is the last tab: the freshness table and the typed Peak seasonal scores.
+- Data is the last tab: the freshness table and the typed seasonal scores.
 
 Live cattle and feeder cattle positioning is only on the CFTC page.
 
