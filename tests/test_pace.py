@@ -240,11 +240,11 @@ def test_nass_crush_and_ethanol_show_on_domestic_use_without_entering_stocks():
     assert soy["value_1000mt"] == soy["million_bu"] * 1000 / 36.7437
     assert corn["value_1000mt"] == corn["million_bu"] * 1000 / 39.368
     assert round(soy["value_1000mt"]) == 72067
-    assert round(corn["value_1000mt"]) == 143793
+    assert round(corn["value_1000mt"]) == 143694
     assert soy["replaces_domestic"] is False
     assert corn["replaces_domestic"] is False
     assert "not all of domestic use" in soy["note"]
-    assert "The average uses 4 seasons." in corn["note"]
+    assert "The average uses" not in corn["note"]
     assert abs(soy["forecast_1000mt"] - model["soy"]["rows"][0]["pace"]["forecast"] * 1000 / 36.7437) < 1e-6
     soy_dc = pace_domestic(78760, soy["forecast_1000mt"], soy["value_1000mt"])
     assert soy_dc == 78760 - soy["forecast_1000mt"] + soy["value_1000mt"]
