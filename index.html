@@ -419,6 +419,52 @@ function sumCountries(countries, countryNames, year){
   return out;
 }
 
+function subtractPublished(worldRec, chinaRec){
+  if(!worldRec) return null;
+  const out = {};
+  ['ah','bs','pr','im','dc','ex','es','ts'].forEach(k=>{
+    const w = getRaw(worldRec, k);
+    if(w===null) return;
+    const c = getRaw(chinaRec, k);
+    out[k] = c===null ? w : w - c;
+  });
+  if(worldRec._p || (chinaRec && chinaRec._p)) out._p = subtractPublished(worldRec._p || {}, (chinaRec && chinaRec._p) || {});
+  return out;
+}
+function regionRecord(countries, members, y, worldRec, skip){
+  const drop = new Set(skip || []);
+  if(members) return sumCountries(countries, members.filter(c=>!drop.has(c)), y);
+  const named = [];
+  REGION_DEFS.forEach(([, mem])=>{ if(mem) mem.forEach(c=>{ if(!drop.has(c)) named.push(c); }); });
+  const summed = sumCountries(countries, named, y) || {};
+  const base = worldRec || {};
+  const out = {};
+  ['ah','bs','pr','im','dc','ex','es'].forEach(k=>{
+    const w = getRaw(base, k);
+    if(w===null) return;
+    const s = getRaw(summed, k);
+    out[k] = w - (s===null ? 0 : s);
+  });
+  if(base._p){
+    const prior = {};
+    const sp = summed._p;
+    ['ah','bs','pr','im','dc','ex','es'].forEach(k=>{
+      const w = getRaw(base._p, k);
+      if(w===null) return;
+      const s = sp ? getRaw(sp, k) : null;
+      prior[k] = w - (s===null ? 0 : s);
+    });
+    out._p = prior;
+  }
+  return out;
+}
+function regionMembershipNote(){
+  const bits = REGION_DEFS.map(([name, mem])=>{
+    if(!mem) return 'Other is the published world total minus those regions.';
+    return name+' ('+mem.join(', ')+')';
+  });
+  return 'Regions: '+bits.join('; ')+'.';
+}
 function unitLabel(){
   if(currentComm==='Cotton') return '1000 Bales (480 lb)';
   if(currentComm==='Coffee') return '1000 Bags (60kg)';
@@ -503,9 +549,11 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
     const chg = cv!==null ? cv - pv : null;
     const pText = row.type==='stu' ? fmtStu(pv) : (row.yield ? fmt2(pv) : fmt(pv));
     const cText = chg===null ? na() : fmtChg(chg, d) + (row.type==='stu' && chg!==null && Number(chg.toFixed(1))!==0 ? 'pp' : '');
-    return `<td class="grp-l prior">${pText}</td><td class="${chgClass(chg, d)}">${cText}</td>`;
+    const mark = (breakout && breakout.calculated) ? ' title="Calculated"' : '';
+    return `<td class="grp-l prior"${mark}>${pText}</td><td class="${chgClass(chg, d)}"${mark}>${cText}</td>`;
   }
   function priorCells(row){ return priorCellsFor(row, latestYd); }
+  const calcAttr = (breakout && breakout.calculated) ? ' title="Calculated"' : '';
 
   const listed = breakout && breakout.products ? breakout.products : [];
   const products = listed.length>1 ? listed : null;
@@ -529,13 +577,14 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
   let html = `<div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead><tr><th>ITEM</th>`;
   for(const y of years) html += `<th class="${y&&y===latestYear?'latest':''}">${y||''}</th>`;
   if(includeYoy) html += `<th class="grp-l">Prior</th><th>Chg</th>`;
-  html += `</tr></thead>${products?'':'<tbody>'}`;
+  const grouped = !!(products || (breakout && breakout.regions));
+  html += `</tr></thead>${grouped?'':'<tbody>'}`;
 
   let alt=false;
   for(const row of ROWS){
     if(row.type==='section'){
       const tr = `<tr class="row-section"><td colspan="${span}">${row.label}</td></tr>`;
-      html += products ? `<tbody>${tr}</tbody>` : tr;
+      html += grouped ? `<tbody>${tr}</tbody>` : tr;
       alt=false; continue;
     }
     if((row.area || row.yield) && years.every(y=>displayVal(row,y)===null) && (!priorYd || valFromYd(row, priorYd)===null)) continue;
@@ -543,7 +592,7 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
     let cells = '';
     for(let i=0;i<years.length;i++){
       const tdCls = years[i]===latestYear?'latest':'';
-      cells += `<td class="${tdCls}">${metricText(row, vals[i])}</td>`;
+      cells += `<td class="${tdCls}"${calcAttr}>${metricText(row, vals[i])}</td>`;
     }
     if(includeYoy) cells += priorCells(row);
     // A line is listed only when this row is non-zero in a year on the sheet.
@@ -556,31 +605,51 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
     }
     const rowProducts = products ? products.filter(rowLive) : [];
     const splits = !!(products && !row.area && !row.yield && rowProducts.length);
-    if(!splits){
+    const regionLines = (breakout && breakout.regions) ? REGION_DEFS.filter(([name])=>!(breakout.exChina && name==='China')).map(([name, members])=>{
+      const byYear = {};
+      const skip = breakout.exChina ? ['China'] : [];
+      years.forEach(y=>{
+        const worldRec = yearDataFn(y);
+        byYear[y] = regionRecord(breakout.countries, members, y, worldRec, skip);
+      });
+      const live = years.some(y=>{
+        const v = valFromYd(row, byYear[y]);
+        return v!==null && Number(v)!==0;
+      });
+      const tip = members ? 'Sum of the published country figures.' : 'Calculated';
+      return live ? {name, byYear, tip} : null;
+    }).filter(Boolean) : [];
+    if(!splits && !regionLines.length){
       const cls=[row.cls||'', alt?'row-alt':''].filter(Boolean).join(' ');
       const tr = `<tr class="${cls}"><td${row.tip?` title="${row.tip}"`:''}>${row.label}</td>${cells}</tr>`;
-      html += products ? `<tbody>${tr}</tbody>` : tr;
+      html += grouped ? `<tbody>${tr}</tbody>` : tr;
       alt=!alt;
       continue;
     }
-    const id = balanceRowId(comm, breakout.country, row);
+    const id = balanceRowId(comm, breakout.country || 'World', row);
     html += `<tbody><tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}><button type="button" class="row-exp" aria-expanded="false" aria-controls="${id}"><span class="caret">▸</span>${row.label}</button></td>${cells}</tr></tbody>`;
     html += `<tbody id="${id}" hidden>`;
-    rowProducts.forEach(product=>{
-      html += `<tr class="xsub"><td${row.tip?` title="${row.tip}"`:''}>${product}</td>`;
-      years.forEach(y=>{
-        html += `<td class="${y===latestYear?'latest':''}">${metricText(row, productVal(product, row, y))}</td>`;
+    if(splits){
+      rowProducts.forEach(product=>{
+        html += `<tr class="xsub"><td${row.tip?` title="${row.tip}"`:''}>${product}</td>`;
+        years.forEach(y=>{
+          html += `<td class="${y===latestYear?'latest':''}">${metricText(row, productVal(product, row, y))}</td>`;
+        });
+        if(includeYoy) html += priorCellsFor(row, productRecord(product, latestYear));
+        html += `</tr>`;
       });
-      if(includeYoy) html += priorCellsFor(row, productRecord(product, latestYear));
+    }
+    regionLines.forEach(line=>{
+      html += `<tr class="xsub"><td title="${line.tip}">${line.name}</td>`;
+      years.forEach(y=>{
+        html += `<td class="${y===latestYear?'latest':''}" title="${line.tip}">${metricText(row, valFromYd(row, line.byYear[y]))}</td>`;
+      });
+      if(includeYoy) html += priorCellsFor(row, line.byYear[latestYear]);
       html += `</tr>`;
     });
-    // Component rows and their totals add. Stocks to use and the rank do not.
-    if(row.type==='row' || row.type==='total'){
-      html += `<tr class="xsub row-total"><td>Sum</td>${cells}</tr>`;
-    }
     html += `</tbody>`;
   }
-  html += `${products?'':'</tbody>'}</table></div>`;
+  html += `${grouped?'':'</tbody>'}</table></div>`;
   return html;
 }
 
@@ -593,11 +662,14 @@ function balanceRowId(comm, country, row){
   const slug = s => String(s).replace(/[^a-z0-9]+/gi,'');
   return 'sub-'+slug(comm)+'-'+(country ? slug(country)+'-' : '')+balanceRowToken(row);
 }
-function panelWrap(title, sub, innerHtml, prov, subTip, asof){
+function panelWrap(title, sub, innerHtml, prov, subTip, asof, tools){
   const tipText = subTip || sub || '';
   const tip = tipText ? ` title="${escAttr(tipText)}"` : '';
   const end = (asof || prov) ? `<span class="hdr-end">${asofSpan(asof)}${prov||''}</span>` : '';
-  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub"${tip}>${sub}</span>`:''}${end}</div>${innerHtml}</div>`;
+  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${tools||''}${sub?`<span class="panel-sub"${tip}>${sub}</span>`:''}${end}</div>${innerHtml}</div>`;
+}
+function worldScopeToggle(){
+  return `<span class="toggle" id="world-scope"><button type="button" class="tbtn${!worldExChina?' active':''}" data-scope="world">World</button><button type="button" class="tbtn${worldExChina?' active':''}" data-scope="exchina">World ex-China</button></span>`;
 }
 function usdaBanner(){
   const meta = (DATA && DATA._meta) || {};
@@ -770,11 +842,6 @@ function buildExpandableAggregate(comm, countries, names, years, yearsAll){
       years.forEach(y=>{ html += `<td class="${y===latest?'latest':''}">${paint(row, byCountry[c][y])}</td>`; });
       html += `<td class="grp-l prior">${paint(row, pv)}</td><td class="${chgClass(cchg,d)}">${cchg==null?na():fmtChg(cchg,d)+(row.type==='stu'&&Number(cchg.toFixed(1))!==0?'pp':'')}</td></tr>`;
     });
-    if(additive(row)){
-      html += `<tr class="xsub row-total"><td>Sum</td>`;
-      years.forEach(y=>{ html += `<td class="${y===latest?'latest':''}">${paint(row, byYear[y])}</td>`; });
-      html += `<td class="grp-l prior">${paint(row, prior)}</td><td class="${chgClass(chg,d)}">${chg==null?na():fmtChg(chg,d)}</td></tr>`;
-    }
     html += `</tbody>`;
   });
   html += `</table>`;
@@ -1035,7 +1102,24 @@ const WX_FOR = {
   Sugar: ['Lucas do Rio Verde, MT','Cascavel, PR']
 };
 let balancePick = {};
+let worldExChina = false;
 let SHEET_PRODUCTS = {};
+// Regions on a world sheet. Other is not a country list: it is the published
+// world total minus the named regions, so the rows add up to that total.
+const REGION_DEFS = [
+  ["North America", ["United States", "Canada", "Mexico"]],
+  ["South America", ["Argentina", "Brazil", "Paraguay", "Colombia", "Ecuador"]],
+  ["EU", ["European Union"]],
+  ["Black Sea", ["Russia", "Ukraine", "Kazakhstan"]],
+  ["MENA", ["Algeria", "Egypt", "Morocco", "Turkey", "Iran"]],
+  ["Sub-Saharan Africa", ["Nigeria", "Ethiopia", "Ghana", "Cameroon", "Cote d'Ivoire"]],
+  ["China", ["China"]],
+  ["Southeast Asia", ["Indonesia", "Malaysia", "Thailand", "Vietnam", "Philippines"]],
+  ["Other Asia", ["India", "Pakistan", "Bangladesh", "Japan", "South Korea", "Taiwan"]],
+  ["Oceania", ["Australia"]],
+  ["Other", null]
+];
+const WORLD_TRADE_NOTE = 'World imports and world exports are not equal. USDA adds countries on local marketing years, so beginning stocks plus production minus domestic use is not ending stocks.';
 function productsPublished(list, country){
   return list.filter(oil=>{
     const years = DATA[oil] && DATA[oil][country];
@@ -1110,6 +1194,7 @@ function balanceOptions(comm){
     if(comm==='Wheat' && c==='United States') opts.push({id:'__us_class', label:'US by class', kind:'class'});
     if(comm==='Rapeseed/Canola' && c==='Canada') opts.push({id:'__cgc', label:'CGC', kind:'cgcbal'});
   });
+  if(countries.China && !opts.some(o=>o.id==='China')) opts.push({id:'China', label:'China', kind:'origin'});
   return opts;
 }
 function loadWheatClass(){
@@ -1432,22 +1517,39 @@ function refreshBalance(){
   }
   let inner = '';
   let allNamed = [];
+  let tools = '';
+  const onWorld = selected.id==='World';
   if(selected.kind==='exporters'){
     const names = (EXPORTERS[comm]||[]).filter(c=>countries[c]);
     inner = buildExpandableAggregate(comm, countries, names, years, yearsAll);
   } else if(selected.id){
     allNamed = selected.kind==='origin' ? ((SHEET_PRODUCTS[comm]||{})[selected.id]||[]) : [];
-    const breakout = allNamed.length>1 ? {country:selected.id, products:allNamed} : null;
-    inner = buildBalanceTable(comm, y=>((countries[selected.id]||{})[y]), years, true, yearsAll, selected.id==='World', breakout);
+    const breakout = {};
+    if(allNamed.length>1){
+      breakout.country = selected.id;
+      breakout.products = allNamed;
+    }
+    let yearFn = y => ((countries[selected.id]||{})[y]);
+    if(onWorld){
+      tools = worldScopeToggle();
+      breakout.regions = true;
+      breakout.countries = countries;
+      breakout.exChina = worldExChina;
+      if(worldExChina){
+        breakout.calculated = true;
+        yearFn = y => subtractPublished((countries.World||{})[y], (countries.China||{})[y]);
+      }
+    }
+    inner = buildBalanceTable(comm, yearFn, years, true, yearsAll, onWorld, (breakout.products || breakout.regions) ? breakout : null);
   }
   const produced = allNamed.length ? producedProducts(allNamed, selected.id, years) : null;
-  const title = selected.kind==='exporters' ? 'Major exporters' : selected.label;
+  const title = selected.kind==='exporters' ? 'Major exporters' : (onWorld && worldExChina ? 'World ex-China' : selected.label);
   const sub = selected.kind==='exporters'
     ? (EXPORTERS[comm]||[]).filter(c=>countries[c]).join(', ')
     : (selected.kind==='origin' ? originProductSub(comm, selected.id, produced) : unitLabel());
-  const prov = usdaProv(when);
+  const prov = usdaProv(when, onWorld ? [WORLD_TRADE_NOTE, regionMembershipNote()] : []);
   const subTip = (selected.kind==='origin' && allNamed.length>1) ? 'Products with non-zero production in a year shown.' : '';
-  html += panelWrap(title, sub, inner, prov, subTip);
+  html += panelWrap(title, sub, inner, prov, subTip, null, tools);
   el.innerHTML = html;
 }
 function appendCanolaWeekly(root){
@@ -1648,6 +1750,12 @@ function wireUsda(root){
       refreshOrigin();
       return;
     }
+    const scope = ev.target.closest('#world-scope .tbtn');
+    if(scope && root.contains(scope)){
+      worldExChina = scope.dataset.scope==='exchina';
+      refreshBalance();
+      return;
+    }
     const bal = ev.target.closest('#balance-toggle .tbtn');
     if(bal && root.contains(bal)){
       balancePick[currentComm] = bal.dataset.bal;
@@ -1810,11 +1918,12 @@ function usdaStatus(comm){
   ];
   return {parts, stale};
 }
-function usdaProv(asof){
+function usdaProv(asof, extra){
   const lead = asof ? ['As of '+asof] : [];
-  if(!DATA || !DATA._meta) return provMark([...lead, 'Source: USDA PSD','Release: —','Last fetch: —', STU_DEF], null);
+  const more = extra || [];
+  if(!DATA || !DATA._meta) return provMark([...lead, 'Source: USDA PSD','Release: —','Last fetch: —', STU_DEF, ...more], null);
   const s = usdaStatus(typeof currentComm==='undefined' ? 'Wheat' : currentComm);
-  return provMark([...lead, 'Source: USDA PSD', ...s.parts, STU_DEF], s.stale);
+  return provMark([...lead, 'Source: USDA PSD', ...s.parts, STU_DEF, ...more], s.stale);
 }
 function cftcReleaseDate(){
   const raw = (typeof CFTC_DATA!=='undefined' && CFTC_DATA && CFTC_DATA._meta) ? CFTC_DATA._meta.release_date : null;
@@ -3877,6 +3986,14 @@ function renderCombinedComplex(root, list, exporters, title){
     bag[c] = countries[c];
     SHEET_PRODUCTS[title][c] = productsPublished(list, c);
   });
+  const chinaBag = combinedBag(list, (oil, yr)=>{
+    const cd = DATA[oil] && DATA[oil].China;
+    return cd ? cd[yr] : null;
+  });
+  if(chinaBag && Object.keys(chinaBag).length){
+    bag.China = chinaBag;
+    SHEET_PRODUCTS[title].China = productsPublished(list, 'China');
+  }
   DATA[title] = bag;
   HOME[title] = names.includes('United States') ? 'United States' : names[0];
   EXPORTERS[title] = names;
