@@ -119,6 +119,23 @@ function modelProduction(comm, model){
   if(comm==='Cotton' || comm==='Coffee') return null;
   return model.production_1000mt;
 }
+const MODEL_HOVER = 'Model estimate (trend + condition).';
+function harvestedThousandAcres(rec){
+  if(!rec) return null;
+  if(rec.ah_ac!=null && !isNaN(Number(rec.ah_ac))) return Number(rec.ah_ac);
+  if(typeof acresK==='function') return acresK(getRaw(rec,'ah'));
+  return null;
+}
+function modelCrop(comm, country, year, area){
+  if(typeof paceYieldProduction!=='function' || typeof YIELD_MODEL==='undefined' || !YIELD_MODEL) return null;
+  if(comm==='Cotton') return paceYieldProduction(YIELD_MODEL, comm, country, year, area, 480, 'yield_lb_ac');
+  const per = (typeof BU_PER_MT!=='undefined' && BU_PER_MT[comm]) || null;
+  if(!per) return null;
+  return paceYieldProduction(YIELD_MODEL, comm, country, year, area, per, 'yield_bu_ac');
+}
+function cellLead(item){
+  return item && item.kind==='model' ? MODEL_HOVER+' ' : 'Pace-implied. ';
+}
 function thousandNote(v){
   if(v==null || isNaN(v)) return '';
   return Math.round(v).toLocaleString()+' thousand tonnes';
@@ -126,8 +143,12 @@ function thousandNote(v){
 function usPacePack(comm, country, year){
   const rec = DATA && DATA[comm] && DATA[comm][country] && DATA[comm][country][year];
   if(!rec) return null;
-  const bs = getRaw(rec,'bs'), pr = getRaw(rec,'pr'), im = getRaw(rec,'im');
+  const bs = getRaw(rec,'bs'), prPub = getRaw(rec,'pr'), im = getRaw(rec,'im');
   const dcPub = getRaw(rec,'dc'), exPub = getRaw(rec,'ex');
+  const modeled = modelCrop(comm, country, year, harvestedThousandAcres(rec));
+  const yldSub = !!(modeled && modeled.yield_per_ac!=null);
+  const prSub = !!(modeled && modeled.production!=null);
+  const pr = prSub ? modeled.production : prPub;
   const name = FAS_BALANCE[comm];
   const exp = name ? seriesProjection1000(name, wasdeForecast1000(name)) : null;
   const exSub = !!(exp && exp.v!=null && !exp.early);
@@ -136,8 +157,9 @@ function usPacePack(comm, country, year){
   const dcSub = !!(nass && nass.forecast_1000mt!=null && nass.value_1000mt!=null && dcPub!=null);
   const dc = dcSub ? paceDomestic(dcPub, nass.forecast_1000mt, nass.value_1000mt) : dcPub;
   const ended = paceBalance(bs, pr, im, dc, ex);
-  const substituted = exSub || dcSub;
+  const substituted = exSub || dcSub || prSub;
   const bits = [];
+  if(prSub) bits.push('production is published area harvested times the model yield');
   if(exSub) bits.push('exports are the seasonal projection of FAS shipments');
   if(dcSub) bits.push('domestic use keeps the published total, with '+nass.label+' replaced by its pace');
   if(!bits.length) bits.push('no pace figure replaced a published line');
@@ -146,6 +168,9 @@ function usPacePack(comm, country, year){
     ? 'Published domestic use minus the WASDE '+nass.label.toLowerCase()+' ('+thousandNote(nass.forecast_1000mt)+'), plus the pace ('+thousandNote(nass.value_1000mt)+'). '+(nass.note||'')
     : '';
   return {
+    yield: yldSub ? {v:modeled.yield_per_ac, implied:true, kind:'model', note:MODEL_HOVER} : null,
+    pr: prSub ? {v:pr, implied:true, kind:'model', note:MODEL_HOVER+' Published area harvested times the model yield.'} : null,
+    supply: prSub && ended ? {v:ended.supply, implied:true, note:flow} : null,
     ex: exSub ? {v:ex, implied:true, note:'Seasonal projection of FAS shipments replaced the published export estimate.'} : null,
     dc: dcSub ? {v:dc, implied:true, note:dcNote} : null,
     use: substituted && ended ? {v:ended.use, implied:true, note:flow} : null,
@@ -189,10 +214,11 @@ function balancePaceCells(comm, row, latestRec, pacePack, valFromYd, publishedOv
   const roundShown = v => v==null ? null : (dec ? Number(v.toFixed(dec)) : Math.round(v));
   const delta = (shown!=null && published!=null) ? roundShown(shown)-roundShown(published) : null;
   const text = row.type==='stu' ? fmtStu(shown) : (row.yield ? fmt2(shown) : fmt(shown));
-  const bit = item.note ? (/\.$/.test(item.note) ? item.note+' ' : item.note+'. ') : '';
-  const title = 'Pace-implied. '+bit+paceDiffPhrase(delta, dec, row.type==='stu');
+  const bit = item.kind==='model' ? '' : (item.note ? (/\.$/.test(item.note) ? item.note+' ' : item.note+'. ') : '');
+  const extra = item.kind==='model' && item.note && item.note!==MODEL_HOVER ? item.note.replace(MODEL_HOVER,'').trim()+' ' : '';
+  const title = cellLead(item)+extra+bit+paceDiffPhrase(delta, dec, row.type==='stu');
   const cText = delta==null ? na() : fmtChg(delta, dec)+(row.type==='stu' && Number(delta.toFixed(1))!==0 ? 'pp' : '');
-  return `<td class="grp-l" title="${escAttr(title)}">${text}</td><td class="${chgClass(delta, dec)}" title="Pace-implied. Pace minus the published estimate.">${cText}</td>`;
+  return `<td class="grp-l" title="${escAttr(title)}">${text}</td><td class="${chgClass(delta, dec)}" title="${escAttr(cellLead(item)+'Pace minus the published estimate.')}">${cText}</td>`;
 }
 function paceHead(forecastName, basis){
   const cols = [
@@ -349,17 +375,28 @@ function canadaPacePack(){
   const crushSub = !!(crushItem && crushItem.v!=null);
   const exp = expSub ? expItem.v : expPub;
   const dom = crushSub ? paceDomestic(domPub, fi, crushItem.v) : domPub;
-  const supply = rec.supply!=null ? Number(rec.supply) : null;
+  const supplyPub = rec.supply!=null ? Number(rec.supply) : null;
   const beg = typeof canadaLine==='function' ? canadaLine(rec, {k:'beg'}).v : null;
-  const prod = canadaPublished(rec, 'prod');
+  const prodPub = canadaPublished(rec, 'prod');
   const imp = canadaPublished(rec, 'imp');
-  const ended = paceBalance(beg, prod, imp, dom, exp, supply);
-  const substituted = expSub || crushSub;
+  const area = typeof canadaLine==='function' ? canadaLine(rec, {kind:'area'}).v : null;
+  const year = crop.forecast_year;
+  const modeled = modelCrop('Rapeseed/Canola', 'Canada', year, area) || modelCrop('Canola', 'Canada', year, area);
+  const yldSub = !!(modeled && modeled.yield_per_ac!=null);
+  const prSub = !!(modeled && modeled.production!=null);
+  const prod = prSub ? modeled.production : prodPub;
+  const ended = paceBalance(beg, prod, imp, dom, exp, prSub ? null : supplyPub);
+  const substituted = expSub || crushSub || prSub;
   const bits = [];
+  if(prSub) bits.push('production is published area harvested times the model yield');
   if(expSub) bits.push('exports are the CGC seasonal projection');
   if(crushSub) bits.push('food and industrial use is the CGC crush pace');
-  const flow = (bits.join(', and ').replace(/^./, s=>s.toUpperCase())||'No pace figure replaced a published line')+'. Ending stocks are published supply minus total use.';
+  const stockLine = prSub ? 'Ending stocks are beginning stocks plus model production plus imports, minus total use.' : 'Ending stocks are published supply minus total use.';
+  const flow = (bits.join(', and ').replace(/^./, s=>s.toUpperCase())||'No pace figure replaced a published line')+'. '+stockLine;
   return {
+    yield: yldSub ? {v:modeled.yield_per_ac, implied:true, kind:'model', note:MODEL_HOVER} : null,
+    prod: prSub ? {v:prod, implied:true, kind:'model', note:MODEL_HOVER+' Published area harvested times the model yield.'} : null,
+    supply: prSub && ended ? {v:ended.supply, implied:true, note:flow} : null,
     exp: expSub ? Object.assign({implied:true}, expItem) : null,
     ind: crushSub ? Object.assign({implied:true}, crushItem) : null,
     dom: crushSub && dom!=null ? {v:dom, implied:true, note:'Published domestic use, with food and industrial replaced by the crush pace.'} : null,
@@ -387,9 +424,11 @@ function canadaPacePair(row, pack, published){
   const base = canadaShown(published, row);
   const delta = (shown!=null && base!=null) ? shown-base : null;
   const dec = (row.pct || row.kind==='yield' || (row.vol && currentUnit!=='bu')) ? 1 : 0;
-  const bit = item.note ? (/\.$/.test(item.note) ? item.note+' ' : item.note+'. ') : '';
-  const title = 'Pace-implied. '+bit+paceDiffPhrase(delta, dec, !!row.pct);
-  return `<td class="grp-l" title="${escAttr(title)}">${canadaText(item.v, row)}</td><td class="${chgClass(delta, dec)}" title="Pace-implied. Pace minus the published estimate.">${canadaChgText(delta, row)}</td>`;
+  const bit = item.kind==='model' ? '' : (item.note ? (/\.$/.test(item.note) ? item.note+' ' : item.note+'. ') : '');
+  const extra = item.kind==='model' && item.note && item.note!==MODEL_HOVER ? item.note.replace(MODEL_HOVER,'').trim()+' ' : '';
+  const title = cellLead(item)+extra+bit+paceDiffPhrase(delta, dec, !!row.pct);
+  const chgLead = cellLead(item)+'Pace minus the published estimate.';
+  return `<td class="grp-l" title="${escAttr(title)}">${canadaText(item.v, row)}</td><td class="${chgClass(delta, dec)}" title="${escAttr(chgLead)}">${canadaChgText(delta, row)}</td>`;
 }
 function wheatClassPacePack(className, year){
   const fas = CLASS_FAS[className];

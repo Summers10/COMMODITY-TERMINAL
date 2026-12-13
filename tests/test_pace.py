@@ -10,6 +10,7 @@ from scripts.pace import (
     cgc_pace_row,
     pace_balance,
     pace_domestic,
+    pace_yield_production,
     cgc_shares,
     esr_week,
     fas_shares,
@@ -321,6 +322,47 @@ def test_pace_sheet_keeps_published_lines_and_swaps_only_the_component():
     assert abs(bal["end"] - (rec["supply"] - dom - exp)) < 1e-6
     assert bal["end"] != rec["end"]
     assert bal["stu"] != rec["su"]
+
+
+def test_model_yield_times_published_area_and_is_absent_without_the_file():
+    """Production is harvested area times the model yield. The file's own production is ignored."""
+    area, factor = 85900, 36.7437
+    fixture = {"rows": [{
+        "commodity": "Soybeans", "country": "United States", "year": "2026",
+        "yield_bu_ac": 50, "production_1000mt": 1,
+    }]}
+    assert pace_yield_production(None, "Soybeans", "United States", "2026", area, factor) is None
+    assert pace_yield_production({}, "Soybeans", "United States", "2026", area, factor) is None
+    got = pace_yield_production(fixture, "Soybeans", "United States", "2026", area, factor)
+    assert got["yield_per_ac"] == 50
+    assert got["production"] == area * 50 / factor
+    assert got["production"] != 1
+    missing_area = pace_yield_production(fixture, "Soybeans", "United States", "2026", None, factor)
+    assert missing_area["yield_per_ac"] == 50 and missing_area["production"] is None
+    published = 124480
+    base = pace_balance(8580, published, 680, 78210, 47360)
+    paced = pace_balance(8580, got["production"], 680, 78210, 47360)
+    assert abs((paced["end"] - base["end"]) - (got["production"] - published)) < 1e-6
+    cotton = {"rows": [{
+        "commodity": "Cotton", "country": "United States", "year": "2026", "yield_lb_ac": 900,
+    }]}
+    bales = pace_yield_production(cotton, "Cotton", "United States", "2026", 8000, 480, "yield_lb_ac")
+    assert bales["production"] == 8000 * 900 / 480
+    view = (ROOT / "js" / "pace_view.js").read_text(encoding="utf-8")
+    assert "Model estimate (trend + condition)" in view
+    script = r"""
+const api = require('./js/pace.js');
+const area = 85900, factor = 36.7437;
+const fixture = {rows:[{commodity:'Soybeans', country:'United States', year:'2026', yield_bu_ac:50, production_1000mt:1}]};
+const got = api.paceYieldProduction(fixture, 'Soybeans', 'United States', '2026', area, factor, 'yield_bu_ac');
+const none = api.paceYieldProduction(null, 'Soybeans', 'United States', '2026', area, factor, 'yield_bu_ac');
+process.stdout.write(JSON.stringify({got:got, none:none}));
+"""
+    proc = subprocess.run(["node", "-e", script], cwd=ROOT, check=True, capture_output=True, text=True)
+    js = json.loads(proc.stdout)
+    assert js["none"] is None
+    assert abs(js["got"]["production"] - got["production"]) < 1e-6
+    assert js["got"]["yield_per_ac"] == 50
 
 
 def test_canola_pace_copy_does_not_mention_usda():

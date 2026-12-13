@@ -64,6 +64,18 @@
     if(componentN==null || paceN==null) return publishedN;
     return publishedN-componentN+paceN;
   }
+  function modelProduction(area1000Ac, yieldPerAc, perUnit){
+    const area = num(area1000Ac), yld = num(yieldPerAc), factor = num(perUnit);
+    if(area==null || yld==null || !factor) return null;
+    return area*yld/factor;
+  }
+  function paceYieldProduction(model, commodity, country, year, area1000Ac, perUnit, yieldKey){
+    const found = yieldLookup(model, commodity, country, year);
+    if(!found) return null;
+    const yld = num(found[yieldKey||'yield_bu_ac']);
+    if(yld==null) return null;
+    return {yield_per_ac:yld, production:modelProduction(area1000Ac, yld, perUnit)};
+  }
   function paceBalance(bs, pr, im, dc, ex, supply){
     const parts = {bs:num(bs), pr:num(pr), im:num(im), dc:num(dc), ex:num(ex)};
     if(parts.bs==null || parts.pr==null || parts.im==null || parts.dc==null || parts.ex==null) return null;
@@ -362,6 +374,7 @@
     EARLY_WEEKS:EARLY_WEEKS, CGC_WEEKS:CGC_WEEKS, ESR_WEEKS:ESR_WEEKS,
     paceMetrics:paceMetrics, paceEnding:paceEnding, canolaDomestic:canolaDomestic,
     paceDomestic:paceDomestic, paceBalance:paceBalance,
+    modelProduction:modelProduction, paceYieldProduction:paceYieldProduction,
     esrWeek:esrWeek, trailingWeekly:trailingWeekly, cgcPaceRow:cgcPaceRow,
     fasShares:fasShares, buildSeriesPace:buildSeriesPace, fasInt:fasInt,
     yieldLookup:yieldLookup, processingLookup:processingLookup,

@@ -132,8 +132,39 @@ def pace_domestic(published, component, pace):
     return published_n - component_n + pace_n
 
 
+def model_production(area_1000_ac, yield_per_ac, per_unit):
+    """Production in the sheet's unit from published area and a yield per acre.
+
+    Thousand acres times bushels per acre, divided by bushels per tonne, is
+    thousand tonnes. Thousand acres times pounds per acre, divided by 480,
+    is thousand 480-pound bales.
+    """
+    area, yld, factor = _num(area_1000_ac), _num(yield_per_ac), _num(per_unit)
+    if area is None or yld is None or not factor:
+        return None
+    return area * yld / factor
+
+
+def pace_yield_production(model, commodity, country, year, area_1000_ac, per_unit, yield_key="yield_bu_ac"):
+    """Model yield, and production as published area times that yield.
+
+    A production figure stored on the model is not used. No yield, or no
+    area, leaves production unpublished so the sheet keeps the estimate.
+    """
+    found = yield_lookup(model, commodity, country, year)
+    if not found:
+        return None
+    yld = _num(found.get(yield_key))
+    if yld is None:
+        return None
+    return {
+        "yield_per_ac": yld,
+        "production": model_production(area_1000_ac, yld, per_unit),
+    }
+
+
 def pace_balance(bs, pr, im, dc, ex, supply=None):
-    """Ending stocks are supply minus total use. Production is never a pace input."""
+    """Ending stocks are supply minus total use. Production may be the model."""
     parts = {"bs": _num(bs), "pr": _num(pr), "im": _num(im), "dc": _num(dc), "ex": _num(ex)}
     if any(v is None for v in parts.values()):
         return None
