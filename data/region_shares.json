@@ -1,0 +1,934 @@
+{
+  "fetched_at": "2026-12-13T01:18Z",
+  "crops": {
+    "Corn": {
+      "Alabama": {
+        "pct": 0.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Arizona": {
+        "pct": 0.0,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Arkansas": {
+        "pct": 0.8,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "California": {
+        "pct": 0.1,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Colorado": {
+        "pct": 1.0,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Delaware": {
+        "pct": 0.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Florida": {
+        "pct": 0.1,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Georgia": {
+        "pct": 0.5,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Idaho": {
+        "pct": 0.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Illinois": {
+        "pct": 13.8,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Indiana": {
+        "pct": 6.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Iowa": {
+        "pct": 16.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Kansas": {
+        "pct": 5.5,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Kentucky": {
+        "pct": 1.4,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Louisiana": {
+        "pct": 0.9,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Maryland": {
+        "pct": 0.4,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Michigan": {
+        "pct": 2.1,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Minnesota": {
+        "pct": 10.0,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Mississippi": {
+        "pct": 0.9,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Missouri": {
+        "pct": 4.0,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Montana": {
+        "pct": 0.1,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Nebraska": {
+        "pct": 11.9,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "New Jersey": {
+        "pct": 0.1,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "New Mexico": {
+        "pct": 0.0,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "New York": {
+        "pct": 0.4,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "North Carolina": {
+        "pct": 0.8,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "North Dakota": {
+        "pct": 4.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Ohio": {
+        "pct": 3.4,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Oklahoma": {
+        "pct": 0.4,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Oregon": {
+        "pct": 0.1,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Pennsylvania": {
+        "pct": 0.6,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "South Carolina": {
+        "pct": 0.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "South Dakota": {
+        "pct": 6.4,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Tennessee": {
+        "pct": 0.8,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Texas": {
+        "pct": 1.7,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Utah": {
+        "pct": 0.0,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Virginia": {
+        "pct": 0.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Washington": {
+        "pct": 0.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "West Virginia": {
+        "pct": 0.0,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Wisconsin": {
+        "pct": 3.6,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Wyoming": {
+        "pct": 0.0,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Alberta": {
+        "pct": 1.0,
+        "year": 2026,
+        "source": "Statistics Canada table 32-10-0359, production in metric tonnes",
+        "url": "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip",
+        "of": "Canadian"
+      },
+      "Manitoba": {
+        "pct": 14.6,
+        "year": 2026,
+        "source": "Statistics Canada table 32-10-0359, production in metric tonnes",
+        "url": "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip",
+        "of": "Canadian"
+      },
+      "France": {
+        "pct": 23.2,
+        "year": 2025,
+        "source": "Eurostat apro_cpsh1, harvested production, EU standard humidity",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/apro_cpsh1?format=JSON&lang=en&crops=C1500&strucpro=HPRD_HUMD_EU_THS_T&geo=FR&geo=DE&geo=PL&geo=RO&geo=EU27_2020&sinceTimePeriod=2018",
+        "of": "EU"
+      },
+      "Germany": {
+        "pct": 8.3,
+        "year": 2025,
+        "source": "Eurostat apro_cpsh1, harvested production, EU standard humidity",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/apro_cpsh1?format=JSON&lang=en&crops=C1500&strucpro=HPRD_HUMD_EU_THS_T&geo=FR&geo=DE&geo=PL&geo=RO&geo=EU27_2020&sinceTimePeriod=2018",
+        "of": "EU"
+      },
+      "Poland": {
+        "pct": 17.4,
+        "year": 2025,
+        "source": "Eurostat apro_cpsh1, harvested production, EU standard humidity",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/apro_cpsh1?format=JSON&lang=en&crops=C1500&strucpro=HPRD_HUMD_EU_THS_T&geo=FR&geo=DE&geo=PL&geo=RO&geo=EU27_2020&sinceTimePeriod=2018",
+        "of": "EU"
+      },
+      "Romania": {
+        "pct": 11.5,
+        "year": 2025,
+        "source": "Eurostat apro_cpsh1, harvested production, EU standard humidity",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/apro_cpsh1?format=JSON&lang=en&crops=C1500&strucpro=HPRD_HUMD_EU_THS_T&geo=FR&geo=DE&geo=PL&geo=RO&geo=EU27_2020&sinceTimePeriod=2018",
+        "of": "EU"
+      }
+    },
+    "Soybeans": {
+      "Alabama": {
+        "pct": 0.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Arkansas": {
+        "pct": 3.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Delaware": {
+        "pct": 0.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Georgia": {
+        "pct": 0.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Illinois": {
+        "pct": 15.0,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Indiana": {
+        "pct": 7.6,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Iowa": {
+        "pct": 14.0,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Kansas": {
+        "pct": 4.6,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Kentucky": {
+        "pct": 1.8,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Louisiana": {
+        "pct": 1.0,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Maryland": {
+        "pct": 0.5,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Michigan": {
+        "pct": 2.4,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Minnesota": {
+        "pct": 8.7,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Mississippi": {
+        "pct": 2.4,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Missouri": {
+        "pct": 6.5,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Nebraska": {
+        "pct": 7.4,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "New Jersey": {
+        "pct": 0.1,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "New York": {
+        "pct": 0.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "North Carolina": {
+        "pct": 1.4,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "North Dakota": {
+        "pct": 5.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Ohio": {
+        "pct": 6.1,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Oklahoma": {
+        "pct": 0.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Pennsylvania": {
+        "pct": 0.6,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "South Carolina": {
+        "pct": 0.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "South Dakota": {
+        "pct": 5.6,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Tennessee": {
+        "pct": 1.5,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Texas": {
+        "pct": 0.1,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Virginia": {
+        "pct": 0.5,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Wisconsin": {
+        "pct": 2.7,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Saskatchewan": {
+        "pct": 0.7,
+        "year": 2026,
+        "source": "Statistics Canada table 32-10-0359, production in metric tonnes",
+        "url": "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip",
+        "of": "Canadian"
+      },
+      "Manitoba": {
+        "pct": 28.1,
+        "year": 2026,
+        "source": "Statistics Canada table 32-10-0359, production in metric tonnes",
+        "url": "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip",
+        "of": "Canadian"
+      }
+    },
+    "Wheat": {
+      "Alabama": {
+        "pct": 0.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Arizona": {
+        "pct": 0.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Arkansas": {
+        "pct": 0.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "California": {
+        "pct": 0.6,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Colorado": {
+        "pct": 3.6,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Delaware": {
+        "pct": 0.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Georgia": {
+        "pct": 0.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Idaho": {
+        "pct": 5.4,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Illinois": {
+        "pct": 3.1,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Indiana": {
+        "pct": 1.1,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Kansas": {
+        "pct": 17.5,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Kentucky": {
+        "pct": 1.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Maryland": {
+        "pct": 0.6,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Michigan": {
+        "pct": 2.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Minnesota": {
+        "pct": 3.8,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Mississippi": {
+        "pct": 0.1,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Missouri": {
+        "pct": 1.9,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Montana": {
+        "pct": 9.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Nebraska": {
+        "pct": 1.9,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "New Mexico": {
+        "pct": 0.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "New York": {
+        "pct": 0.4,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "North Carolina": {
+        "pct": 0.8,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "North Dakota": {
+        "pct": 16.8,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Ohio": {
+        "pct": 2.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Oklahoma": {
+        "pct": 5.4,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Oregon": {
+        "pct": 2.6,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Pennsylvania": {
+        "pct": 0.7,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "South Carolina": {
+        "pct": 0.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "South Dakota": {
+        "pct": 3.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Tennessee": {
+        "pct": 1.0,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Texas": {
+        "pct": 4.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Utah": {
+        "pct": 0.3,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Virginia": {
+        "pct": 0.2,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Washington": {
+        "pct": 7.1,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Wisconsin": {
+        "pct": 1.0,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Wyoming": {
+        "pct": 0.1,
+        "year": 2025,
+        "source": "NASS Crop Production Annual Summary",
+        "url": "https://esmis.nal.usda.gov/sites/default/release-files/795725/cropan26.txt",
+        "of": "US"
+      },
+      "Saskatchewan": {
+        "pct": 48.0,
+        "year": 2026,
+        "source": "Statistics Canada table 32-10-0359, production in metric tonnes",
+        "url": "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip",
+        "of": "Canadian"
+      },
+      "Alberta": {
+        "pct": 30.5,
+        "year": 2026,
+        "source": "Statistics Canada table 32-10-0359, production in metric tonnes",
+        "url": "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip",
+        "of": "Canadian"
+      },
+      "Manitoba": {
+        "pct": 12.7,
+        "year": 2026,
+        "source": "Statistics Canada table 32-10-0359, production in metric tonnes",
+        "url": "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip",
+        "of": "Canadian"
+      },
+      "France": {
+        "pct": 24.0,
+        "year": 2025,
+        "source": "Eurostat apro_cpsh1, harvested production, EU standard humidity",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/apro_cpsh1?format=JSON&lang=en&crops=C1100&strucpro=HPRD_HUMD_EU_THS_T&geo=FR&geo=DE&geo=PL&geo=RO&geo=EU27_2020&sinceTimePeriod=2018",
+        "of": "EU"
+      },
+      "Germany": {
+        "pct": 16.2,
+        "year": 2025,
+        "source": "Eurostat apro_cpsh1, harvested production, EU standard humidity",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/apro_cpsh1?format=JSON&lang=en&crops=C1100&strucpro=HPRD_HUMD_EU_THS_T&geo=FR&geo=DE&geo=PL&geo=RO&geo=EU27_2020&sinceTimePeriod=2018",
+        "of": "EU"
+      },
+      "Poland": {
+        "pct": 9.3,
+        "year": 2025,
+        "source": "Eurostat apro_cpsh1, harvested production, EU standard humidity",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/apro_cpsh1?format=JSON&lang=en&crops=C1100&strucpro=HPRD_HUMD_EU_THS_T&geo=FR&geo=DE&geo=PL&geo=RO&geo=EU27_2020&sinceTimePeriod=2018",
+        "of": "EU"
+      },
+      "Romania": {
+        "pct": 8.1,
+        "year": 2025,
+        "source": "Eurostat apro_cpsh1, harvested production, EU standard humidity",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/apro_cpsh1?format=JSON&lang=en&crops=C1100&strucpro=HPRD_HUMD_EU_THS_T&geo=FR&geo=DE&geo=PL&geo=RO&geo=EU27_2020&sinceTimePeriod=2018",
+        "of": "EU"
+      }
+    },
+    "Oats": {
+      "Saskatchewan": {
+        "pct": 44.5,
+        "year": 2026,
+        "source": "Statistics Canada table 32-10-0359, production in metric tonnes",
+        "url": "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip",
+        "of": "Canadian"
+      },
+      "Alberta": {
+        "pct": 24.5,
+        "year": 2026,
+        "source": "Statistics Canada table 32-10-0359, production in metric tonnes",
+        "url": "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip",
+        "of": "Canadian"
+      },
+      "Manitoba": {
+        "pct": 21.0,
+        "year": 2026,
+        "source": "Statistics Canada table 32-10-0359, production in metric tonnes",
+        "url": "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip",
+        "of": "Canadian"
+      }
+    },
+    "Rapeseed/Canola": {
+      "Saskatchewan": {
+        "pct": 57.4,
+        "year": 2026,
+        "source": "Statistics Canada table 32-10-0359, production in metric tonnes",
+        "url": "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip",
+        "of": "Canadian"
+      },
+      "Alberta": {
+        "pct": 28.4,
+        "year": 2026,
+        "source": "Statistics Canada table 32-10-0359, production in metric tonnes",
+        "url": "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip",
+        "of": "Canadian"
+      },
+      "Manitoba": {
+        "pct": 13.3,
+        "year": 2026,
+        "source": "Statistics Canada table 32-10-0359, production in metric tonnes",
+        "url": "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip",
+        "of": "Canadian"
+      },
+      "France": {
+        "pct": 23.4,
+        "year": 2025,
+        "source": "Eurostat apro_cpsh1, harvested production, EU standard humidity",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/apro_cpsh1?format=JSON&lang=en&crops=I1110&strucpro=HPRD_HUMD_EU_THS_T&geo=FR&geo=DE&geo=PL&geo=RO&geo=EU27_2020&sinceTimePeriod=2018",
+        "of": "EU"
+      },
+      "Germany": {
+        "pct": 20.0,
+        "year": 2025,
+        "source": "Eurostat apro_cpsh1, harvested production, EU standard humidity",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/apro_cpsh1?format=JSON&lang=en&crops=I1110&strucpro=HPRD_HUMD_EU_THS_T&geo=FR&geo=DE&geo=PL&geo=RO&geo=EU27_2020&sinceTimePeriod=2018",
+        "of": "EU"
+      },
+      "Poland": {
+        "pct": 17.5,
+        "year": 2025,
+        "source": "Eurostat apro_cpsh1, harvested production, EU standard humidity",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/apro_cpsh1?format=JSON&lang=en&crops=I1110&strucpro=HPRD_HUMD_EU_THS_T&geo=FR&geo=DE&geo=PL&geo=RO&geo=EU27_2020&sinceTimePeriod=2018",
+        "of": "EU"
+      },
+      "Romania": {
+        "pct": 11.6,
+        "year": 2025,
+        "source": "Eurostat apro_cpsh1, harvested production, EU standard humidity",
+        "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/apro_cpsh1?format=JSON&lang=en&crops=I1110&strucpro=HPRD_HUMD_EU_THS_T&geo=FR&geo=DE&geo=PL&geo=RO&geo=EU27_2020&sinceTimePeriod=2018",
+        "of": "EU"
+      }
+    }
+  },
+  "errors": [],
+  "note": "Share of the country's, or the EU's, published production. A missing region was not in that file."
+}

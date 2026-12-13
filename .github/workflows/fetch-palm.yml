@@ -1,0 +1,54 @@
+name: Fetch MPOB palm
+
+on:
+  schedule:
+    # MPOB usually publishes the previous month around the 10th.
+    - cron: '20 4 10-14 * *'
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fetch-palm.yml'
+      - 'scripts/fetch_palm.py'
+      - 'scripts/not_released.py'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: fetch-palm
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: MPOB
+        id: fetch
+        run: python scripts/fetch_palm.py
+      - name: Build signals
+        if: steps.fetch.outcome == 'success'
+        run: python scripts/build_signals.py
+      - name: Trust audit
+        id: trust
+        if: steps.fetch.outcome == 'success'
+        run: python -m pytest -q tests
+      - name: Commit
+        id: commit
+        if: steps.trust.outcome == 'success' && github.ref == 'refs/heads/main'
+        run: bash scripts/commit_fetch.sh "Update MPOB palm $(date -u +%Y-%m-%dT%H:%MZ)" data/palm.json
+      - name: Publish the data commit
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main

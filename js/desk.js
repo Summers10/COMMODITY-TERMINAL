@@ -1,6 +1,26 @@
 /* Processing tables: NASS crush, EIA ethanol, flour milling.
    Figures are the published ones. A dash is a month the report did not print. */
+let REGION_SHARES = null;
+let shareState = 'idle';
+function ensureShares(){
+  if(shareState!=='idle') return;
+  shareState = 'loading';
+  fetch('data/region_shares.json').then(r=>r.ok?r.json():null).catch(()=>null).then(data=>{
+    REGION_SHARES = data || {crops:{}};
+    shareState = 'ready';
+    if(typeof render==='function') render();
+  });
+}
+function shareCell(comm, region){
+  ensureShares();
+  const row = REGION_SHARES && REGION_SHARES.crops && REGION_SHARES.crops[comm] && REGION_SHARES.crops[comm][region];
+  if(!row || row.pct==null) return `<td title="Not available">${na()}</td>`;
+  const tip = region+', '+Number(row.pct).toFixed(1)+'% of '+row.of+' '+comm+' production, '+row.year+'. '+row.source+'.';
+  return `<td title="${escAttr(tip)}">${Number(row.pct).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1})}%</td>`;
+}
+
 let CROP_PROGRESS = null;
+let PALM = null;
 let processingState = 'idle';
 
 function deskLoad(){
@@ -8,10 +28,14 @@ function deskLoad(){
   processingState = 'loading';
   Promise.all([
     fetch('data/processing.json').then(r=>r.ok?r.json():null).catch(()=>null),
-    fetch('data/crop_progress.json').then(r=>r.ok?r.json():null).catch(()=>null)
+    fetch('data/crop_progress.json').then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch('data/yield_model.json').then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch('data/palm.json').then(r=>r.ok?r.json():null).catch(()=>null)
   ]).then(pair=>{
     PROCESSING = pair[0];
     CROP_PROGRESS = pair[1];
+    YIELD_MODEL = pair[2];
+    PALM = pair[3];
     processingState = (PROCESSING || CROP_PROGRESS) ? 'ready' : 'failed';
     if(typeof render==='function') render();
   });
@@ -268,15 +292,116 @@ function renderProgress(comm){
   return html;
 }
 
+function renderYield(comm){
+  if(!YIELD_MODEL || !YIELD_MODEL.rows) return '';
+  const rows = YIELD_MODEL.rows.filter(r=>r.commodity===comm);
+  if(!rows.length) return '';
+  let html = `<div class="sec-hdr" title="${escAttr(YIELD_MODEL.note||'')}"><span>Yield model</span><span class="sec-asof">model</span></div>`;
+  const weights = [1.6, 1, 1, 1, 1, 1.3];
+  let table = `<table class="term-table bal-table">${fitColgroup(weights)}<thead><tr>`;
+  table += `<th style="text-align:left">Origin</th><th title="Trend yield. USDA's May weather-adjusted trend where that sentence is published, otherwise a linear trend on the last 20 published yields.">Trend</th>`;
+  table += `<th title="Condition-adjusted model yield. Blank when fewer than 7 same-week ratings were read.">Model</th>`;
+  table += `<th title="The department's latest published yield.">Official</th><th>vs off.</th>`;
+  table += `<th title="Model or trend yield times the published harvested area.">Implied</th></tr></thead><tbody>`;
+  rows.forEach(row=>{
+    const dec = row.unit==='t/ha' ? 2 : 1;
+    let trendTip = row.trend_source || '';
+    if(row.trend_fit){
+      const linear = 'R² '+row.trend_fit.r2+' on '+row.trend_fit.n+' years, '+row.trend_fit.from_year+'–'+row.trend_fit.to_year+'.';
+      trendTip = row.trend_kind==='usda_weather_adjusted'
+        ? trendTip+'. The linear trend on those years is not the base. '+linear
+        : (trendTip+' '+linear).trim();
+    }
+    const modelTip = row.fit ? (row.fit.method+' n='+row.fit.n+', R² '+row.fit.r2+'. Week '+row.condition_week+'.') : 'Not enough same-week ratings to fit a condition adjustment.';
+    const basis = row.model_yield!=null ? 'Model' : 'Trend';
+    const impliedTip = row.implied_production==null ? 'Not available'
+      : basis+' yield times '+(row.harvested_area==null?'':row.harvested_area+' ')+(row.area_unit||'')+'. '+(row.production_unit||'')+'. A model, not a published production.';
+    table += `<tr><td style="text-align:left" title="${escAttr(row.unit)}">${escHtml(row.country)}</td>`;
+    table += `<td title="${escAttr(trendTip)}">${deskNum(row.trend_yield, dec)}</td>`;
+    table += `<td title="${escAttr(modelTip)}">${deskNum(row.model_yield, dec)}</td>`;
+    table += `<td title="${escAttr(row.official_source||'Not available')}">${deskNum(row.official_yield, dec)}</td>`;
+    table += `<td class="${chgClass(row.difference, dec)}" title="${escAttr(basis+' yield minus the official yield.')}">${deskNum(row.difference, dec)}</td>`;
+    table += `<td title="${escAttr(impliedTip)}">${deskNum(row.implied_production, 0)}</td></tr>`;
+  });
+  table += `</tbody></table>`;
+  html += deskPanel('Model, not a published estimate', '', [
+    YIELD_MODEL.note||'',
+    'The word model is on the section header and in the hover.',
+    'A dash means that input was not published or the fit was not made.'
+  ], table, false);
+  return html;
+}
+
+function palmPoint(series, period){
+  if(!series || !period) return null;
+  const v = series[period];
+  return v==null ? null : v;
+}
+function renderPalm(){
+  if(!PALM || !PALM.series) return '';
+  const latest = PALM.latest_period;
+  if(!latest) return '';
+  const y = +latest.slice(0,4), m = +latest.slice(5,7);
+  const prior = m>1 ? latest.slice(0,5)+String(m-1).padStart(2,'0') : (y-1)+'-12';
+  const ago = (y-1)+'-'+latest.slice(5,7);
+  const lines = [
+    ['Production', 'production'],
+    ['Exports', 'exports'],
+    ['Imports', 'imports'],
+    ['Closing stocks', 'stocks']
+  ];
+  let table = `<table class="term-table bal-table">${fitColgroup([1.8,1.1,1.1,1.1,0.9,0.9])}<thead><tr>`;
+  table += `<th style="text-align:left">Item</th><th>${escHtml(deskPeriod(latest))}</th><th>${escHtml(deskPeriod(prior))}</th><th>Year ago</th><th>m/m</th><th>y/y</th></tr></thead><tbody>`;
+  lines.forEach(([label, key])=>{
+    const s = PALM.series[key]||{};
+    const cur = palmPoint(s, latest), prev = palmPoint(s, prior), old = palmPoint(s, ago);
+    const mom = (cur!=null && prev) ? (cur-prev)/prev*100 : null;
+    const yoy = (cur!=null && old) ? (cur-old)/old*100 : null;
+    table += `<tr><td style="text-align:left">${label}</td><td class="latest">${deskNum(cur,0)}</td><td>${deskNum(prev,0)}</td><td>${deskNum(old,0)}</td>`;
+    table += `<td class="${chgClass(mom,1)}">${deskPct(mom)}</td><td class="${chgClass(yoy,1)}">${deskPct(yoy)}</td></tr>`;
+  });
+  table += `</tbody></table>`;
+  const stocks = PALM.series.stocks||{};
+  const years = [...new Set(Object.keys(stocks).map(p=>p.slice(0,4)))].sort().slice(-4);
+  let chart = '';
+  if(years.length){
+    const w = 360, h = 88, pad = 4;
+    const vals = Object.values(stocks);
+    const max = Math.max.apply(null, vals);
+    const min = Math.min.apply(null, vals);
+    const span = (max-min)||1;
+    chart = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="88" role="img" aria-label="Palm oil stocks by month">`;
+    years.forEach((year, yi)=>{
+      let d = '';
+      for(let mo=1; mo<=12; mo++){
+        const v = stocks[year+'-'+String(mo).padStart(2,'0')];
+        if(v==null) continue;
+        const x = pad + (mo-1)*(w-pad*2)/11;
+        const yv = h-pad - (v-min)/span*(h-pad*2);
+        d += (d?'L':'M')+x.toFixed(1)+' '+yv.toFixed(1);
+      }
+      const colour = ['#8a847c','#c4a574','#b83838','#f5a623'][yi]||'#f5a623';
+      chart += `<path d="${d}" fill="none" stroke="${colour}" stroke-width="1.5"/>`;
+    });
+    chart += `</svg><p class="legend-line">Closing stocks by month, ${escHtml(years.join(', '))}. Tonnes, MPOB.</p>`;
+  }
+  return `<div class="sec-hdr"><span>Palm oil</span><span class="sec-asof">${escHtml(deskPeriod(latest))}</span></div>`
+    + deskPanel('MPOB Malaysia', deskDay(PALM.fetched_at), [
+      PALM.source||'Malaysian Palm Oil Board',
+      'Tonnes, as published. '+(PALM.note||''),
+      PALM.url||''
+    ], table+chart, false);
+}
+
 function renderDesk(comm){
   const box = document.getElementById('comm-desk');
   if(!box) return;
-  const show = comm==='Soybeans' || comm==='Vegoils' || comm==='Meal' || comm==='Corn' || comm==='Wheat' || comm==='Cotton';
+  const show = comm==='Soybeans' || comm==='Vegoils' || comm==='Meal' || comm==='Corn' || comm==='Wheat' || comm==='Cotton' || comm==='Rapeseed/Canola';
   if(!show){ box.innerHTML = ''; return; }
   if(processingState!=='ready'){
-    box.innerHTML = renderProcessing(comm) + renderProgress(comm);
+    box.innerHTML = (comm==='Vegoils'?renderPalm():'') + renderProcessing(comm) + renderProgress(comm) + renderYield(comm);
     deskLoad();
     return;
   }
-  box.innerHTML = renderProcessing(comm) + renderProgress(comm);
+  box.innerHTML = (comm==='Vegoils'?renderPalm():'') + renderProcessing(comm) + renderProgress(comm) + renderYield(comm);
 }

@@ -382,8 +382,10 @@ def wasde_trend_yields(text):
 
     Returns None unless the text says so. Later months replace that yield
     with the survey forecast, so only the trend sentence is accepted.
+    The PDF splits the hyphen across a line, so the words are joined first.
     """
-    if not re.search(r"weather-adjusted trend|weather adjusted trend", text, re.I):
+    flat = re.sub(r"\s+", " ", text)
+    if not re.search(r"weather-?\s*adjusted trend", flat, re.I):
         return None
     parsed = parse_wasde_us(text)
     if parsed.get("month") != "May":

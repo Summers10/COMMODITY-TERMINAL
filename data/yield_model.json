@@ -1,0 +1,122 @@
+{
+  "generated": "2026-12-13T02:15Z",
+  "model": true,
+  "note": "Trend and condition-adjusted yields are a model, not a published estimate. The official yield is the department's latest published figure. A condition adjustment is included only when at least 7 same-week ratings could be read from NASS Crop Progress. The fit count and R-squared are on the row.",
+  "rows": [
+    {
+      "commodity": "Corn",
+      "country": "United States",
+      "unit": "bu/acre",
+      "trend_yield": 183.0,
+      "trend_kind": "usda_weather_adjusted",
+      "trend_source": "WASDE-671 May 2026, the published weather-adjusted trend",
+      "trend_fit": {
+        "n": 20,
+        "r2": 0.577,
+        "slope": 1.9441,
+        "from_year": 2006,
+        "to_year": 2025
+      },
+      "model_yield": null,
+      "model": true,
+      "fit": null,
+      "official_yield": 179.6,
+      "official_source": "WASDE-678 December 2026",
+      "difference": 3.4,
+      "harvested_area": 88.5,
+      "area_unit": "million acres",
+      "implied_production": 16195.5,
+      "production_unit": "million bushels",
+      "production_basis": "trend yield",
+      "current_good_excellent": 56.0,
+      "condition_week": "2026-10-25"
+    },
+    {
+      "commodity": "Soybeans",
+      "country": "United States",
+      "unit": "bu/acre",
+      "trend_yield": 53.0,
+      "trend_kind": "usda_weather_adjusted",
+      "trend_source": "WASDE-671 May 2026, the published weather-adjusted trend",
+      "trend_fit": {
+        "n": 20,
+        "r2": 0.762,
+        "slope": 0.6365,
+        "from_year": 2006,
+        "to_year": 2025
+      },
+      "model_yield": 52.77,
+      "model": true,
+      "fit": {
+        "n": 7,
+        "r2": 0.34,
+        "slope_bu_per_point": 0.123,
+        "method": "Linear fit of published good-to-excellent at the same week against the yield's deviation from a 20-year linear trend. The adjustment is added to the trend base. It is a model."
+      },
+      "official_yield": 53.3,
+      "official_source": "WASDE-678 December 2026",
+      "difference": -0.53,
+      "harvested_area": 85.9,
+      "area_unit": "million acres",
+      "implied_production": 4532.9,
+      "production_unit": "million bushels",
+      "production_basis": "model yield",
+      "current_good_excellent": 57.0,
+      "condition_week": "2026-10-11"
+    },
+    {
+      "commodity": "Wheat",
+      "country": "United States",
+      "unit": "bu/acre",
+      "trend_yield": 51.62,
+      "trend_kind": "linear_trend",
+      "trend_source": "Linear trend on NASS track-record yields 2006\u20132025",
+      "trend_fit": {
+        "n": 20,
+        "r2": 0.542,
+        "slope": 0.4862,
+        "from_year": 2006,
+        "to_year": 2025
+      },
+      "model_yield": null,
+      "model": true,
+      "fit": null,
+      "official_yield": null,
+      "official_source": null,
+      "difference": null,
+      "harvested_area": null,
+      "area_unit": null,
+      "implied_production": null,
+      "production_unit": null,
+      "production_basis": "trend yield",
+      "current_good_excellent": 57.0,
+      "condition_week": "2026-11-29"
+    },
+    {
+      "commodity": "Rapeseed/Canola",
+      "country": "Canada",
+      "unit": "t/ha",
+      "trend_yield": 2.4,
+      "trend_kind": "linear_trend",
+      "trend_source": "Linear trend on StatCan yields 2006\u20132025, kilograms per hectare converted at 1,000",
+      "trend_fit": {
+        "n": 20,
+        "r2": 0.379,
+        "slope": 0.0312,
+        "from_year": 2006,
+        "to_year": 2025
+      },
+      "model_yield": null,
+      "model": true,
+      "fit": null,
+      "official_yield": 2.34,
+      "official_source": "AAFC Outlook 2026-11-19",
+      "difference": 0.06,
+      "harvested_area": 9406.0,
+      "area_unit": "thousand hectares",
+      "implied_production": 22537.5,
+      "production_unit": "thousand tonnes",
+      "production_basis": "trend yield"
+    }
+  ]
+}
