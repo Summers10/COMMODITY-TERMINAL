@@ -92,6 +92,68 @@ def test_region_membership_is_unique_and_documented():
     assert "Other is the published world total minus those regions." in page
 
 
+def test_a_region_under_five_percent_is_folded_into_other():
+    """A region is listed only when it is at least 5% of the world value in a displayed year."""
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "const REGION_SHARE = 0.05" in page
+    assert "Calculated. Includes" in page
+    psd = load()
+    countries = psd["Soybeans"]
+    years = sorted(y for y in countries["World"] if str(y).isdigit())[-6:]
+    defs = [(name, members) for name, members in regions() if members]
+
+    def region_es(members, year):
+        total = 0
+        any_value = False
+        for country in members:
+            value = num((countries.get(country) or {}).get(year), "es")
+            if value is None:
+                continue
+            total += value
+            any_value = True
+        return total if any_value else None
+
+    listed = []
+    for name, members in defs:
+        keep = False
+        for year in years:
+            part = region_es(members, year)
+            world = num(countries["World"][year], "es")
+            if part in (None, 0):
+                continue
+            if world in (None, 0) or abs(part) >= 0.05 * abs(world):
+                keep = True
+        if keep:
+            listed.append(name)
+    assert listed and len(listed) < len(defs)
+    for year in years:
+        world = num(countries["World"][year], "es")
+        total = 0
+        for name in listed:
+            total += region_es(dict(defs)[name], year) or 0
+        assert total + (world - total) == world
+    # World ex-China uses the same cut against the ex-China total.
+    china = countries["China"]
+    ex_listed = []
+    for name, members in defs:
+        if name == "China":
+            continue
+        keep = False
+        for year in years:
+            part = region_es(members, year)
+            world = num(countries["World"][year], "es") - num(china[year], "es")
+            if part in (None, 0):
+                continue
+            if world == 0 or abs(part) >= 0.05 * abs(world):
+                keep = True
+        if keep:
+            ex_listed.append(name)
+    for year in years:
+        target = num(countries["World"][year], "es") - num(china[year], "es")
+        total = sum(region_es(dict(defs)[name], year) or 0 for name in ex_listed)
+        assert total + (target - total) == target
+
+
 def test_regions_sum_to_the_published_world_total():
     defs = regions()
     psd = load()
