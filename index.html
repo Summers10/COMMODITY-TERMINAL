@@ -1043,7 +1043,7 @@ let commExportView = 'wow';
 
 function seasonalMonthRows(products, opts){
   if(!products.length || typeof SEASONALS_DATA==='undefined' || typeof CAL_MONTHS==='undefined') return '';
-  const tip = 'Average of the typed Peak Trading Research weekly scores whose week falls in this month. The week of Dec 29 is counted in January. Colour is the seasonal-table scale: white at zero, deepening to green at +5 and red at −5. A month with no typed score is a dash.';
+  const tip = 'Average of the typed weekly scores whose week falls in this month. The week of Dec 29 is counted in January. Colour is the seasonal-table scale: white at zero, deepening to green at +5 and red at −5. A month with no typed score is a dash.';
   const cur = new Date().getMonth()+1;
   let html = '';
   products.forEach(p=>{
@@ -3034,7 +3034,7 @@ function commodityCalendarHtml(comm){
   const hasCal = !!(section && typeof CROP_CALENDAR!=='undefined' && CROP_CALENDAR.some(r=>r.section===section));
   if(!hasCal && !products.length) return '';
   const title = hasCal ? 'Crop calendar' : 'Seasonal';
-  return `<div class="sec-hdr" title="P is planting. H is harvest. A seasonal row is the typed Peak score for that month.">${title}</div><div class="tbl-wrap">${buildCropCalendarTable(hasCal?section:null, products)}</div>`;
+  return `<div class="sec-hdr" title="P is planting. H is harvest. A seasonal row is the typed score for that month.">${title}</div><div class="tbl-wrap">${buildCropCalendarTable(hasCal?section:null, products)}</div>`;
 }
 function buildCropCalendarTable(onlySection, products){
   const curMonth = new Date().getMonth() + 1; // 1-12

@@ -364,7 +364,7 @@ MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", 
 
 
 def load_seasonals():
-    """The Seasonals page keeps Peak Trading Research scores as typed JavaScript."""
+    """The Seasonals page keeps the typed weekly scores as JavaScript."""
     path = os.path.join(ROOT, "index.html")
     if not os.path.exists(path):
         return None
@@ -406,7 +406,7 @@ def seasonal_week_labels(weeks, today):
 
 def seasonal_signal(book, product, cfg):
     if not book or not product or product not in (book.get("scores") or {}):
-        return dash("seasonal", "No Peak Trading Research score is typed for this market on the Seasonals page.")
+        return dash("seasonal", "No typed seasonal score is entered for this market on the Seasonals page.")
     weeks = book["weeks"]
     values = book["scores"][product]
     labels = seasonal_week_labels(weeks, TODAY)
@@ -416,7 +416,7 @@ def seasonal_signal(book, product, cfg):
     for label in labels:
         i = weeks.index(label)
         if i >= len(values) or values[i] is None:
-            return dash("seasonal", f"The Peak score for {label} is missing.", book.get("reviewed"))
+            return dash("seasonal", f"The seasonal score for {label} is missing.", book.get("reviewed"))
         window.append({"week": label, "score": values[i]})
     average = sum(item["score"] for item in window) / len(window)
     state = seasonal_state(average, cfg)
@@ -427,7 +427,7 @@ def seasonal_signal(book, product, cfg):
     )
     detail = (
         f"{listed}. Average {average:+.1f}. "
-        f"Peak Trading Research seasonal, last reviewed {reviewed}."
+        f"Typed seasonal scores, last reviewed {reviewed}."
     )
     return cell(state, "seasonal", reviewed, {
         "average": round(average, 4),
@@ -649,13 +649,13 @@ def rule_book(cfg, reviewed=None):
             "A mixed pair, or a zero change, is neutral."
         )},
         {"id": "seasonal", "text": (
-            "Average of the Peak Trading Research weekly scores for the current week and the next four weeks. "
+            "Average of the typed weekly scores for the current week and the next four weeks. "
             f"Scores run from −5 to +5. An average of {c['seasonal_score_bull']:g} or higher is bullish. "
             f"An average of {c['seasonal_score_bear']:g} or lower is bearish. Otherwise neutral. "
             "The same scores are reused every year, keyed by calendar week, and a late-December window continues into January. "
             "They are typed on the Seasonals page, not fetched, and they do not expire. "
             "A market with no typed score is a dash. "
-            f"Peak Trading Research seasonal, last reviewed {reviewed}."
+            f"Typed seasonal scores, last reviewed {reviewed}."
         )},
         {"id": "colour", "text": (
             "Each signal cell is coloured on its own. Bullish is green and bearish is red. Neutral has no colour. "
@@ -781,7 +781,7 @@ def build(cfg=None):
     feed = (cattle.get("on_feed") or [None])[-1]
     seasonals = load_seasonals()
 
-    def grain(label, comm, country, cftc_code, fas, fund_note, peak):
+    def grain(label, comm, country, cftc_code, fas, fund_note, score_name):
         fund = fundamentals(psd, prior, comm, country, cfg, fund_note)
         demand = demand_yoy(exports, fas, cfg) if fas else dash("demand_yoy", "No export series is wired for this row.")
         if fas is None and label == "Canola":
@@ -791,7 +791,7 @@ def build(cfg=None):
             "mm_extension": mm_extension(cftc, cftc_code, cfg),
             "mm_flow": mm_flow(cftc, cftc_code, cfg),
             "demand": demand,
-            "seasonal": seasonal_signal(seasonals, peak, cfg),
+            "seasonal": seasonal_signal(seasonals, score_name, cfg),
         }
         figs = []
         if fund["inputs"].get("stu") is not None:
@@ -856,14 +856,14 @@ def build(cfg=None):
         ("Cocoa", "Cocoa", "World", "073732", None, "NY Cocoa", "World cocoa stocks/use."),
     ]
     softs = []
-    for label, comm, country, code, fas, peak, note in soft_specs:
+    for label, comm, country, code, fas, score_name, note in soft_specs:
         if comm not in (psd or {}):
             continue
         fund = fundamentals(psd, prior, comm, country, cfg, note, world=(country == "World"))
         sigs = {
             "stu": fund,
             "demand": demand_yoy(exports, fas, cfg) if fas else dash("demand_yoy", "No export series is in the export file for this market."),
-            "seasonal": seasonal_signal(seasonals, peak, cfg),
+            "seasonal": seasonal_signal(seasonals, score_name, cfg),
             "mm_extension": mm_extension(cftc, code, cfg),
             "mm_flow": mm_flow(cftc, code, cfg),
         }
@@ -885,13 +885,13 @@ def build(cfg=None):
     placements["caption"] = "Placements"
     cut = cutout_signal(cattle, cfg)
 
-    def cattle_row(label, supply, pipeline, code, peak):
+    def cattle_row(label, supply, pipeline, code, score_name):
         sigs = {
             "supply": supply,
             "pipeline": pipeline,
             "mm_extension": mm_extension(cftc, code, cfg),
             "mm_flow": mm_flow(cftc, code, cfg),
-            "seasonal": seasonal_signal(seasonals, peak, cfg),
+            "seasonal": seasonal_signal(seasonals, score_name, cfg),
         }
         return row(label, sigs, [], "usda", "Cattle", cfg)
 
@@ -987,7 +987,7 @@ def build(cfg=None):
         {
             "id": "cattle",
             "title": "Cattle",
-            "basis": "Live supply is on feed and pipeline is marketings. Feeder supply is cattle outside feedlots and pipeline is placements. Seasonal is Peak. Managed money is out of 2.",
+            "basis": "Live supply is on feed and pipeline is marketings. Feeder supply is cattle outside feedlots and pipeline is placements. Seasonal is the typed weekly score. Managed money is out of 2.",
             "groups": [
                 {"label": "Fundamentals", "ids": ["supply", "pipeline", "seasonal"]},
                 {"label": "Managed money", "ids": ["mm_extension", "mm_flow"]},
@@ -995,7 +995,7 @@ def build(cfg=None):
             "columns": [
                 {"id": "supply", "label": "Supply", "tip": "Live cattle: Cattle on Feed, on feed, percent of a year ago. Feeder cattle: Cattle report, calves and other steers and heifers outside feedlots, percent of a year ago."},
                 {"id": "pipeline", "label": "Pipeline", "tip": "Live cattle: Cattle on Feed marketings, percent of a year ago. At or below 98 is bullish. Feeder cattle: placements, percent of a year ago, scored as feeder demand. At or above 102 is bullish."},
-                {"id": "seasonal", "label": "Seasonal", "tip": "Peak Trading Research seasonal for this cattle contract."},
+                {"id": "seasonal", "label": "Seasonal", "tip": "Typed seasonal score for this cattle contract."},
                 {"id": "mm_extension", "label": "Extended"},
                 {"id": "mm_flow", "label": "Money flow"},
             ],

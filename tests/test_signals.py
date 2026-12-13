@@ -66,7 +66,7 @@ def test_each_signal_replays_and_there_is_no_row_total():
                 weeks = seasonal["inputs"]["weeks"]
                 assert len(weeks) == 5
                 assert abs(sum(w["score"] for w in weeks) / 5 - seasonal["inputs"]["average"]) < 1e-6
-                assert "Peak Trading Research seasonal, last reviewed" in seasonal["detail"]
+                assert "Typed seasonal scores, last reviewed" in seasonal["detail"]
 
 
 def test_cattle_rows_score_their_own_inputs():
