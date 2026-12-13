@@ -222,6 +222,34 @@ function deskPctLevel(v){
   return n.toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1})+'%';
 }
 
+function progressIsCondition(item){
+  return /good to excellent/i.test(item||'');
+}
+const PROGRESS_CROP = {Corn:0, Soybeans:1, Wheat:2, 'Soft wheat':3, Durum:4, 'Winter barley':5, Cotton:6};
+const PROGRESS_STAGE = {Planted:0, 'Planted, 1st crop':1, Emerged:2, Tillering:3, Harvested:4};
+function progressSort(a, b){
+  const ca = PROGRESS_CROP[a.crop], cb = PROGRESS_CROP[b.crop];
+  const c = (ca==null?50:ca) - (cb==null?50:cb);
+  if(c) return c;
+  const sa = PROGRESS_STAGE[a.item], sb = PROGRESS_STAGE[b.item];
+  const s = (sa==null?20:sa) - (sb==null?20:sb);
+  if(s) return s;
+  return String(a.item).localeCompare(String(b.item));
+}
+function progressDataRows(list){
+  let html = '';
+  list.slice().sort(progressSort).forEach(row=>{
+    const tip = [row.source, row.note, row.scope, row.avg_note].filter(Boolean).join(' ');
+    html += `<tr class="prog-row"><td title="${escAttr(tip)}">${escHtml(row.crop+' '+row.item)}</td>`;
+    html += `<td title="${escAttr(row.week||'')}">${escHtml(deskDay(row.week))}</td>`;
+    html += `<td class="latest">${deskPctLevel(row.current)}</td>`;
+    html += `<td>${deskPctLevel(row.prev_week)}</td>`;
+    html += `<td>${deskPctLevel(row.last_year)}</td>`;
+    html += `<td title="${escAttr(row.avg_note||'')}">${deskPctLevel(row.avg5)}</td></tr>`;
+  });
+  return html;
+}
+
 function renderProgress(comm){
   const crops = {Corn:['Corn'], Soybeans:['Soybeans'], Wheat:['Wheat','Soft wheat','Durum','Winter barley'], Cotton:['Cotton']}[comm];
   if(!crops) return '';
@@ -241,17 +269,32 @@ function renderProgress(comm){
   const over = rows.length>0 && rows.every(r=>r.season_over);
   const nassOver = rows.some(r=>r.origin==='United States' && r.season_over);
   let html = `<div class="sec-hdr"><span>Crop progress</span><span class="sec-asof">${over?'Last report ':''}${escHtml(asof)}</span></div>`;
-  const weights = [1.5, 2.2, 1.15, 1, 1, 1, 0.9];
+  const weights = [2.6, 1.15, 1, 1, 1, 0.9];
+  const cols = weights.length;
   let table = `<table class="term-table bal-table">${fitColgroup(weights)}<thead><tr>`;
-  table += `<th style="text-align:left">Origin</th><th style="text-align:left">Item</th><th>Week</th><th>Latest</th><th title="Previous published week">Wk ago</th><th>Year ago</th><th title="Printed five-year average, where the report publishes one">5-yr</th></tr></thead><tbody>`;
+  table += `<th style="text-align:left">Item</th><th>Week</th><th>Latest</th><th title="Previous published week">Wk ago</th><th>Year ago</th><th title="Printed five-year average, where the report publishes one">5-yr</th></tr></thead><tbody>`;
+  const groups = [];
+  const seenOrigin = {};
   rows.forEach(row=>{
-    const tip = [row.source, row.note, row.scope, row.avg_note].filter(Boolean).join(' ');
-    table += `<tr><td style="text-align:left">${escHtml(row.origin)}</td><td style="text-align:left" title="${escAttr(tip)}">${escHtml(row.crop+' '+row.item)}</td>`;
-    table += `<td title="${escAttr(row.week||'')}">${escHtml(deskDay(row.week))}</td>`;
-    table += `<td class="latest">${deskPctLevel(row.current)}</td>`;
-    table += `<td>${deskPctLevel(row.prev_week)}</td>`;
-    table += `<td>${deskPctLevel(row.last_year)}</td>`;
-    table += `<td title="${escAttr(row.avg_note||'')}">${deskPctLevel(row.avg5)}</td></tr>`;
+    if(seenOrigin[row.origin]==null){
+      seenOrigin[row.origin] = groups.length;
+      groups.push({origin: row.origin, rows: []});
+    }
+    groups[seenOrigin[row.origin]].rows.push(row);
+  });
+  groups.forEach((group, i)=>{
+    if(i) table += `<tr class="prog-gap"><td colspan="${cols}"></td></tr>`;
+    table += `<tr class="row-section prog-country"><td colspan="${cols}">${escHtml(group.origin)}</td></tr>`;
+    const progress = group.rows.filter(r=>!progressIsCondition(r.item));
+    const condition = group.rows.filter(r=>progressIsCondition(r.item));
+    if(progress.length){
+      table += `<tr class="prog-sub"><td colspan="${cols}">Progress</td></tr>`;
+      table += progressDataRows(progress);
+    }
+    if(condition.length){
+      table += `<tr class="prog-sub"><td colspan="${cols}">Condition</td></tr>`;
+      table += progressDataRows(condition);
+    }
   });
   table += `</tbody></table>`;
   const lines = [];
