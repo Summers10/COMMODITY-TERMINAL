@@ -123,6 +123,78 @@ def test_balance_sheet_columns_and_table_top_do_not_move():
         httpd.shutdown()
 
 
+def test_world_scope_defaults_to_ex_china_and_keeps_a_saved_choice():
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "return 'exchina'" in page
+    assert "worldExChina = worldScopeSaved()==='exchina'" in page
+    assert "localStorage.setItem('world-scope'" in page
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    httpd = _server()
+    try:
+        with sync_playwright() as playwright:
+            browser = _launch(playwright)
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script("sessionStorage.setItem('pw-ok','1')")
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="domcontentloaded")
+                page.evaluate("localStorage.clear()")
+                page.reload(wait_until="networkidle")
+                page.wait_for_selector("#balance-sheet table")
+
+                def open_world(comm):
+                    page.locator("#comm-toggle").get_by_role("button", name=comm, exact=True).click()
+                    page.locator("#balance-toggle").get_by_role("button", name="World", exact=True).click()
+                    page.wait_for_selector("#world-scope")
+
+                def scope_state():
+                    return page.evaluate(
+                        """() => {
+                          const title = document.querySelector('.bal-panel .panel-title').textContent.trim();
+                          const active = document.querySelector('#world-scope .tbtn.active').textContent.trim();
+                          const hdr = document.querySelector('.bal-panel > .panel-hdr').getBoundingClientRect().height;
+                          const top = Math.round(document.querySelector('#balance-sheet table').getBoundingClientRect().top);
+                          const calc = [...document.querySelectorAll('#balance-sheet td[title]')].some(td => td.title.startsWith('Calculated'));
+                          return {title, active, hdr, top, calc, scroll: document.documentElement.scrollWidth};
+                        }"""
+                    )
+
+                open_world("Wheat")
+                first = scope_state()
+                assert first["title"] == "World ex-China"
+                assert first["active"] == "World ex-China"
+                assert first["calc"] is True
+                assert first["hdr"] == 40
+                assert first["scroll"] <= 1280
+                page.locator("#world-scope").get_by_role("button", name="World", exact=True).click()
+                page.wait_for_selector("#balance-sheet table")
+                full = scope_state()
+                assert full["title"] == "World"
+                assert full["top"] == first["top"]
+                assert full["hdr"] == first["hdr"]
+                page.locator("#world-scope").get_by_role("button", name="World ex-China", exact=True).click()
+                page.wait_for_timeout(50)
+                back = scope_state()
+                assert back["title"] == "World ex-China"
+                assert back["top"] == first["top"]
+                open_world("Corn")
+                corn = scope_state()
+                assert corn["title"] == "World ex-China"
+                assert corn["active"] == "World ex-China"
+                page.evaluate("localStorage.setItem('world-scope','world')")
+                page.reload(wait_until="networkidle")
+                open_world("Soybeans")
+                saved = scope_state()
+                assert saved["title"] == "World"
+                assert saved["active"] == "World"
+                assert page.evaluate("() => localStorage.getItem('world-scope')") == "world"
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
+
+
 def test_commodity_selector_sticks_under_the_header():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     assert "position:sticky;top:48px;z-index:9" in page
