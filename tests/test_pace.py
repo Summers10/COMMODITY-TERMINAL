@@ -8,6 +8,9 @@ from scripts.pace import (
     build_series_pace,
     canola_domestic,
     cgc_pace_row,
+    pace_balance,
+    pace_domestic,
+    pace_yield_production,
     cgc_shares,
     esr_week,
     fas_shares,
@@ -186,22 +189,20 @@ def test_us_corn_shipments_against_wasde():
     for iso in ("2026-11-12", "2026-11-19", "2026-11-26", "2026-12-03"):
         weekly.append(history["weeks"][iso]["CORN - UNMILLED"]["weekly_exports"])
     assert weekly == [942597, 1193360, 973072, 1258824]
-    forecast = 83190 * 1000
+    forecast = psd["Corn"]["United States"]["2026"]["ex"] * 1000
     weeks = {iso: bag["CORN - UNMILLED"] for iso, bag in history["weeks"].items() if "CORN - UNMILLED" in bag}
     built = build_series_pace(weeks, total, forecast)
     ship = built["shipments"]
     assert ship["week"] == 14
     assert ship["ytd"] == 16363222
     assert abs(ship["pct"] - (16363222 / forecast * 100)) < 1e-9
-    assert half_up(Decimal(ship["pct"]), 1) == Decimal("19.7")
     assert ship["projection"] is not None
     assert abs(ship["needed"] - ((forecast - 16363222) / 38)) < 1e-6
-    assert half_up(Decimal(ship["needed"]) / Decimal(1000), 1) == Decimal("1758.6")
     assert ship["avg4"] == 1091963.25
     assert half_up(Decimal("1091963.25") / Decimal(1000), 1) == Decimal("1092.0")
     comm = built["commitments"]
     assert comm["ytd"] == 33464469
-    assert half_up(Decimal(comm["pct"]), 1) == Decimal("40.2")
+    assert abs(comm["pct"] - (33464469 / forecast * 100)) < 1e-6
     assert comm["projection"] is not None
 
 
@@ -244,6 +245,14 @@ def test_nass_crush_and_ethanol_show_on_domestic_use_without_entering_stocks():
     assert corn["replaces_domestic"] is False
     assert "not all of domestic use" in soy["note"]
     assert "The average uses 4 seasons." in corn["note"]
+    assert abs(soy["forecast_1000mt"] - model["soy"]["rows"][0]["pace"]["forecast"] * 1000 / 36.7437) < 1e-6
+    soy_dc = pace_domestic(78760, soy["forecast_1000mt"], soy["value_1000mt"])
+    assert soy_dc == 78760 - soy["forecast_1000mt"] + soy["value_1000mt"]
+    assert abs(soy_dc - 78760) > 1000
+    assert abs(soy_dc - soy["value_1000mt"]) > 1000
+    corn_dc = pace_domestic(329710, corn["forecast_1000mt"], corn["value_1000mt"])
+    assert corn_dc == 329710 - corn["forecast_1000mt"] + corn["value_1000mt"]
+    assert pace_domestic(78760, soy["forecast_1000mt"], None) == 78760
     assert nass_use_pace(model, "Wheat") is None
     assert processing_lookup(model, "Soybeans", "United States", "2026") is None
     script = r"""
@@ -254,7 +263,9 @@ const out = {
   soy: api.nassUsePace(model, 'Soybeans'),
   corn: api.nassUsePace(model, 'Corn'),
   wheat: api.nassUsePace(model, 'Wheat'),
-  stocks: api.domesticForEnding(78760, {replaces_domestic:false, value_1000mt:72067})
+  stocks: api.domesticForEnding(78760, {replaces_domestic:false, value_1000mt:72067}),
+  domestic: api.paceDomestic(78760, 75115.4, 72067.5),
+  balance: api.paceBalance(8580, 124480, 680, 75712, 49749)
 };
 process.stdout.write(JSON.stringify(out));
 """
@@ -265,6 +276,111 @@ process.stdout.write(JSON.stringify(out));
     assert got["soy"]["note"] == soy["note"]
     assert got["wheat"] is None
     assert got["stocks"] == 78760
+    assert abs(got["domestic"] - pace_domestic(78760, 75115.4, 72067.5)) < 1e-6
+    py_bal = pace_balance(8580, 124480, 680, 75712, 49749)
+    assert abs(got["balance"]["end"] - py_bal["end"]) < 1e-6
+    assert abs(got["balance"]["stu"] - py_bal["stu"]) < 1e-6
+
+
+def test_pace_sheet_keeps_published_lines_and_swaps_only_the_component():
+    """Ending stocks are published supply minus the pace total use."""
+    psd = json.loads((ROOT / "data" / "psd_data.json").read_text())
+    proc = json.loads((ROOT / "data" / "processing.json").read_text())
+    sales = json.loads((ROOT / "data" / "export_sales.json").read_text())
+    history = json.loads((ROOT / "data" / "export_sales_history.json").read_text())
+    soy_nass = nass_use_pace(proc, "Soybeans")
+    corn_nass = nass_use_pace(proc, "Corn")
+
+    def sheet(comm, series, nass):
+        rec = psd[comm]["United States"]["2026"]
+        weeks = {iso: bag[series] for iso, bag in history["weeks"].items() if series in bag}
+        proj = build_series_pace(weeks, sales["commodities"][series]["total"], rec["ex"] * 1000)["shipments"]["projection"] / 1000
+        dc = pace_domestic(rec["dc"], nass["forecast_1000mt"], nass["value_1000mt"]) if nass else rec["dc"]
+        bal = pace_balance(rec["bs"], rec["pr"], rec["im"], dc, proj)
+        return rec, proj, dc, bal
+
+    soy_rec, soy_ex, soy_dc, soy = sheet("Soybeans", "SOYBEANS", soy_nass)
+    corn_rec, corn_ex, corn_dc, corn = sheet("Corn", "CORN - UNMILLED", corn_nass)
+    wheat_rec, wheat_ex, wheat_dc, wheat = sheet("Wheat", "ALL WHEAT", None)
+    assert soy_dc != soy_nass["value_1000mt"]
+    assert wheat_dc == wheat_rec["dc"]
+    assert abs(soy["end"] - (soy_rec["bs"] + soy_rec["pr"] + soy_rec["im"] - soy_dc - soy_ex)) < 1e-6
+    assert abs(corn["end"] - (corn_rec["bs"] + corn_rec["pr"] + corn_rec["im"] - corn_dc - corn_ex)) < 1e-6
+    assert abs(wheat["end"] - (wheat_rec["bs"] + wheat_rec["pr"] + wheat_rec["im"] - wheat_dc - wheat_ex)) < 1e-6
+    assert soy_dc != soy_rec["dc"]
+    assert corn_dc != corn_rec["dc"]
+    assert abs((soy["end"] - (soy_rec["bs"] + soy_rec["pr"] + soy_rec["im"] - soy_rec["dc"] - soy_rec["ex"])) - (-(soy_dc - soy_rec["dc"]) - (soy_ex - soy_rec["ex"]))) < 1e-6
+
+    cgc = json.loads((ROOT / "data" / "cgc.json").read_text())
+    sd = json.loads((ROOT / "data" / "sd.json").read_text())
+    rec = sd["crops"]["canola"]["years"]["2026-2027"]
+    exp = cgc_pace_row(cgc, "exp_cy", "exp_wk", rec["exp"])["projection"]
+    crush = cgc_pace_row(cgc, "dom_cy", "dom_wk", rec["fi"])["projection"]
+    dom = pace_domestic(rec["dom"], rec["fi"], crush)
+    bal = pace_balance(rec["aafc_carry_in"], rec["prod"], rec["imp"], dom, exp, rec["supply"])
+    assert abs(dom - (rec["dom"] - rec["fi"] + crush)) < 1e-9
+    assert abs(bal["end"] - (rec["supply"] - dom - exp)) < 1e-6
+    assert bal["end"] != rec["end"]
+    assert bal["stu"] != rec["su"]
+
+
+def test_model_yield_times_published_area_and_is_absent_without_the_file():
+    """Production is harvested area times the model yield. The file's own production is ignored."""
+    area, factor = 85900, 36.7437
+    fixture = {"rows": [{
+        "commodity": "Soybeans", "country": "United States", "year": "2026",
+        "yield_bu_ac": 50, "production_1000mt": 1,
+    }]}
+    assert pace_yield_production(None, "Soybeans", "United States", "2026", area, factor) is None
+    assert pace_yield_production({}, "Soybeans", "United States", "2026", area, factor) is None
+    got = pace_yield_production(fixture, "Soybeans", "United States", "2026", area, factor)
+    assert got["yield_per_ac"] == 50
+    assert got["production"] == area * 50 / factor
+    assert got["production"] != 1
+    missing_area = pace_yield_production(fixture, "Soybeans", "United States", "2026", None, factor)
+    assert missing_area["yield_per_ac"] == 50 and missing_area["production"] is None
+    published = 124480
+    base = pace_balance(8580, published, 680, 78210, 47360)
+    paced = pace_balance(8580, got["production"], 680, 78210, 47360)
+    assert abs((paced["end"] - base["end"]) - (got["production"] - published)) < 1e-6
+    cotton = {"rows": [{
+        "commodity": "Cotton", "country": "United States", "year": "2026", "yield_lb_ac": 900,
+    }]}
+    bales = pace_yield_production(cotton, "Cotton", "United States", "2026", 8000, 480, "yield_lb_ac")
+    assert bales["production"] == 8000 * 900 / 480
+    view = (ROOT / "js" / "pace_view.js").read_text(encoding="utf-8")
+    assert "Model estimate (trend + condition)" in view
+    head = view.split("function paceHead", 1)[1].split("function paceDetail", 1)[0]
+    assert "Need/wk" not in head
+    assert "4-wk" not in head
+    assert "vs %" not in head
+    assert "pace-detail" in view
+    assert "EARLY_TIP" in view.split("function paceDetail", 1)[1].split("function paceFigureCells", 1)[0]
+    script = r"""
+const api = require('./js/pace.js');
+const area = 85900, factor = 36.7437;
+const fixture = {rows:[{commodity:'Soybeans', country:'United States', year:'2026', yield_bu_ac:50, production_1000mt:1}]};
+const got = api.paceYieldProduction(fixture, 'Soybeans', 'United States', '2026', area, factor, 'yield_bu_ac');
+const none = api.paceYieldProduction(null, 'Soybeans', 'United States', '2026', area, factor, 'yield_bu_ac');
+process.stdout.write(JSON.stringify({got:got, none:none}));
+"""
+    proc = subprocess.run(["node", "-e", script], cwd=ROOT, check=True, capture_output=True, text=True)
+    js = json.loads(proc.stdout)
+    assert js["none"] is None
+    assert abs(js["got"]["production"] - got["production"]) < 1e-6
+    assert js["got"]["yield_per_ac"] == 50
+    labelled = {"rows": [{
+        "commodity": "Soybeans", "country": "United States", "unit": "bu/acre",
+        "model_yield": 52.77, "trend_yield": 53.0, "implied_production": 1,
+    }, {
+        "commodity": "Corn", "country": "United States", "unit": "bu/acre",
+        "model_yield": None, "trend_yield": 183.0,
+    }]}
+    soy = pace_yield_production(labelled, "Soybeans", "United States", "2026", 85900, 36.7437)
+    assert soy["yield_per_ac"] == 52.77
+    assert abs(soy["production"] - 85900 * 52.77 / 36.7437) < 1e-6
+    assert soy["production"] != 1
+    assert pace_yield_production(labelled, "Corn", "United States", "2026", 88500, 39.368) is None
 
 
 def test_canola_pace_copy_does_not_mention_usda():

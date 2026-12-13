@@ -57,6 +57,36 @@
     if(a==null || b==null || c==null) return null;
     return a-b+c;
   }
+  function paceDomestic(published, component, pace){
+    const publishedN = num(published);
+    if(publishedN==null) return null;
+    const componentN = num(component), paceN = num(pace);
+    if(componentN==null || paceN==null) return publishedN;
+    return publishedN-componentN+paceN;
+  }
+  function modelProduction(area1000Ac, yieldPerAc, perUnit){
+    const area = num(area1000Ac), yld = num(yieldPerAc), factor = num(perUnit);
+    if(area==null || yld==null || !factor) return null;
+    return area*yld/factor;
+  }
+  function paceYieldProduction(model, commodity, country, year, area1000Ac, perUnit, yieldKey){
+    const found = yieldLookup(model, commodity, country, year);
+    if(!found) return null;
+    const yld = num(found[yieldKey||'yield_bu_ac']);
+    if(yld==null) return null;
+    return {yield_per_ac:yld, production:modelProduction(area1000Ac, yld, perUnit)};
+  }
+  function paceBalance(bs, pr, im, dc, ex, supply){
+    const parts = {bs:num(bs), pr:num(pr), im:num(im), dc:num(dc), ex:num(ex)};
+    if(parts.bs==null || parts.pr==null || parts.im==null || parts.dc==null || parts.ex==null) return null;
+    const summed = parts.bs+parts.pr+parts.im;
+    const supplyN = num(supply);
+    const supplyV = supplyN==null ? summed : supplyN;
+    const use = parts.dc+parts.ex;
+    if(!(use>0)) return {supply:supplyV, use:use, end:null, stu:null};
+    const end = supplyV-use;
+    return {supply:supplyV, use:use, end:end, stu:end/use*100};
+  }
   function isoDate(period){
     const s = String(period||'').slice(0,10);
     let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
@@ -266,6 +296,9 @@
       const n = num(found[key]);
       if(n!=null) out[key] = n;
     });
+    const unit = String(found.unit||'');
+    const modelYield = num(found.model_yield);
+    if(modelYield!=null && out.yield_bu_ac==null && (unit==='' || unit==='bu/acre' || unit==='bu/ac')) out.yield_bu_ac = modelYield;
     if(out.yield_bu_ac==null && out.yield_lb_ac==null && out.production_1000mt==null) return null;
     return out;
   }
@@ -325,12 +358,15 @@
     const implied = pace ? num(pace.implied) : null;
     if(implied==null || !row || row.unit!=='million bu') return null;
     const seasons = Array.isArray(pace.share_years) ? pace.share_years.length : null;
-    let note = spec[1]+'. This is not all of domestic use, so ending stocks stay on the published domestic-use figure.';
+    const forecast = num(pace.forecast);
+    let note = spec[1]+'. This replaces only that component inside domestic use, not all of domestic use.';
     if(seasons!=null && seasons!==5) note += ' The average uses '+seasons+' seasons.';
     return {
       value_1000mt: implied*1000/BU_PER_MT[commodity],
+      forecast_1000mt: forecast==null ? null : forecast*1000/BU_PER_MT[commodity],
       million_bu: implied,
       replaces_domestic: false,
+      label: spec[1],
       source: block.source||'',
       as_of: block.release||'',
       note: note
@@ -340,6 +376,8 @@
   const api = {
     EARLY_WEEKS:EARLY_WEEKS, CGC_WEEKS:CGC_WEEKS, ESR_WEEKS:ESR_WEEKS,
     paceMetrics:paceMetrics, paceEnding:paceEnding, canolaDomestic:canolaDomestic,
+    paceDomestic:paceDomestic, paceBalance:paceBalance,
+    modelProduction:modelProduction, paceYieldProduction:paceYieldProduction,
     esrWeek:esrWeek, trailingWeekly:trailingWeekly, cgcPaceRow:cgcPaceRow,
     fasShares:fasShares, buildSeriesPace:buildSeriesPace, fasInt:fasInt,
     yieldLookup:yieldLookup, processingLookup:processingLookup,

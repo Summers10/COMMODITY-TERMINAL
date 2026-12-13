@@ -121,6 +121,63 @@ def canola_domestic(dom, fi, crush):
     return dom_n - fi_n + crush_n
 
 
+def pace_domestic(published, component, pace):
+    """Swap one component inside domestic use. A missing pace keeps the published total."""
+    published_n = _num(published)
+    if published_n is None:
+        return None
+    component_n, pace_n = _num(component), _num(pace)
+    if component_n is None or pace_n is None:
+        return published_n
+    return published_n - component_n + pace_n
+
+
+def model_production(area_1000_ac, yield_per_ac, per_unit):
+    """Production in the sheet's unit from published area and a yield per acre.
+
+    Thousand acres times bushels per acre, divided by bushels per tonne, is
+    thousand tonnes. Thousand acres times pounds per acre, divided by 480,
+    is thousand 480-pound bales.
+    """
+    area, yld, factor = _num(area_1000_ac), _num(yield_per_ac), _num(per_unit)
+    if area is None or yld is None or not factor:
+        return None
+    return area * yld / factor
+
+
+def pace_yield_production(model, commodity, country, year, area_1000_ac, per_unit, yield_key="yield_bu_ac"):
+    """Model yield, and production as published area times that yield.
+
+    A production figure stored on the model is not used. No yield, or no
+    area, leaves production unpublished so the sheet keeps the estimate.
+    """
+    found = yield_lookup(model, commodity, country, year)
+    if not found:
+        return None
+    yld = _num(found.get(yield_key))
+    if yld is None:
+        return None
+    return {
+        "yield_per_ac": yld,
+        "production": model_production(area_1000_ac, yld, per_unit),
+    }
+
+
+def pace_balance(bs, pr, im, dc, ex, supply=None):
+    """Ending stocks are supply minus total use. Production may be the model."""
+    parts = {"bs": _num(bs), "pr": _num(pr), "im": _num(im), "dc": _num(dc), "ex": _num(ex)}
+    if any(v is None for v in parts.values()):
+        return None
+    summed = parts["bs"] + parts["pr"] + parts["im"]
+    supply_n = _num(supply)
+    supply_v = summed if supply_n is None else supply_n
+    use = parts["dc"] + parts["ex"]
+    if not use:
+        return {"supply": supply_v, "use": use, "end": None, "stu": None}
+    end = supply_v - use
+    return {"supply": supply_v, "use": use, "end": end, "stu": end / use * 100.0}
+
+
 def first_thursday(year, month):
     first = date(int(year), int(month), 1)
     offset = (calendar.THURSDAY - first.weekday()) % 7
@@ -394,6 +451,10 @@ def yield_lookup(model, commodity, country, year):
         n = _num(found.get(key))
         if n is not None:
             out[key] = n
+    unit = str(found.get("unit") or "")
+    model_yield = _num(found.get("model_yield"))
+    if model_yield is not None and "yield_bu_ac" not in out and unit in ("", "bu/acre", "bu/ac"):
+        out["yield_bu_ac"] = model_yield
     if not out:
         return None
     out["source"] = found.get("source") or ""
@@ -477,13 +538,17 @@ def nass_use_pace(model, commodity):
     if implied is None or row.get("unit") != "million bu":
         return None
     seasons = pace.get("share_years")
-    note = spec[1] + ". This is not all of domestic use, so ending stocks stay on the published domestic-use figure."
+    per = _BU_PER_MT[commodity]
+    forecast = _num(pace.get("forecast"))
+    note = spec[1] + ". This replaces only that component inside domestic use, not all of domestic use."
     if isinstance(seasons, list) and len(seasons) != 5:
         note += f" The average uses {len(seasons)} seasons."
     return {
-        "value_1000mt": implied * 1000.0 / _BU_PER_MT[commodity],
+        "value_1000mt": implied * 1000.0 / per,
+        "forecast_1000mt": None if forecast is None else forecast * 1000.0 / per,
         "million_bu": implied,
         "replaces_domestic": False,
+        "label": spec[1],
         "source": block.get("source") or "",
         "as_of": block.get("release") or "",
         "note": note,
