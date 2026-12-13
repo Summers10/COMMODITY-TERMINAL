@@ -373,9 +373,11 @@ function getTotalRaw(yearData, keys){
   }
   return sum;
 }
-// World stocks-to-use is ending stocks / domestic use. Trade is not extra use once every
-// origin is added together. A country, or a group of countries, uses ending stocks /
-// (domestic use + exports). A missing input stays missing — exports are not treated as zero.
+// World stocks-to-use is ending stocks / domestic use. Trade nets out once every origin
+// is added together. World ex-China is a group: removing China leaves trade that no
+// longer nets out, so it uses ending stocks / (domestic use + exports). Exports are
+// world exports minus China's exports. A country or any other group uses that same
+// rule. A missing input stays missing — exports are not treated as zero.
 function getStu(yearData, world){
   const end=getRaw(yearData,'es'), dom=getRaw(yearData,'dc');
   if(end===null||dom===null) return null;
@@ -392,7 +394,7 @@ function stuTip(world){
     ? 'Ending stocks divided by domestic use.'
     : 'Ending stocks divided by domestic use plus exports.';
 }
-const STU_DEF = 'World stocks to use is ending stocks divided by domestic use. A country or a group is ending stocks divided by domestic use plus exports. A missing input shows as a dash.';
+const STU_DEF = 'World stocks to use is ending stocks divided by domestic use. World ex-China, a country, or a group is ending stocks divided by domestic use plus exports. A missing input shows as a dash.';
 // Commodities with no bushel weight — no MT/BU toggle makes sense for these; Cotton also
 // stays in its native bales unit, while Cocoa/Coffee/Sugar stay in MT (just no bushel toggle).
 const NO_BUSHEL_COMMS = new Set(['Cotton', 'Cocoa', 'Coffee', 'Sugar']);
@@ -1595,6 +1597,7 @@ function refreshBalance(){
   let allNamed = [];
   let tools = '';
   const onWorld = selected.id==='World';
+  const worldTotals = onWorld && !worldExChina;
   if(selected.kind==='exporters'){
     const names = (EXPORTERS[comm]||[]).filter(c=>countries[c]);
     inner = buildExpandableAggregate(comm, countries, names, years, yearsAll);
@@ -1617,7 +1620,7 @@ function refreshBalance(){
       }
     }
     const paceCountry = (selected.kind==='origin' && selected.id==='United States') ? selected.id : null;
-    inner = buildBalanceTable(comm, yearFn, years, true, yearsAll, onWorld, (breakout.products || breakout.regions) ? breakout : null, paceCountry);
+    inner = buildBalanceTable(comm, yearFn, years, true, yearsAll, worldTotals, (breakout.products || breakout.regions) ? breakout : null, paceCountry);
     if(comm==='Wheat' && selected.id==='United States') tools = usWheatToggle();
     if(comm==='Rapeseed/Canola' && selected.id==='Canada') tools = canadaSourceToggle();
   }
@@ -1626,7 +1629,7 @@ function refreshBalance(){
   const sub = selected.kind==='exporters'
     ? (EXPORTERS[comm]||[]).filter(c=>countries[c]).join(', ')
     : (selected.kind==='origin' ? originProductSub(comm, selected.id, produced) : unitLabel());
-  const prov = usdaProv(when, onWorld ? [WORLD_TRADE_NOTE, regionMembershipNote()] : []);
+  const prov = usdaProv(when, onWorld ? (worldTotals ? [WORLD_TRADE_NOTE, regionMembershipNote()] : [regionMembershipNote()]) : []);
   const subTip = (selected.kind==='origin' && allNamed.length>1) ? 'Products with non-zero production in a year shown.' : '';
   const showPace = selected.kind==='origin' && selected.id==='United States';
   html += panelWrap(title, sub, inner, prov, subTip, when, tools, showPace && typeof paceButton==='function' ? paceButton() : '');

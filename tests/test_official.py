@@ -598,6 +598,52 @@ def test_world_total_supply_is_beginning_stocks_plus_production_every_year():
     assert supplies["2021"] == wheat["2021"]["bs"] + wheat["2021"]["pr"]
 
 
+def _ex_china(world, china, key):
+    assert world.get(key) is not None and china.get(key) is not None
+    return world[key] - china[key]
+
+
+def test_ex_china_stocks_to_use_uses_the_group_rule():
+    """World ex-China is ending stocks / (domestic use + exports). World stays / domestic use."""
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "const worldTotals = onWorld && !worldExChina" in page
+    assert "buildBalanceTable(comm, yearFn, years, true, yearsAll, worldTotals," in page
+    assert "World ex-China, a country, or a group is ending stocks divided by domestic use plus exports." in page
+    doc = json.loads((ROOT / "data" / "psd_data.json").read_text())
+    # Rough 2026/27 checks. Wheat can move with the WASDE overlay. Cotton is well
+    # below a domestic-plus-imports figure because China imports and barely exports.
+    bands = {
+        "Corn": (9.2, 10.2),
+        "Wheat": (18.0, 19.5),
+        "Cotton": (25.0, 26.5),
+        "Soybeans": (15.5, 16.8),
+        "Rapeseed/Canola": (7.0, 7.8),
+        "Soybean Meal": (6.0, 6.6),
+        "Soybean Oil": (8.2, 8.9),
+        "Palm Oil": (10.8, 11.8),
+    }
+    for comm, (low, high) in bands.items():
+        world = doc[comm]["World"]["2026"]
+        china = doc[comm]["China"]["2026"]
+        es = _ex_china(world, china, "es")
+        dc = _ex_china(world, china, "dc")
+        ex = _ex_china(world, china, "ex")
+        im = _ex_china(world, china, "im")
+        group = 100 * es / (dc + ex)
+        assert low < group < high, (comm, round(group, 2))
+        # The world rule on this same ex-China row would drop exports from the denominator.
+        domestic_only = 100 * es / dc
+        assert abs(group - domestic_only) > 0.5, (comm, round(group, 2), round(domestic_only, 2))
+        assert abs(100 * world["es"] / world["dc"] - 100 * world["es"] / (world["dc"] + world["ex"])) > 0.5
+        # Ex-China trade is the published world total minus China, so the gap matches.
+        assert (im - ex) == (world["im"] - world["ex"]) - (china["im"] - china["ex"])
+        # Cotton is the case where imports and exports diverge. The denominator is exports.
+        if comm == "Cotton":
+            via_imports = 100 * es / (dc + im)
+            assert via_imports > 27
+            assert group < 26.5
+
+
 def test_grain_fills_missing_world_prior_and_replaces_mislabeled_wheat_use():
     result = {
         "Wheat": {"World": {"2026": {"pr": 827505, "dc": 824000}}},
