@@ -46,7 +46,7 @@ Each source has its own workflow in `.github/workflows`. A failure in one leaves
 
 | Workflow | When it runs (UTC) | Files |
 | --- | --- | --- |
-| Fetch PSD and WASDE | 17:20, 19:20, and 21:20 on the 8th–13th; 17:20 on the 15th and 20th. Noon Eastern release, then the PSD file. | `data/psd_data.json`, `data/wheat_class.json` |
+| Fetch PSD and WASDE | 17:20, 19:20, and 21:20 on the 8th–13th (12:20, 2:20, and 4:20 p.m. Eastern in winter); 17:20 on the 15th and 20th. Noon Eastern release. Later passes the same day cover the PSD file and a delayed or skipped GitHub cron slot. | `data/psd_data.json`, `data/wheat_class.json` |
 | Fetch CFTC | 20:45 and 22:30 Friday, 15:30 Saturday, 20:45 Monday, 15:30 Tuesday. Friday 3:30 p.m. Eastern release. | `data/cftc_data.json` |
 | Fetch export sales | 13:45, 16:15, and 19:30 Thursday; 13:45 and 16:15 Friday. Thursday 8:30 a.m. Eastern release. | `data/export_sales.json`, `data/export_sales_history.json` |
 | Fetch weather | 11:15 and 16:15 daily. | `data/weather_data.json`, `data/weather_normals.json` |
