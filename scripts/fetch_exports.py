@@ -290,6 +290,22 @@ def update_history(result):
         print(f"WARNING: partial export weeks were not repaired from the FAS historical report - {e}", file=sys.stderr)
         print(f"::warning title=Export history repair skipped::{e}")
 
+    # Meal, oil, cotton and the cottonseed lines were never in the grain backfill,
+    # so their year-ago weeks were missing. Pull the same June 2020 window once.
+    try:
+        try:
+            from scripts.esr_history import backfill_published_weeks
+        except ImportError:
+            from esr_history import backfill_published_weeks
+        filled = backfill_published_weeks(hist["weeks"])
+        for note in filled:
+            print(f"ESR history backfill: {note}")
+        if not filled:
+            print("ESR history backfill: cotton, meal and oil already cover the window")
+    except Exception as e:
+        print(f"WARNING: cotton, meal and oil history was not backfilled - {e}", file=sys.stderr)
+        print(f"::warning title=Export history backfill skipped::{e}")
+
     try:
         try:
             from scripts.esr_history import download_rows, merge_public_history
