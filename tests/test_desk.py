@@ -1,4 +1,6 @@
 """Parsers for the crush, ethanol, and crop-progress files. No network."""
+from pathlib import Path
+
 from scripts.desk_parse import (
     parse_conab_grid,
     parse_france_condition,
@@ -312,6 +314,42 @@ def test_mpob_summary_reads_the_published_months():
     assert got["exports"]["2026-01"] == 1453143
     assert got["imports"]["2026-11"] == 16890
     assert "2026-11" not in got["production"] or got["production"]["2026-11"] != 5
+
+
+def test_prairie_reports_read_the_printed_canola_yield():
+    from scripts.prairie_reports import (
+        BU_PER_T,
+        parse_alberta,
+        parse_manitoba,
+        parse_saskatchewan,
+        statcan_canola_acres,
+        weighted_canola,
+    )
+    root = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+    sk = parse_saskatchewan((root / "sk_crop_report_2026-10-26.txt").read_text())
+    assert sk["yield_bu_ac"] == 38.3
+    assert sk["report_date"] == "2026-10-26"
+    assert sk["calculated"] is False
+    ab = parse_alberta((root / "ab_crop_report_2026-10-20.txt").read_text())
+    assert ab["yield_bu_ac"] == 37.8
+    assert ab["report_date"] == "2026-10-20"
+    assert ab["avg5_bu_ac"] is None
+    mb = parse_manitoba((root / "mb_crop_report_2026-10-27.txt").read_text())
+    assert mb["yield_bu_ac"] is None
+    year, acres = statcan_canola_acres((root / "statcan_canola_area.csv").read_text())
+    assert year == 2026
+    assert acres["Saskatchewan"] == 13240600
+    got = weighted_canola(
+        {"Saskatchewan": sk, "Alberta": ab, "Manitoba": mb},
+        acres,
+        year,
+    )
+    denom = 13240600 + 6429500
+    exact = (38.3 * 13240600 + 37.8 * 6429500) / denom
+    assert got["yield_bu_ac"] == round(exact, 2)
+    assert got["missing"] == ["Manitoba"]
+    bushels = 38.3 * 13240600 + 37.8 * 6429500
+    assert abs(got["production_1000mt"] - bushels / BU_PER_T / 1000) < 0.05
 
 
 def test_canola_uses_printed_bushels_and_converts_tonnes():

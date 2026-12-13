@@ -297,10 +297,12 @@ function renderYield(comm){
   const rows = YIELD_MODEL.rows.filter(r=>r.commodity===comm);
   if(!rows.length) return '';
   let html = `<div class="sec-hdr" title="${escAttr(YIELD_MODEL.note||'')}"><span>Yield model</span><span class="sec-asof">model</span></div>`;
-  const weights = [1.6, 1, 1, 1, 1, 1.3];
+  const reports = comm==='Rapeseed/Canola';
+  const weights = reports ? [1.4, 0.85, 0.75, 1.05, 0.85, 0.7, 1.05] : [1.6, 1, 1, 1, 1, 1.3];
   let table = `<table class="term-table bal-table">${fitColgroup(weights)}<thead><tr>`;
   table += `<th style="text-align:left">Origin</th><th title="Trend yield. USDA's May weather-adjusted trend where that sentence is published, otherwise a linear trend on the last 20 published yields.">Trend</th>`;
   table += `<th title="Condition-adjusted model yield. Blank when fewer than 7 same-week ratings were read.">Model</th>`;
+  if(reports) table += `<th title="Provincial crop-report canola yield, weighted by StatCan harvested area when more than one province printed a figure.">Crop reports</th>`;
   table += `<th title="The department's latest published yield.">Official</th><th>vs off.</th>`;
   table += `<th title="Model or trend yield times the published harvested area.">Implied</th></tr></thead><tbody>`;
   rows.forEach(row=>{
@@ -322,6 +324,10 @@ function renderYield(comm){
     table += `<tr><td style="text-align:left" title="${escAttr(row.unit)}">${escHtml(row.country)}</td>`;
     table += `<td title="${escAttr(trendTip)}">${deskNum(row.trend_yield, dec)}</td>`;
     table += `<td title="${escAttr(modelTip)}">${deskNum(row.model_yield, dec)}</td>`;
+    if(reports){
+      const reportTip = row.crop_report_yield_bu_ac==null ? 'Not available' : (row.crop_report_note || 'Calculated.');
+      table += `<td title="${escAttr(reportTip)}">${row.crop_report_yield_bu_ac==null?na():deskNum(row.crop_report_yield_bu_ac, dec)}</td>`;
+    }
     table += `<td title="${escAttr(offTip)}">${deskNum(row.official_yield, dec)}</td>`;
     table += `<td class="${chgClass(row.difference, dec)}" title="${escAttr(basis+' yield minus the official yield.')}">${deskNum(row.difference, dec)}</td>`;
     table += `<td title="${escAttr(impliedTip)}">${deskNum(row.implied_production, 0)}</td></tr>`;

@@ -58,3 +58,4 @@ Each source has its own workflow in `.github/workflows`. A failure in one leaves
 | Fetch production shares | 16:40 on the 15th. NASS annual summary, StatCan, and Eurostat. | `data/region_shares.json` |
 | Fetch yield model | 17:10 on the 12th, after WASDE, and 18:00 Monday in season. | `data/yield_model.json` |
 | Fetch MPOB palm | 04:20 on the 10th–14th. | `data/palm.json` |
+| Fetch prairie crop reports | 18:30 Tuesday and Friday. Saskatchewan, Alberta, and Manitoba canola yield. | `data/prairie_crop_reports.json` |

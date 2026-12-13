@@ -365,11 +365,31 @@ def canada_row():
     row["official_t_ha"] = None if official_t_ha is None else round(official_t_ha, 2)
     row["official_converted"] = bool(official_converted and official is not None)
     row["yield_bu_ac"] = row["trend_yield"]
+    row["yield_basis"] = "trend"
+    row["source"] = "Trend yield. No crop-report yield was available."
     row["year"] = fc
     row["area_source"] = area_source
     if production is not None:
         row["implied_production"] = round(production, 1)
         row["production_1000mt"] = row["implied_production"]
+    return _apply_prairie(row)
+
+
+def _apply_prairie(row):
+    path = os.path.join(ROOT, "data", "prairie_crop_reports.json")
+    if not os.path.exists(path):
+        return row
+    canola = (json.load(open(path)).get("canola") or {})
+    report = canola.get("yield_bu_ac")
+    row["crop_report_yield_bu_ac"] = report
+    row["crop_report_production_1000mt"] = canola.get("production_1000mt")
+    row["crop_report_note"] = canola.get("note")
+    row["crop_reports"] = (canola.get("provinces") or {})
+    if report is None:
+        return row
+    row["yield_bu_ac"] = report
+    row["yield_basis"] = "crop reports"
+    row["source"] = canola.get("note") or "Crop reports. Observed provincial yields, not the trend."
     return row
 
 

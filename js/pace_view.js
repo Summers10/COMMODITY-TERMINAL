@@ -134,6 +134,7 @@ function modelCrop(comm, country, year, area){
   return paceYieldProduction(YIELD_MODEL, comm, country, year, area, per, 'yield_bu_ac');
 }
 function cellLead(item){
+  if(item && item.kind==='crop report') return 'Crop reports. ';
   return item && item.kind==='model' ? MODEL_HOVER+' ' : 'Pace-implied. ';
 }
 function thousandNote(v){
@@ -412,8 +413,8 @@ function canadaPacePack(){
   const stockLine = prSub ? 'Ending stocks are beginning stocks plus model production plus imports, minus total use.' : 'Ending stocks are published supply minus total use.';
   const flow = (bits.join(', and ').replace(/^./, s=>s.toUpperCase())||'No pace figure replaced a published line')+'. '+stockLine;
   return {
-    yield: yldSub ? {v:modeled.yield_per_ac, implied:true, kind:'model', note:MODEL_HOVER} : null,
-    prod: prSub ? {v:prod, implied:true, kind:'model', note:MODEL_HOVER+' Published area harvested times the model yield.'} : null,
+    yield: yldSub ? {v:modeled.yield_per_ac, implied:true, kind:modeled.basis==='crop reports'?'crop report':'model', note:modeled.note||MODEL_HOVER} : null,
+    prod: prSub ? {v:prod, implied:true, kind:modeled.basis==='crop reports'?'crop report':'model', note:(modeled.note||MODEL_HOVER)+' Published area harvested times that yield.'} : null,
     supply: prSub && ended ? {v:ended.supply, implied:true, note:flow} : null,
     exp: expSub ? Object.assign({implied:true}, expItem) : null,
     ind: crushSub ? Object.assign({implied:true}, crushItem) : null,
