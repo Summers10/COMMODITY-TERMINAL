@@ -252,6 +252,18 @@ def test_conab_national_row_is_a_percentage():
     assert abs(rows[0]["last_year"] - 88.8) < 0.01
 
 
+def test_france_files_skip_durum_and_barley():
+    from scripts.fetch_progress import FR_CROP, france_publication
+    assert france_publication("CO_Stades_France_2026-S48_BT_SEM.xls") == "Soft wheat"
+    assert france_publication("CO_Conditions_France_2026-S48_BT.xls") == "Soft wheat"
+    assert france_publication("CO_Stades_France_2026-S48_BD_SEM.xls") is None
+    assert france_publication("CO_Conditions_France_2026-S48_OH.xls") is None
+    assert france_publication("CO_Stades_France_2026-S48_CZ_SEM.xls") == "Rapeseed"
+    assert "Blé dur" not in FR_CROP
+    assert "Orge d'hiver" not in FR_CROP
+    assert FR_CROP["Blé tendre"] == "Soft wheat"
+
+
 def test_france_national_rows():
     stage = [
         ["Blé tendre-Semis-France"],

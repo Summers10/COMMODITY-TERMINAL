@@ -223,7 +223,7 @@ function deskPctLevel(v){
 }
 
 function renderProgress(comm){
-  const crops = {Corn:['Corn'], Soybeans:['Soybeans'], Wheat:['Wheat','Soft wheat','Durum','Winter barley'], Cotton:['Cotton']}[comm];
+  const crops = {Corn:['Corn'], Soybeans:['Soybeans'], Wheat:['Wheat','Soft wheat'], Cotton:['Cotton'], 'Rapeseed/Canola':['Rapeseed','Canola']}[comm];
   if(!crops) return '';
   if(!CROP_PROGRESS || !CROP_PROGRESS.origins){
     return processingState==='ready' ? '' : `<div class="sec-hdr"><span>Crop progress</span></div><p class="legend-line">${processingState==='failed'?na():'Loading…'}</p>`;

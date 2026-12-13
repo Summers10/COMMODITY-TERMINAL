@@ -35,17 +35,21 @@ FR_BASE = "https://cereobs.franceagrimer.fr/cereobs-sp/api/public/"
 UA = {"User-Agent": "Mozilla/5.0", "Accept": "*/*"}
 
 US_KEEP = ("Corn", "Soybean", "Wheat", "Cotton")
+# Crops on the desk. Durum, barley, oats, sorghum, sunflower, rice and peanuts
+# are not stored. Rapeseed is kept when a source actually publishes it.
+KEEP_CROPS = {"Corn", "Soybeans", "Wheat", "Soft wheat", "Cotton", "Rapeseed", "Canola"}
 FR_STAGE = {
     "Semis": "Planted", "Levée": "Emerged", "Début tallage": "Tillering",
     "Épiaison": "Headed", "Floraison": "Flowering", "Récolte": "Harvested",
 }
 FR_CROP = {
     "Blé tendre": "Soft wheat",
-    "Blé dur": "Durum",
-    "Orge d'hiver": "Winter barley",
     "Maïs grain": "Corn",
     "Maïs": "Corn",
+    "Colza": "Rapeseed",
 }
+# Céré'Obs puts the crop in the filename: BT blé tendre, MA maïs, CZ colza.
+FR_CODE = {"BT": "Soft wheat", "MA": "Corn", "CZ": "Rapeseed"}
 
 
 def _get_text(url):
@@ -120,6 +124,8 @@ def fetch_us():
                 continue
             seen.add((crop, item))
             week, cur, prev, ago = _progress_columns(prog)
+            if crop not in KEEP_CROPS:
+                continue
             rows.append({
             "origin": "United States",
             "crop": crop,
@@ -140,7 +146,7 @@ def fetch_us():
             by_crop.setdefault(cond["crop"], []).append(cond)
     for crop, series in by_crop.items():
         mapped, detail = _us_item(crop)
-        if not mapped:
+        if not mapped or mapped not in KEEP_CROPS:
             continue
         label = "Good to excellent"
         if detail and detail not in ("Corn", "Soybeans", "Cotton", "Wheat", "Winter wheat"):
@@ -212,6 +218,8 @@ def fetch_brazil():
     report, parsed = parse_conab_grid(grid)
     rows = []
     for row in parsed:
+        if row["crop"] not in KEEP_CROPS:
+            continue
         rows.append({
             "origin": "Brazil",
             "crop": row["crop"],
@@ -244,6 +252,14 @@ def _fr_get(path):
         return resp.read()
 
 
+def france_publication(label):
+    """Crop for a national Céré'Obs filename, or None when it is not on the desk."""
+    match = re.search(r"_([A-Z]{2})(?:_[A-Z]+)?\.xls$", label or "")
+    if not match:
+        return None
+    return FR_CODE.get(match.group(1))
+
+
 def fetch_france():
     payload = json.loads(_fr_get("publications/getPublicationParDerniereSemaine").decode("utf-8"))
     rows = []
@@ -252,6 +268,8 @@ def fetch_france():
     for item in payload:
         label = item.get("libellePublication") or ""
         if not label.endswith(".xls") or "_France_" not in label:
+            continue
+        if france_publication(label) is None:
             continue
         region = item.get("region")
         if isinstance(region, dict) and region.get("libelleRegion") not in (None, "", "France"):
