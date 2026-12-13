@@ -494,6 +494,14 @@ function demandChoice(comm, items){
   }
   return {item:item, mode:mode};
 }
+function demandSlice(comm){
+  let slice = demandStored(comm, 'slice', 'weeks');
+  if(slice!=='summary' && slice!=='destinations' && slice!=='weeks'){
+    slice = 'weeks';
+    demandRemember(comm, 'slice', slice);
+  }
+  return slice;
+}
 function demandCurrentWeek(name){
   const total = (typeof EXPORTS_DATA!=='undefined' && EXPORTS_DATA && EXPORTS_DATA.commodities && EXPORTS_DATA.commodities[name] && EXPORTS_DATA.commodities[name].total) || null;
   if(!total || (total.weekly_exports==null && total.accumulated_exports==null)) return [];
@@ -532,25 +540,42 @@ function renderDemand(comm){
     views.push(`<div class="demand-view" data-item="${escAttr(id)}" data-mode="chart"${sAttr}><div class="flow-chart" data-flow-id="${escAttr(flowId)}"></div></div>`);
     if(!metas.some(m=>m.id===id)) metas.push({id:id, html:(typeof provMark==='function') ? provMark(lines, false, asof) : ''});
   }
+  function pushExport(name, slice, mode, html){
+    const sAttr = series.length>1 ? ` data-series="${escAttr(name)}"` : '';
+    views.push(`<div class="demand-view" data-item="exports" data-mode="${mode}" data-slice="${slice}"${sAttr}>${html||''}</div>`);
+  }
   series.forEach(name=>{
     const unit = name==='ALL UPLAND COTTON' ? 'Running bales' : 'Metric tons';
     const historyReady = typeof EXPORTS_HISTORY!=='undefined' && EXPORTS_HISTORY && EXPORTS_HISTORY.weeks;
     const historyFailed = typeof exportHistoryState!=='undefined' && exportHistoryState==='failed';
     let rows = (historyReady && typeof demandExportRows==='function') ? demandExportRows(name) : [];
     if(!rows.length) rows = demandCurrentWeek(name);
-    const table = rows.length
+    const shipments = rows.length
       ? demandRowsTable(rows.map(r=>Object.assign({dec:0, valueTitle:'Weekly exports, '+unit+'.'}, r)), 'Week ending', unit)
-        + (historyFailed ? `<p class="legend-line" id="demand-err">Earlier weeks did not load.</p>` : (!historyReady ? `<p class="legend-line">Loading earlier weeks…</p>` : ''))
       : (historyFailed
           ? `<p class="legend-line" id="demand-err">Export history did not load.</p>`
           : `<p class="legend-line">Loading…</p>`);
+    const note = historyFailed
+      ? `<p class="legend-line" id="demand-err">Earlier weeks did not load.</p>`
+      : (!historyReady && rows.length ? `<p class="legend-line">Loading earlier weeks…</p>` : '');
+    const fas = typeof buildExportsWowTable==='function' ? buildExportsWowTable(name) : '';
+    const summary = typeof buildCommodityExportSummary==='function' ? buildCommodityExportSummary(name) : '';
+    const dest = typeof buildExportsCountryTable==='function' ? buildExportsCountryTable(name) : '';
+    const flowId = 'demand:'+comm+':exports'+(series.length>1?':'+name:'');
+    if(typeof exportFlowSpec==='function' && typeof registerFlow==='function') registerFlow(flowId, exportFlowSpec(name));
+    pushExport(name, 'summary', 'table', summary);
+    pushExport(name, 'destinations', 'table', dest);
+    pushExport(name, 'weeks', 'table', shipments+note+fas);
+    pushExport(name, 'weeks', 'chart', `<div class="flow-chart" data-flow-id="${escAttr(flowId)}"></div>`);
     const st = (typeof exportsStatus==='function') ? exportsStatus() : {parts:[]};
-    add('exports', series.length>1 ? name : '', table, (typeof exportFlowSpec==='function') ? exportFlowSpec(name) : null, st.parts.concat([
-      'Weekly exports and the marketing-year cumulative.',
+    if(!metas.some(m=>m.id==='exports')) metas.push({id:'exports', html:(typeof provMark==='function') ? provMark(st.parts.concat([
+      'Summary is this week\'s net sales, outstanding sales, accumulated exports and total commitment.',
+      'Destinations are the published country rows, largest accumulated exports first.',
+      'Week over week is the current marketing year. The first table is weekly exports. The second is net sales and commitment.',
       'Year ago is the same marketing-year week last year.',
       'YoY is this cumulative versus last year\'s cumulative.',
       'Chart: this year, last year, and the min-max of up to five earlier seasons. The pace line is the WASDE export forecast times the five-year average seasonal share, when five complete seasons are on file.'
-    ]), deskDay((EXPORTS_DATA.commodities[name].total||{}).period_ending));
+    ]), false, deskDay((EXPORTS_DATA.commodities[name].total||{}).period_ending)) : ''});
   });
   if(comm==='Soybeans' && typeof PROCESSING!=='undefined' && PROCESSING && PROCESSING.soy){
     const crush = (PROCESSING.soy.rows||[]).find(r=>r.label==='Soybeans crushed');
@@ -597,8 +622,13 @@ function renderDemand(comm){
         deskPeriod(row.latest_period)+(alcohol.release ? ', released '+deskDay(alcohol.release) : ''));
     }
   }
+  const slice = demandSlice(comm);
   const lineToggle = items.length>1
     ? `<span class="toggle flow-toggle demand-items">${items.map(it=>`<button type="button" class="tbtn${it.id===item?' active':''}" data-item="${escAttr(it.id)}">${escHtml(it.label)}</button>`).join('')}</span>`
+    : '';
+  const slices = [{id:'summary', label:'Summary'}, {id:'destinations', label:'Destinations'}, {id:'weeks', label:'Week over week'}];
+  const sliceToggle = series.length
+    ? `<span class="toggle flow-toggle demand-slice${item==='exports'?'':' is-off'}">${slices.map(s=>`<button type="button" class="tbtn${slice===s.id?' active':''}" data-slice="${s.id}">${s.label}</button>`).join('')}</span>`
     : '';
   const modeToggle = `<span class="toggle flow-toggle demand-mode"><button type="button" class="tbtn${mode==='table'?' active':''}" data-mode="table">Table</button><button type="button" class="tbtn${mode==='chart'?' active':''}" data-mode="chart">Chart</button></span>`;
   const meta = metas.map(m=>`<span class="demand-meta${m.id===item?'':' is-off'}" data-item="${escAttr(m.id)}">${m.html}</span>`).join('');
@@ -611,7 +641,7 @@ function renderDemand(comm){
     });
     seriesRow += `</div>`;
   }
-  box.innerHTML = `<div class="panel bal-panel demand-panel"><div class="panel-hdr"><span class="panel-title">Demand</span><span class="hdr-end">${lineToggle}${modeToggle}${meta}</span></div>${seriesRow}<div class="demand-stack">${views.join('')}</div></div>`;
+  box.innerHTML = `<div class="panel bal-panel demand-panel"><div class="panel-hdr"><span class="panel-title">Demand</span><span class="hdr-end">${lineToggle}${sliceToggle}${modeToggle}${meta}</span></div>${seriesRow}<div class="demand-stack">${views.join('')}</div></div>`;
   const stack = box.querySelector('.demand-stack');
   const tableViews = [...box.querySelectorAll('.demand-view[data-mode="table"]')];
   const h = Math.max(280, ...tableViews.map(v=>v.offsetHeight||0));
@@ -621,13 +651,21 @@ function renderDemand(comm){
     const picked = demandChoice(comm, items);
     item = picked.item;
     mode = picked.mode;
+    const sliceNow = demandSlice(comm);
     const chosen = (typeof commExportPick!=='undefined' && commExportPick[comm]) || pick;
     box.querySelectorAll('.demand-items .tbtn').forEach(b=>b.classList.toggle('active', b.dataset.item===item));
+    box.querySelectorAll('.demand-slice').forEach(el=>el.classList.toggle('is-off', item!=='exports'));
+    box.querySelectorAll('.demand-slice .tbtn').forEach(b=>b.classList.toggle('active', b.dataset.slice===sliceNow));
     box.querySelectorAll('.demand-mode .tbtn').forEach(b=>b.classList.toggle('active', b.dataset.mode===mode));
     box.querySelectorAll('.demand-meta').forEach(el=>el.classList.toggle('is-off', el.dataset.item!==item));
     box.querySelectorAll('.demand-view').forEach(view=>{
       const seriesOk = !view.dataset.series || view.dataset.series===chosen;
-      const on = view.dataset.item===item && view.dataset.mode===mode && seriesOk;
+      let on = view.dataset.item===item && seriesOk;
+      if(view.dataset.item==='exports'){
+        on = on && (mode==='chart' ? view.dataset.mode==='chart' : view.dataset.mode==='table' && view.dataset.slice===sliceNow);
+      }else{
+        on = on && view.dataset.mode===mode;
+      }
       view.classList.toggle('is-off', !on);
     });
     if(!box.querySelector('.demand-view:not(.is-off)')){
@@ -655,6 +693,12 @@ function renderDemand(comm){
   box.querySelectorAll('.demand-items .tbtn').forEach(b=>b.addEventListener('click', ()=>{
     if(b.classList.contains('active')) return;
     demandRemember(comm, 'item', b.dataset.item);
+    apply();
+  }));
+  box.querySelectorAll('.demand-slice .tbtn').forEach(b=>b.addEventListener('click', ()=>{
+    if(b.classList.contains('active')) return;
+    demandRemember(comm, 'slice', b.dataset.slice);
+    if(mode==='chart') demandRemember(comm, 'mode', 'table');
     apply();
   }));
   box.querySelectorAll('.demand-mode .tbtn').forEach(b=>b.addEventListener('click', ()=>{

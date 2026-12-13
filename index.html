@@ -72,7 +72,7 @@ body.light{
 .demand-stack{display:grid;min-width:0}
 .demand-stack>.demand-view{grid-area:1/1;min-width:0}
 .demand-view.is-off{visibility:hidden;pointer-events:none}
-.demand-meta.is-off{display:none}
+.demand-meta.is-off,.demand-slice.is-off{display:none}
 .demand-panel>.panel-hdr .flow-toggle{height:22px}
 .prov{margin-left:auto;display:inline-flex;align-items:center;gap:8px;position:relative;flex:0 0 auto}
 .pace-btn{flex:0 0 auto;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);background:transparent;border:1px solid var(--border2);border-radius:2px;padding:0 6px;line-height:18px;cursor:pointer;white-space:nowrap}
@@ -147,7 +147,6 @@ if(sessionStorage.getItem('pw-ok') === '1') document.getElementById('pw-gate').s
 </div>
 <div id="page-tabs" style="display:flex;align-items:center;border-bottom:2px solid #f5a623;background:#000">
   <button class="page-tab active" data-page="usda" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#f5a623;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">FUNDAMENTALS</button>
-  <button class="page-tab" data-page="exports" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">EXPORTS</button>
   <button class="page-tab" data-page="cftc" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">CFTC REPORT</button>
   <button class="page-tab" data-page="summary" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">DATA</button>
   <div style="margin-left:auto;padding-right:16px;display:flex;border:1px solid #1e1e1e;border-radius:3px;overflow:hidden">
@@ -177,27 +176,16 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
   btn.addEventListener('click', function(){
     document.querySelectorAll('.page-tab').forEach(function(b){ b.classList.remove('active'); b.style.color = '#6a5a4a'; });
     btn.classList.add('active'); btn.style.color = '#f5a623';
-    ['summary','usda','cftc','exports','seasonals','energy','cattle'].forEach(function(p){
+    ['summary','usda','cftc','seasonals','energy','cattle'].forEach(function(p){
       var el = document.getElementById(p+'-page');
       if(el) el.style.display = btn.dataset.page === p ? '' : 'none';
     });
-    if(btn.dataset.page === 'exports'){
-      if(typeof ensureExportHistory === 'function') ensureExportHistory();
-      if(typeof renderExports === 'function') renderExports();
-    }
     if(btn.dataset.page === 'cftc' && typeof fitCftcTable === 'function') fitCftcTable();
     if(btn.dataset.page === 'energy' && typeof ensureEnergy === 'function') ensureEnergy();
     if(btn.dataset.page === 'cattle' && typeof ensureCattle === 'function') ensureCattle();
   });
 });
 </script>
-<div id="exports-page" style="display:none">
-<div class="page-topbar">
-  <h1>Exports</h1>
-  <div id="exports-meta" class="page-stamp"></div>
-</div>
-<div id="exports-root" style="max-width:1300px;margin:0 auto;padding:22px"></div>
-</div>
 <div id="summary-page" style="display:none">
 <div id="summary-topbar" class="page-topbar">
   <h1>Data</h1>
@@ -3779,6 +3767,35 @@ function buildExportsSummaryTable(){
   return html;
 }
 
+function buildCommodityExportSummary(commName){
+  const comm = (EXPORTS_DATA.commodities || {})[commName];
+  const t = comm && comm.total;
+  const cols = [
+    {label:'Net Sales (Wk)'},
+    {label:'Outstanding Sales'},
+    {label:'Accum. Exports (YTD)'},
+    {label:'Total Commitment'},
+    {label:'Accum. Exports YoY'},
+    {label:'Total Commitment YoY'},
+  ];
+  let html = `<table class="term-table exp-table">${fitColgroup([2.2,1,1,1.15,1.15,1,1])}<thead><tr><th>Commodity</th>`;
+  cols.forEach(c=>{ html += `<th>${c.label}</th>`; });
+  html += `</tr></thead><tbody>`;
+  if(!t){
+    html += `<tr><td colspan="${cols.length+1}">${na()}</td></tr></tbody></table>`;
+    return html;
+  }
+  html += `<tr class="exp-latest"><td>${escHtml(commName)}</td>`;
+  html += `<td class="${t.net_sales>=0?'cftc-up':'cftc-dn'}">${expFmt(t.net_sales)}</td>`;
+  html += `<td>${expFmt(t.outstanding_sales)}</td>`;
+  html += `<td>${expFmt(t.accumulated_exports)}</td>`;
+  html += `<td>${expFmt(t.total_commitment)}</td>`;
+  html += `<td class="${t.yoy_accum_exports_pct>=0?'cftc-up':'cftc-dn'}">${expSignedPct(t.yoy_accum_exports_pct)}</td>`;
+  html += `<td class="${t.yoy_total_commitment_pct>=0?'cftc-up':'cftc-dn'}">${expSignedPct(t.yoy_total_commitment_pct)}</td>`;
+  html += `</tr></tbody></table>`;
+  return html;
+}
+
 // Week over Week: one row per weekly report for the selected commodity, same columns as the summary table above,
 // so you can see how exports have developed through the marketing year. Rows come from the history kept by
 // fetch_exports.py (rebuilt from earlier saved runs, then one new week at a time).
@@ -3843,11 +3860,11 @@ function buildExportsCountryTable(commName){
     .sort((a,b) => (countries[b].accumulated_exports||0) - (countries[a].accumulated_exports||0));
 
   if(!countryNames.length){
-    html += `<tr><td colspan="${cols.length+1}" style="color:var(--text3)">No country data</td></tr>`;
+    html += `<tr><td colspan="${cols.length+1}">${na()}</td></tr>`;
   } else {
     countryNames.forEach(cName=>{
       const d = countries[cName];
-      html += `<tr><td>${cName}</td>`;
+      html += `<tr><td>${escHtml(String(cName).trim())}</td>`;
       html += `<td class="${d.net_sales>=0?'cftc-up':'cftc-dn'}">${expFmt(d.net_sales)}</td>`;
       html += `<td>${expFmt(d.outstanding_sales)}</td>`;
       html += `<td>${expFmt(d.accumulated_exports)}</td>`;
@@ -4218,6 +4235,7 @@ function renderMealInto(root){
 <script src="js/cattle.js"></script>
 <script>
 function openPage(page, comm){
+  if(page==='exports') page = 'usda';
   if(page==='energy'){ page = 'usda'; comm = comm || 'Energy'; }
   if(page==='cattle'){ page = 'usda'; comm = comm || 'Cattle'; }
   if(page==='seasonals' || page==='progress') page = 'summary';
@@ -4234,20 +4252,20 @@ function openPage(page, comm){
     b.classList.toggle('active', on);
     b.style.color = on ? '#f5a623' : '#6a5a4a';
   });
-  ['summary','usda','cftc','exports','energy','cattle'].forEach(function(p){
+  ['summary','usda','cftc','energy','cattle'].forEach(function(p){
     var el = document.getElementById(p+'-page');
     if(el) el.style.display = p===page ? '' : 'none';
   });
-  if(page==='exports'){
-    if(typeof ensureExportHistory==='function') ensureExportHistory();
-    if(typeof renderExports==='function') renderExports();
-  }
   if(page==='energy' && typeof ensureEnergy==='function') ensureEnergy();
   if(page==='cattle' && typeof ensureCattle==='function') ensureCattle();
   if(page==='cftc' && typeof fitCftcTable==='function') fitCftcTable();
 }
 window.addEventListener('resize', function(){ if(typeof syncCommBar==='function') syncCommBar(); });
 setTimeout(function(){
+  if((location.hash||'').replace(/^#/,'')==='exports'){
+    try{ history.replaceState(null, '', location.pathname+location.search); }catch(e){}
+    openPage('usda');
+  }
   var q = new URLSearchParams(location.search);
   if(q.get('bal') && q.get('comm')) balancePick[q.get('comm')] = q.get('bal');
   var page = q.get('page');
