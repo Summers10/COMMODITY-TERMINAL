@@ -135,7 +135,7 @@ def condition_adjustment(history, current_ge):
         "method": (
             "Linear fit of published good-to-excellent at the same week against "
             "the yield's deviation from a 20-year linear trend. The adjustment is "
-            "added to the trend base. It is a model."
+            "added to the trend base."
         ),
     }
 
@@ -469,7 +469,6 @@ def main():
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "model": True,
         "note": (
-            "Trend and condition-adjusted yields are a model, not a published estimate. "
             "The official yield is the department's latest published figure. "
             "A condition adjustment is included only when at least 7 same-week ratings "
             "could be read from NASS Crop Progress. The fit count and R-squared are on the row."
