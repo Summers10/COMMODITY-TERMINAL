@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-13T01:07Z",
+  "fetched_at": "2026-12-13T02:08Z",
   "soy": {
     "source": "USDA NASS Fats and Oils: Oilseed Crushings, Production, Consumption and Stocks",
     "url": "https://esmis.nal.usda.gov/sites/default/release-files/796175/cafo1226.txt",
@@ -182,16 +182,15 @@
           ],
           "forecast": 5650.0,
           "pct_of_forecast": 0.1640592920353982,
-          "avg_share": 0.16385816333575284,
+          "avg_share": 0.1637449351334766,
           "share_years": [
             "2025/26",
             "2024/25",
             "2023/24",
-            "2022/23",
-            "2021/22"
+            "2022/23"
           ],
-          "implied": 5656.935126879629,
-          "vs_forecast": 6.935126879629024
+          "implied": 5660.846848450056,
+          "vs_forecast": 10.846848450056314
         }
       }
     ]
