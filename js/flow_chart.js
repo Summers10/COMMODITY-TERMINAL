@@ -416,6 +416,36 @@ function seriesFlowSpec(points, startMonth, weekly, forecast, unit, label, extra
     decimals: 1, unit: unit, barUnit: unit, label: label, extra: extra||''
   };
 }
+function priorSeason(bags, currentLabel){
+  const list = Object.keys(bags).map(k=>bags[k]).sort((a,b)=>yearStamp(a)-yearStamp(b));
+  const cur = bags[currentLabel];
+  if(!cur) return null;
+  const prior = list.filter(b=>yearStamp(b)<yearStamp(cur));
+  return prior.length ? prior[prior.length-1] : null;
+}
+function demandExportRows(name){
+  const weeks = (typeof EXPORTS_HISTORY!=='undefined' && EXPORTS_HISTORY && EXPORTS_HISTORY.weeks) || {};
+  const total = (typeof EXPORTS_DATA!=='undefined' && EXPORTS_DATA && EXPORTS_DATA.commodities && EXPORTS_DATA.commodities[name] && EXPORTS_DATA.commodities[name].total) || null;
+  if(!total || !total.mkt_year) return [];
+  const bags = fasYears(weeks, name);
+  const cur = bags[total.mkt_year];
+  if(!cur) return [];
+  const ya = priorSeason(bags, total.mkt_year);
+  return Object.keys(cur.weeks).map(Number).sort((a,b)=>b-a).map(i=>{
+    const w = cur.weeks[i];
+    const p = ya && ya.weeks[i];
+    return {
+      label: typeof deskDay==='function' ? deskDay(w.date) : w.date,
+      value: w.weekly,
+      ly: p ? p.weekly : null,
+      ytd: w.acc,
+      lyYtd: p ? p.acc : null,
+      yoy: flowYoy(w.acc, p && p.acc),
+      lyLabel: p && p.date && typeof deskDay==='function' ? deskDay(p.date) : ''
+    };
+  });
+}
+
 function cgcExportSpec(cgc, forecast){
   const g = cgc && cgc.grains && cgc.grains.canola;
   if(!g) return {rows:[], seasons:0, weekly:true, unit:'thousand tonnes', label:'Canola exports'};
@@ -443,6 +473,6 @@ if(typeof module!=='undefined' && module.exports){
   module.exports = {
     fasWeekIndex:fasWeekIndex, parseMarketingYear:parseMarketingYear, fasYears:fasYears,
     seasonalRows:seasonalRows, monthlyBags:monthlyBags, weeklyBags:weeklyBags,
-    flowYoy:flowYoy, fridayWeekIndex:fridayWeekIndex
+    flowYoy:flowYoy, fridayWeekIndex:fridayWeekIndex, demandExportRows:demandExportRows
   };
 }

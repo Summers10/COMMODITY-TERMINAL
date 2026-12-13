@@ -268,6 +268,30 @@ function deskRunTable(points, header, startMonth, weekly, valueTitle){
   html += `</tbody></table>`;
   return html;
 }
+function demandRowsTable(rows, periodHeader, unit){
+  let html = `<table class="term-table exp-table">${fitColgroup([1.45,1.05,1,1.15,1.15,1.05])}<thead><tr>`;
+  html += `<th>${periodHeader}</th><th>${unit}</th>`;
+  html += `<th title="Same period last year.">Year ago</th>`;
+  html += `<th title="Sum of published periods so far this marketing year. A missing period stops the sum.">MY cumulative</th>`;
+  html += `<th title="Marketing-year cumulative last year. A missing period is not filled in.">LY cumulative</th>`;
+  html += `<th title="This marketing-year cumulative versus last year's cumulative.">YoY</th></tr></thead><tbody>`;
+  if(!rows.length){
+    html += `<tr><td colspan="6">${na()}</td></tr></tbody></table>`;
+    return html;
+  }
+  rows.forEach((r,k)=>{
+    const lyTitle = r.ly==null ? '' : (r.lyLabel ? 'Same period last year, '+r.lyLabel+'.' : 'Same period last year.');
+    html += `<tr class="${k===0?'exp-latest':''}"><td>${escHtml(r.label)}</td>`;
+    html += `<td title="${escAttr(r.value==null?'Not available':(r.valueTitle||''))}">${r.value==null?na():deskNum(r.value, r.dec==null?0:r.dec)}</td>`;
+    html += `<td title="${escAttr(r.ly==null?'Not available':lyTitle)}">${r.ly==null?na():deskNum(r.ly, r.dec==null?0:r.dec)}</td>`;
+    html += `<td title="${escAttr(r.ytd==null?'Not available':'Marketing-year cumulative.')}">${r.ytd==null?na():deskNum(r.ytd, r.dec==null?0:r.dec)}</td>`;
+    html += `<td title="${escAttr(r.lyYtd==null?'Not available':'Marketing-year cumulative last year.')}">${r.lyYtd==null?na():deskNum(r.lyYtd, r.dec==null?0:r.dec)}</td>`;
+    html += r.yoy==null ? `<td>${na()}</td>` : `<td class="${r.yoy>=0?'cftc-up':'cftc-dn'}" title="This marketing-year cumulative versus last year's cumulative.">${deskSignedPct(r.yoy)}</td>`;
+    html += `</tr>`;
+  });
+  html += `</tbody></table>`;
+  return html;
+}
 function deskPanel(title, asof, sourceLines, inner, stale, flowId){
   const sub = asof ? `<span class="sec-asof">${escHtml(asof)}</span>` : '';
   const prov = (typeof provMark==='function') ? provMark(sourceLines, stale) : '';
@@ -288,24 +312,6 @@ function renderProcessing(comm){
   const soy = PROCESSING.soy;
   const wasde = PROCESSING.wasde || {};
   const wasdeLine = wasde.wasde ? `WASDE-${wasde.wasde} ${wasde.month||''} ${wasde.year||''}`.trim() : 'WASDE';
-  if(soy && comm==='Soybeans'){
-    const crush = (soy.rows||[]).find(r=>r.label==='Soybeans crushed');
-    const table = crush && deskRunTable(crush.months, 'Month', 9, false, crush.unit_note||'');
-    if(table){
-      const lines = [
-        soy.source,
-        'Release '+(soy.release||'—')+'.',
-        'Monthly. Current marketing year only, September to August. Newest month first.',
-        'The month is the published crush. MY cumulative adds the published months from September.',
-        'Year ago is the same month last year. LY cumulative is that marketing year through the same month. A missing month is not filled in.',
-        crush.unit_note||'',
-        soy.url||''
-      ];
-      blocks.push(`<div class="sec-hdr"><span>Crush</span><span class="sec-asof">${escHtml(deskPeriod(crush.latest_period))}</span></div>`);
-      if(typeof registerFlow==='function') registerFlow('crush:soy', seriesFlowSpec(crush.months, 9, false, crush.pace && crush.pace.forecast, 'million bu', 'Soybean crush'));
-      blocks.push(deskPanel('Soybeans crushed', deskDay(soy.release), lines, table, false, 'crush:soy'));
-    }
-  }
   if(soy && (comm==='Vegoils' || comm==='Meal')){
     const want = {
       Vegoils: ['Crude soybean oil', 'Crude soybean oil stocks'],
@@ -323,49 +329,6 @@ function renderProcessing(comm){
       ];
       blocks.push(`<div class="sec-hdr"><span>Processing</span><span class="sec-asof">${escHtml(deskPeriod(rows[0].latest_period))}</span></div>`);
       blocks.push(deskPanel('NASS fats and oils', deskDay(soy.release), lines, deskFlowTable(rows, false), false));
-    }
-  }
-  if(comm==='Corn'){
-    const alcohol = PROCESSING.corn_alcohol;
-    const row = alcohol && (alcohol.rows||[])[0];
-    const ethanol = PROCESSING.ethanol || {};
-    const grind = ethanol.implied_grind;
-    const weeks = (ethanol.weeks||[]).map(w=>{
-      if(!grind || grind.gallons_per_bushel==null || w.value==null) return {period:w.week, value:null};
-      const millionBu = w.value * 7 * 1000 * 42 / grind.gallons_per_bushel / 1000000;
-      return {period:w.week, value:millionBu};
-    });
-    const factor = grind ? Number(grind.gallons_per_bushel).toFixed(2) : '';
-    const weekly = grind && deskRunTable(weeks, 'Week ending', 9, true, 'Converted. Factor '+factor+' gallons per bushel, from '+grind.basis_month+'.');
-    if(weekly){
-      const lines = [
-        'Converted from EIA weekly fuel ethanol production.',
-        'Factor '+factor+' gallons per bushel, from NASS corn for fuel alcohol in '+grind.basis_month+'.',
-        'Each week is the published daily rate times 7 days, divided by that factor.',
-        'Current marketing year only, September to August. Newest week first.',
-        'MY cumulative adds the published weeks from 1 September.',
-        'Year ago is the same marketing-year week last year, counted from the first Friday on or after 1 September. A missing week is not filled in.',
-        ethanol.production_url||''
-      ];
-      blocks.push(`<div class="sec-hdr"><span>Fuel alcohol</span><span class="sec-asof">${escHtml(deskDay((ethanol.production||{}).week))}</span></div>`);
-      const conv = 'Converted. Factor '+factor+' gallons per bushel, from '+grind.basis_month+'.';
-      if(typeof registerFlow==='function') registerFlow('ethanol:week', seriesFlowSpec(weeks, 9, true, row && row.pace && row.pace.forecast, 'million bu', 'Corn for ethanol', conv));
-      blocks.push(deskPanel('Weekly, converted', deskDay(ethanol.release), lines, weekly, false, 'ethanol:week'));
-    }
-    const monthly = row && deskRunTable(row.months, 'Month', 9, false, row.unit_note||'');
-    if(monthly){
-      const alines = [
-        alcohol.source,
-        'Release '+(alcohol.release||'—')+'.',
-        'NASS monthly corn consumed for fuel alcohol. Current marketing year only, September to August.',
-        'Newest month first. MY cumulative adds the published months from September.',
-        'Year ago is the same month last year. LY cumulative is that marketing year through the same month. A missing month is not filled in.',
-        row.unit_note||'',
-        alcohol.url||''
-      ];
-      if(!weekly) blocks.push(`<div class="sec-hdr"><span>Fuel alcohol</span><span class="sec-asof">${escHtml(deskPeriod(row.latest_period))}</span></div>`);
-      if(typeof registerFlow==='function') registerFlow('ethanol:month', seriesFlowSpec(row.months, 9, false, row.pace && row.pace.forecast, 'million bu', 'NASS corn for fuel alcohol'));
-      blocks.push(deskPanel('NASS monthly', deskDay(alcohol.release), alines, monthly, false, 'ethanol:month'));
     }
   }
   return blocks.join('');
@@ -500,6 +463,160 @@ function drawPalmStocks(){
   });
 }
 
+function demandLineItems(comm){
+  const series = (typeof FAS_SERIES!=='undefined' && FAS_SERIES[comm]) || [];
+  const hasExports = series.some(name=>typeof EXPORTS_DATA!=='undefined' && EXPORTS_DATA && EXPORTS_DATA.commodities && EXPORTS_DATA.commodities[name]);
+  if(comm==='Soybeans') return [{id:'exports', label:'Exports'}, {id:'crush', label:'Crush'}];
+  if(comm==='Corn') return [{id:'exports', label:'Exports'}, {id:'ethanol', label:'Ethanol'}, {id:'ethanol-nass', label:'Ethanol (NASS)'}];
+  if(hasExports && (comm==='Wheat' || comm==='Meal' || comm==='Vegoils' || comm==='Cotton')) return [{id:'exports', label:'Exports'}];
+  return [];
+}
+function demandStored(comm, key, fallback){
+  try{
+    const v = localStorage.getItem('demand-'+key+':'+comm);
+    return v || fallback;
+  }catch(e){ return fallback; }
+}
+function demandRemember(comm, key, value){
+  try{ localStorage.setItem('demand-'+key+':'+comm, value); }catch(e){}
+}
+function renderDemand(comm){
+  const box = document.getElementById('comm-exports');
+  if(!box) return;
+  const items = demandLineItems(comm);
+  if(!items.length){ box.innerHTML = ''; return; }
+  if(typeof ensureExportHistory==='function') ensureExportHistory();
+  if(typeof processingState!=='undefined' && processingState==='idle' && typeof deskLoad==='function') deskLoad();
+  const series = ((typeof FAS_SERIES!=='undefined' && FAS_SERIES[comm]) || []).filter(name=>EXPORTS_DATA && EXPORTS_DATA.commodities && EXPORTS_DATA.commodities[name]);
+  if(typeof commExportPick!=='undefined' && series.length && series.indexOf(commExportPick[comm])<0) commExportPick[comm] = series[0];
+  const pick = series.length ? ((typeof commExportPick!=='undefined' && commExportPick[comm]) || series[0]) : '';
+  let item = demandStored(comm, 'item', items[0].id);
+  if(!items.some(it=>it.id===item)) item = items[0].id;
+  const mode = demandStored(comm, 'mode', 'table')==='chart' ? 'chart' : 'table';
+  const views = [];
+  const metas = [];
+  function add(id, seriesName, table, spec, lines){
+    const flowId = 'demand:'+comm+':'+id+(seriesName?':'+seriesName:'');
+    if(spec && typeof registerFlow==='function') registerFlow(flowId, spec);
+    const sAttr = seriesName ? ` data-series="${escAttr(seriesName)}"` : '';
+    views.push(`<div class="demand-view" data-item="${escAttr(id)}" data-mode="table"${sAttr}>${table||''}</div>`);
+    views.push(`<div class="demand-view" data-item="${escAttr(id)}" data-mode="chart"${sAttr}><div class="flow-chart" data-flow-id="${escAttr(flowId)}"></div></div>`);
+    if(!metas.some(m=>m.id===id)) metas.push({id:id, html:(typeof provMark==='function') ? provMark(lines, false) : ''});
+  }
+  series.forEach(name=>{
+    const rows = (typeof demandExportRows==='function') ? demandExportRows(name) : [];
+    const unit = name==='ALL UPLAND COTTON' ? 'Running bales' : 'Metric tons';
+    const table = typeof EXPORTS_HISTORY==='undefined' || !EXPORTS_HISTORY
+      ? `<p class="legend-line">Loading…</p>`
+      : demandRowsTable(rows.map(r=>Object.assign({dec:0, valueTitle:'Weekly exports, '+unit+'.'}, r)), 'Week ending', unit);
+    const st = (typeof exportsStatus==='function') ? exportsStatus() : {parts:[]};
+    add('exports', series.length>1 ? name : '', table, (typeof exportFlowSpec==='function') ? exportFlowSpec(name) : null, st.parts.concat([
+      'Weekly exports and the marketing-year cumulative.',
+      'Year ago is the same marketing-year week last year.',
+      'YoY is this cumulative versus last year\'s cumulative.',
+      'Chart: this year, last year, and the min-max of up to five earlier seasons. The pace line is the WASDE export forecast times the five-year average seasonal share, when five complete seasons are on file.'
+    ]));
+  });
+  if(comm==='Soybeans' && typeof PROCESSING!=='undefined' && PROCESSING && PROCESSING.soy){
+    const crush = (PROCESSING.soy.rows||[]).find(r=>r.label==='Soybeans crushed');
+    if(crush){
+      const compared = deskCompareRows(crush.months, 9, false).map(r=>({
+        label: deskPeriod(r.period), value:r.value, ly:r.ly, ytd:r.ytd, lyYtd:r.lyYtd, yoy:r.yoy,
+        lyLabel: r.lyPeriod ? deskPeriod(r.lyPeriod) : '', dec:1, valueTitle: crush.unit_note||''
+      }));
+      add('crush', '', demandRowsTable(compared, 'Month', 'Million bu'),
+        (typeof seriesFlowSpec==='function') ? seriesFlowSpec(crush.months, 9, false, crush.pace && crush.pace.forecast, 'million bu', 'Soybean crush') : null,
+        [PROCESSING.soy.source, 'Release '+(PROCESSING.soy.release||'—')+'.', 'Monthly crush, September to August.', 'Year ago is the same month last year. A missing month is not filled in.', crush.unit_note||'', PROCESSING.soy.url||'']);
+    }
+  }
+  if(comm==='Corn' && typeof PROCESSING!=='undefined' && PROCESSING){
+    const alcohol = PROCESSING.corn_alcohol;
+    const row = alcohol && (alcohol.rows||[])[0];
+    const ethanol = PROCESSING.ethanol || {};
+    const grind = ethanol.implied_grind;
+    if(grind && grind.gallons_per_bushel!=null){
+      const factor = Number(grind.gallons_per_bushel).toFixed(2);
+      const conv = 'Converted. Factor '+factor+' gallons per bushel, from '+grind.basis_month+'.';
+      const weeks = (ethanol.weeks||[]).map(w=>{
+        if(w.value==null) return {period:w.week, value:null};
+        return {period:w.week, value:w.value * 7 * 1000 * 42 / grind.gallons_per_bushel / 1000000};
+      });
+      const compared = deskCompareRows(weeks, 9, true).map(r=>({
+        label: deskDay(r.period), value:r.value, ly:r.ly, ytd:r.ytd, lyYtd:r.lyYtd, yoy:r.yoy,
+        lyLabel: r.lyPeriod ? ('week '+r.weekNo+', '+deskDay(r.lyPeriod)) : '', dec:1, valueTitle: conv
+      }));
+      add('ethanol', '', demandRowsTable(compared, 'Week ending', 'Million bu'),
+        (typeof seriesFlowSpec==='function') ? seriesFlowSpec(weeks, 9, true, row && row.pace && row.pace.forecast, 'million bu', 'Corn for ethanol', conv) : null,
+        ['Converted from EIA weekly fuel ethanol production.', conv, 'Year ago is the same marketing-year week, counted from the first Friday on or after 1 September.', 'A missing week is not filled in.', ethanol.production_url||'']);
+    }
+    if(row){
+      const compared = deskCompareRows(row.months, 9, false).map(r=>({
+        label: deskPeriod(r.period), value:r.value, ly:r.ly, ytd:r.ytd, lyYtd:r.lyYtd, yoy:r.yoy,
+        lyLabel: r.lyPeriod ? deskPeriod(r.lyPeriod) : '', dec:1, valueTitle: row.unit_note||''
+      }));
+      add('ethanol-nass', '', demandRowsTable(compared, 'Month', 'Million bu'),
+        (typeof seriesFlowSpec==='function') ? seriesFlowSpec(row.months, 9, false, row.pace && row.pace.forecast, 'million bu', 'NASS corn for fuel alcohol') : null,
+        [alcohol.source, 'Release '+(alcohol.release||'—')+'.', 'NASS monthly corn consumed for fuel alcohol.', 'Year ago is the same month last year. A missing month is not filled in.', row.unit_note||'', alcohol.url||'']);
+    }
+  }
+  const lineToggle = items.length>1
+    ? `<span class="toggle flow-toggle demand-items">${items.map(it=>`<button type="button" class="tbtn${it.id===item?' active':''}" data-item="${escAttr(it.id)}">${escHtml(it.label)}</button>`).join('')}</span>`
+    : '';
+  const modeToggle = `<span class="toggle flow-toggle demand-mode"><button type="button" class="tbtn${mode==='table'?' active':''}" data-mode="table">Table</button><button type="button" class="tbtn${mode==='chart'?' active':''}" data-mode="chart">Chart</button></span>`;
+  const meta = metas.map(m=>`<span class="demand-meta${m.id===item?'':' is-off'}" data-item="${escAttr(m.id)}">${m.html}</span>`).join('');
+  let seriesRow = '';
+  if(comm==='Wheat' && series.length>1 && typeof wheatClassLabel==='function'){
+    seriesRow = `<div class="toggle" id="exp-series" style="flex-wrap:wrap;overflow:visible;margin:8px 14px">`;
+    series.forEach(s=>{
+      const pair = wheatClassLabel(s);
+      seriesRow += `<button type="button" class="tbtn exp-series-btn${s===pick?' active':''}" data-series="${escAttr(s)}" title="${escAttr(pair[1])}" style="text-transform:none">${escHtml(pair[0])}</button>`;
+    });
+    seriesRow += `</div>`;
+  }
+  box.innerHTML = `<div class="panel bal-panel demand-panel"><div class="panel-hdr"><span class="panel-title">Demand</span><span class="hdr-end">${lineToggle}${modeToggle}${meta}</span></div>${seriesRow}<div class="demand-stack">${views.join('')}</div></div>`;
+  const stack = box.querySelector('.demand-stack');
+  const tableViews = [...box.querySelectorAll('.demand-view[data-mode="table"]')];
+  const h = Math.max(280, ...tableViews.map(v=>v.offsetHeight||0));
+  stack.style.height = h+'px';
+  function seriesOf(view){ return view.dataset.series || ''; }
+  function apply(){
+    const current = demandStored(comm, 'item', items[0].id);
+    const viewMode = demandStored(comm, 'mode', 'table')==='chart' ? 'chart' : 'table';
+    const chosen = (typeof commExportPick!=='undefined' && commExportPick[comm]) || pick;
+    box.querySelectorAll('.demand-items .tbtn').forEach(b=>b.classList.toggle('active', b.dataset.item===current));
+    box.querySelectorAll('.demand-mode .tbtn').forEach(b=>b.classList.toggle('active', b.dataset.mode===viewMode));
+    box.querySelectorAll('.demand-meta').forEach(el=>el.classList.toggle('is-off', el.dataset.item!==current));
+    box.querySelectorAll('.demand-view').forEach(view=>{
+      const seriesOk = !view.dataset.series || view.dataset.series===chosen;
+      const on = view.dataset.item===current && view.dataset.mode===viewMode && seriesOk;
+      view.classList.toggle('is-off', !on);
+    });
+    if(viewMode==='chart'){
+      const shown = [...box.querySelectorAll('.demand-view')].find(view=>!view.classList.contains('is-off'));
+      const chart = shown && shown.querySelector('.flow-chart');
+      if(chart && typeof drawFlowChart==='function'){
+        chart.style.height = h+'px';
+        drawFlowChart(chart, (typeof FLOW!=='undefined' && FLOW[chart.dataset.flowId]) || {rows:[]});
+      }
+    }
+  }
+  box.querySelectorAll('.demand-items .tbtn').forEach(b=>b.addEventListener('click', ()=>{
+    if(b.classList.contains('active')) return;
+    demandRemember(comm, 'item', b.dataset.item);
+    apply();
+  }));
+  box.querySelectorAll('.demand-mode .tbtn').forEach(b=>b.addEventListener('click', ()=>{
+    if(b.classList.contains('active')) return;
+    demandRemember(comm, 'mode', b.dataset.mode);
+    apply();
+  }));
+  box.querySelectorAll('.exp-series-btn').forEach(b=>b.addEventListener('click', ()=>{
+    if(typeof commExportPick!=='undefined') commExportPick[comm] = b.dataset.series;
+    box.querySelectorAll('.exp-series-btn').forEach(x=>x.classList.toggle('active', x===b));
+    apply();
+  }));
+  apply();
+}
 function renderDesk(comm){
   const box = document.getElementById('comm-desk');
   if(!box) return;
