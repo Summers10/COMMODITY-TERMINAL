@@ -407,14 +407,16 @@ function canadaPacePack(){
   const ended = paceBalance(beg, prod, imp, dom, exp, prSub ? null : supplyPub);
   const substituted = expSub || crushSub || prSub;
   const bits = [];
-  if(prSub) bits.push('production is published area harvested times the model yield');
+  if(prSub) bits.push(modeled.basis==='crop reports'
+    ? 'production is the national harvested area on the sheet times the crop-report yield'
+    : 'production is published area harvested times the model yield');
   if(expSub) bits.push('exports are the CGC seasonal projection');
   if(crushSub) bits.push('food and industrial use is the CGC crush pace');
   const stockLine = prSub ? 'Ending stocks are beginning stocks plus model production plus imports, minus total use.' : 'Ending stocks are published supply minus total use.';
   const flow = (bits.join(', and ').replace(/^./, s=>s.toUpperCase())||'No pace figure replaced a published line')+'. '+stockLine;
   return {
     yield: yldSub ? {v:modeled.yield_per_ac, implied:true, kind:modeled.basis==='crop reports'?'crop report':'model', note:modeled.note||MODEL_HOVER} : null,
-    prod: prSub ? {v:prod, implied:true, kind:modeled.basis==='crop reports'?'crop report':'model', note:(modeled.note||MODEL_HOVER)+' Published area harvested times that yield.'} : null,
+    prod: prSub ? {v:prod, implied:true, kind:modeled.basis==='crop reports'?'crop report':'model', note:modeled.basis==='crop reports' ? (modeled.note||'Model estimate.') : (modeled.note||MODEL_HOVER)+' Published area harvested times that yield.'} : null,
     supply: prSub && ended ? {v:ended.supply, implied:true, note:flow} : null,
     exp: expSub ? Object.assign({implied:true}, expItem) : null,
     ind: crushSub ? Object.assign({implied:true}, crushItem) : null,

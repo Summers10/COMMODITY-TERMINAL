@@ -148,8 +148,9 @@ def model_production(area_1000_ac, yield_per_ac, per_unit):
 def pace_yield_production(model, commodity, country, year, area_1000_ac, per_unit, yield_key="yield_bu_ac"):
     """Model yield, and production as published area times that yield.
 
-    A production figure stored on the model is not used. No yield, or no
-    area, leaves production unpublished so the sheet keeps the estimate.
+    A crop-report row stores Canada production as the national harvested
+    area times that yield. Pace uses that stored figure. Any other stored
+    production is ignored. No yield leaves production unpublished.
     """
     found = yield_lookup(model, commodity, country, year)
     if not found:
@@ -157,9 +158,14 @@ def pace_yield_production(model, commodity, country, year, area_1000_ac, per_uni
     yld = _num(found.get(yield_key))
     if yld is None:
         return None
+    basis = found.get("yield_basis") or ""
+    stored = _num(found.get("crop_report_production_1000mt")) if basis == "crop reports" else None
+    production = stored if stored is not None else model_production(area_1000_ac, yld, per_unit)
     return {
         "yield_per_ac": yld,
-        "production": model_production(area_1000_ac, yld, per_unit),
+        "production": production,
+        "basis": basis,
+        "note": found.get("source") or "",
     }
 
 
@@ -447,7 +453,7 @@ def yield_lookup(model, commodity, country, year):
     if not isinstance(found, dict):
         return None
     out = {}
-    for key in ("yield_bu_ac", "yield_lb_ac", "production_1000mt"):
+    for key in ("yield_bu_ac", "yield_lb_ac", "production_1000mt", "crop_report_production_1000mt"):
         n = _num(found.get(key))
         if n is not None:
             out[key] = n
@@ -455,9 +461,18 @@ def yield_lookup(model, commodity, country, year):
     model_yield = _num(found.get("model_yield"))
     if model_yield is not None and "yield_bu_ac" not in out and unit in ("", "bu/acre", "bu/ac"):
         out["yield_bu_ac"] = model_yield
+    crop_report = _num(found.get("crop_report_yield_bu_ac"))
+    if crop_report is not None:
+        out["yield_bu_ac"] = crop_report
+        out["yield_basis"] = "crop reports"
     if not out:
         return None
-    out["source"] = found.get("source") or ""
+    if out.get("yield_basis") == "crop reports":
+        out["source"] = found.get("crop_report_note") or found.get("source") or ""
+    else:
+        out["source"] = found.get("source") or ""
+        if "yield_bu_ac" in out:
+            out["yield_basis"] = found.get("yield_basis") or "trend"
     out["as_of"] = found.get("as_of") or found.get("asOf") or ""
     return out
 
