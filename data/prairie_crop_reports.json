@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-13T02:55Z",
+  "fetched_at": "2026-12-13T03:20Z",
   "crop": "Canola",
   "unit": "bu/acre",
   "statcan_url": "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip",
@@ -64,8 +64,7 @@
         "note": "The latest reports do not print a provincial canola yield in bushels per acre."
       }
     },
-    "note": "Calculated. Saskatchewan 38.3 bu/acre on 13,240,600 acres (67.3%); Alberta 37.8 bu/acre on 6,429,500 acres (32.7%). Weights are Statistics Canada table 32-10-0359 harvested canola area, 2026. Saskatchewan 38.3 bu/acre, report 2026-10-26. Alberta 37.8 bu/acre, report 2026-10-20. Manitoba: not available. Model estimate. Implied production 20,105.0 thousand tonnes is 23,242.7 thousand acres, the national harvested area on the sheet, times 38.14 bu/acre, converted at 44.0924 bushels per tonne. The yield is the SK/AB area-weighted average. Manitoba printed no provincial yield.",
-    "national_thousand_acres": 23242.7
+    "note": "Calculated. Saskatchewan 38.3 bu/acre on 13,240,600 acres (67.3%); Alberta 37.8 bu/acre on 6,429,500 acres (32.7%). Weights are Statistics Canada table 32-10-0359 harvested canola area, 2026. Saskatchewan 38.3 bu/acre, report 2026-10-26. Alberta 37.8 bu/acre, report 2026-10-20. Manitoba: not available. Model estimate. Implied production 20,105.0 thousand tonnes is 23,242.7 thousand acres, the national harvested area on the sheet, times 38.14 bu/acre, converted at 44.0924 bushels per tonne. The yield is the SK/AB area-weighted average. Manitoba printed no provincial yield."
   },
   "errors": []
 }
