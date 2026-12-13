@@ -74,7 +74,11 @@
     if(!found) return null;
     const yld = num(found[yieldKey||'yield_bu_ac']);
     if(yld==null) return null;
-    return {yield_per_ac:yld, production:modelProduction(area1000Ac, yld, perUnit)};
+    const basis = found.yield_basis || '';
+    const note = basis==='crop reports'
+      ? ('Crop reports. Observed provincial yields, not the trend. '+(found.source||''))
+      : (found.source || 'Trend yield. No crop-report yield was available.');
+    return {yield_per_ac:yld, production:modelProduction(area1000Ac, yld, perUnit), note:note, basis:basis};
   }
   function paceBalance(bs, pr, im, dc, ex, supply){
     const parts = {bs:num(bs), pr:num(pr), im:num(im), dc:num(dc), ex:num(ex)};
@@ -296,6 +300,15 @@
       const n = num(found[key]);
       if(n!=null) out[key] = n;
     });
+    const cropReport = num(found.crop_report_yield_bu_ac);
+    if(cropReport!=null){
+      out.yield_bu_ac = cropReport;
+      out.yield_basis = 'crop reports';
+      out.source = found.crop_report_note || found.source || 'Crop reports. Observed provincial yields, not the trend.';
+    } else if(out.yield_bu_ac!=null){
+      out.yield_basis = found.yield_basis || 'trend';
+      if(!out.source) out.source = 'Trend yield. No crop-report yield was available.';
+    }
     const unit = String(found.unit||'');
     const modelYield = num(found.model_yield);
     if(modelYield!=null && out.yield_bu_ac==null && (unit==='' || unit==='bu/acre' || unit==='bu/ac')) out.yield_bu_ac = modelYield;

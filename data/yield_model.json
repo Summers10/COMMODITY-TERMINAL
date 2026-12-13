@@ -120,10 +120,54 @@
       "trend_t_ha": 2.4,
       "official_t_ha": 2.34,
       "official_converted": true,
-      "yield_bu_ac": 42.75,
+      "yield_bu_ac": 38.14,
+      "yield_basis": "crop reports",
+      "source": "Calculated. Saskatchewan 38.3 bu/acre on 13,240,600 acres (67.3%); Alberta 37.8 bu/acre on 6,429,500 acres (32.7%). Weights are Statistics Canada table 32-10-0359 harvested canola area, 2026. Saskatchewan 38.3 bu/acre, report 2026-10-26. Alberta 37.8 bu/acre, report 2026-10-20. Manitoba: not available. Model estimate. Implied production 17,013.1 thousand tonnes from Saskatchewan, Alberta only, acres times yield, converted at 44.0924 bushels per tonne.",
       "year": "2026-2027",
       "area_source": "Converted from 9406 thousand hectares.",
-      "production_1000mt": 22537.5
+      "production_1000mt": 22537.5,
+      "crop_report_yield_bu_ac": 38.14,
+      "crop_report_production_1000mt": 17013.1,
+      "crop_report_note": "Calculated. Saskatchewan 38.3 bu/acre on 13,240,600 acres (67.3%); Alberta 37.8 bu/acre on 6,429,500 acres (32.7%). Weights are Statistics Canada table 32-10-0359 harvested canola area, 2026. Saskatchewan 38.3 bu/acre, report 2026-10-26. Alberta 37.8 bu/acre, report 2026-10-20. Manitoba: not available. Model estimate. Implied production 17,013.1 thousand tonnes from Saskatchewan, Alberta only, acres times yield, converted at 44.0924 bushels per tonne.",
+      "crop_reports": {
+        "Saskatchewan": {
+          "province": "Saskatchewan",
+          "yield_bu_ac": 38.3,
+          "calculated": false,
+          "report_date": "2026-10-26",
+          "period": "October 20 to 26, 2026",
+          "avg5_bu_ac": null,
+          "avg10_bu_ac": null,
+          "url": "https://www.saskatchewan.ca/business/agriculture-natural-resources-and-industry/agribusiness-farmers-and-ranchers/market-and-trade-statistics/crops-statistics/crop-report",
+          "source": "Saskatchewan Agriculture Crop Report",
+          "error": null
+        },
+        "Alberta": {
+          "province": "Alberta",
+          "yield_bu_ac": 37.8,
+          "calculated": false,
+          "report_date": "2026-10-20",
+          "period": null,
+          "avg5_bu_ac": null,
+          "avg10_bu_ac": null,
+          "url": "https://open.alberta.ca/dataset/9af5b54d-f334-46ca-a0b1-23e560edb353/resource/c3d51ba5-2e96-4b15-a597-1b991c1f7c63/download/agi-tedab-alberta-crop-report-2026-10-20.pdf",
+          "source": "Alberta Crop Report",
+          "error": null
+        },
+        "Manitoba": {
+          "province": "Manitoba",
+          "yield_bu_ac": null,
+          "calculated": false,
+          "report_date": "2026-10-27",
+          "period": null,
+          "avg5_bu_ac": null,
+          "avg10_bu_ac": null,
+          "url": "https://www.gov.mb.ca/agriculture/crops/seasonal-reports/crop-report/pubs/crop-report-2026-10-27.pdf",
+          "source": "Manitoba Crop Report",
+          "error": null,
+          "note": "The latest reports do not print a provincial canola yield in bushels per acre."
+        }
+      }
     }
   ]
 }

@@ -343,7 +343,7 @@ def main():
         "origins": origins,
         "skipped": [
             "Buenos Aires Grain Exchange (bolsadecereales.com) returned 403.",
-            "Saskatchewan, Alberta, and Manitoba crop reports are weekly PDFs whose layout changes. They are not parsed.",
+            "Provincial canola yields are in the prairie crop-report file. Weekly progress percentages from those reports are not parsed.",
             "Indonesia GAPKI does not publish a stable machine-readable balance.",
         ],
         "errors": errors,
