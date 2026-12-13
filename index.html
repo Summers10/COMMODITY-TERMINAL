@@ -2969,9 +2969,13 @@ function fmtPctNormalWithMm(v, mm){
 }
 function fmtHiLo(hi, lo){
   if((hi===null||hi===undefined||isNaN(hi)) && (lo===null||lo===undefined||isNaN(lo))) return na();
-  const hiTxt = (hi===null||hi===undefined||isNaN(hi)) ? na() : Math.round(hi)+'°';
-  const loTxt = (lo===null||lo===undefined||isNaN(lo)) ? na() : Math.round(lo)+'°';
-  return `${hiTxt} / ${loTxt}`;
+  const hiTxt = (hi===null||hi===undefined||isNaN(hi)) ? '—' : String(Math.round(hi));
+  const loTxt = (lo===null||lo===undefined||isNaN(lo)) ? '—' : String(Math.round(lo));
+  return hiTxt+'/'+loTxt;
+}
+function fmtMm(v){
+  if(v===null||v===undefined||isNaN(v)) return na();
+  return String(Math.round(v));
 }
 
 // Footnote under the weather table: which models were used, and when the weather run was pulled.
@@ -3006,11 +3010,10 @@ function buildWeatherTable(onlyNames){
   names = names.filter(n=>typeof WX_KEEP==='undefined' || !WX_KEEP.has(n));
   const outlookLabel = wxMeta.outlook_label || '3 mo';
   const groups = [
-    {label:'Historical', tip:'Trailing windows ending today, versus the 10-year ERA5 mean of the same calendar dates. Temperatures are the daily mean of the high and the low, in UTC.', cols:['90D precip','30D precip','7D temp']},
-    {label:'Days 1–7', tip:'Forecast days 1 to 7 versus the ERA5 normal for those calendar dates. Precip above 500% is shown as >500%.', cols:['Temp','Precip']},
-    {label:'Days 8–14', tip:'Forecast days 8 to 14 versus the ERA5 normal for those calendar dates.', cols:['Temp','Precip']},
-    {label:'14-day', tip:'Highest forecast high and lowest forecast low over the next 14 days, °C.', cols:['Hi / lo']},
-    {label:'SEAS5 '+outlookLabel, tip:'ECMWF SEAS5 ensemble mean versus the model climate over the next three months. Not a daily forecast.', cols:['Temp','Precip']},
+    {label:'Historical', tip:'Trailing windows ending today. Precip is millimetres, coloured by percent of the 10-year ERA5 normal. 7D is the high/low in °C, coloured by the departure of the daily mean.', cols:['90D mm','30D mm','7D']},
+    {label:'Days 1–7', tip:'Forecast days 1 to 7. High/low in °C, coloured by the departure from the ERA5 normal. Precip is millimetres, coloured by percent of normal.', cols:['Hi/lo','mm']},
+    {label:'Days 8–14', tip:'Forecast days 8 to 14. High/low in °C, coloured by the departure from the ERA5 normal. Precip is millimetres, coloured by percent of normal.', cols:['Hi/lo','mm']},
+    {label:'SEAS5 '+outlookLabel, tip:'ECMWF SEAS5 ensemble mean versus the model climate over the next three months. Departure from normal, not a daily high or low.', cols:['Temp','Precip']},
   ];
   const totalCols = 1 + groups.reduce((sum,g)=>sum+g.cols.length,0);
   const pcts = colPercents([1.7, ...Array(totalCols-1).fill(1)]);
@@ -3037,14 +3040,13 @@ function buildWeatherTable(onlyNames){
     const coords = (d.latitude==null || d.longitude==null) ? '' : `${Number(d.latitude).toFixed(1)}, ${Number(d.longitude).toFixed(1)}`;
     const tip = escHtml(name) + (coords ? ' ('+coords+')' : '') + '. One grid point, not a provincial or state average.';
     html += `<tr><td title="${tip}">${escHtml(regionName)}</td>`;
-    html += `<td class="grp-l ${wxPrecipClass(d.precip_90d_pct_normal)}">${fmtPctNormalWithMm(d.precip_90d_pct_normal, d.precip_90d_mm)}</td>`;
-    html += `<td class="${wxPrecipClass(d.precip_30d_pct_normal)}">${fmtPctNormalWithMm(d.precip_30d_pct_normal, d.precip_30d_mm)}</td>`;
-    html += `<td class="${wxTempClass(d.temp_dep_7d_c, 1, 3)}">${fmtTempDep(d.temp_dep_7d_c)}</td>`;
-    html += `<td class="grp-l ${wxTempClass(d.temp_dep_fc_1_7_c, 1, 3)}">${fmtTempDep(d.temp_dep_fc_1_7_c)}</td>`;
-    html += `<td class="${wxPrecipClass(d.precip_fc_1_7_pct_normal)}">${fmtPctNormalWithMm(d.precip_fc_1_7_pct_normal, d.precip_fc_1_7_mm)}</td>`;
-    html += `<td class="grp-l ${wxTempClass(d.temp_dep_fc_8_14_c, 1, 3)}">${fmtTempDep(d.temp_dep_fc_8_14_c)}</td>`;
-    html += `<td class="${wxPrecipClass(d.precip_fc_8_14_pct_normal)}">${fmtPctNormalWithMm(d.precip_fc_8_14_pct_normal, d.precip_fc_8_14_mm)}</td>`;
-    html += `<td class="grp-l">${fmtHiLo(d.temp_14d_forecast_hi_c, d.temp_14d_forecast_lo_c)}</td>`;
+    html += `<td class="grp-l ${wxPrecipClass(d.precip_90d_pct_normal)}">${fmtMm(d.precip_90d_mm)}</td>`;
+    html += `<td class="${wxPrecipClass(d.precip_30d_pct_normal)}">${fmtMm(d.precip_30d_mm)}</td>`;
+    html += `<td class="${wxTempClass(d.temp_dep_7d_c, 1, 3)}">${fmtHiLo(d.temp_7d_hi_c, d.temp_7d_lo_c)}</td>`;
+    html += `<td class="grp-l ${wxTempClass(d.temp_dep_fc_1_7_c, 1, 3)}">${fmtHiLo(d.temp_fc_1_7_hi_c, d.temp_fc_1_7_lo_c)}</td>`;
+    html += `<td class="${wxPrecipClass(d.precip_fc_1_7_pct_normal)}">${fmtMm(d.precip_fc_1_7_mm)}</td>`;
+    html += `<td class="grp-l ${wxTempClass(d.temp_dep_fc_8_14_c, 1, 3)}">${fmtHiLo(d.temp_fc_8_14_hi_c, d.temp_fc_8_14_lo_c)}</td>`;
+    html += `<td class="${wxPrecipClass(d.precip_fc_8_14_pct_normal)}">${fmtMm(d.precip_fc_8_14_mm)}</td>`;
     html += `<td class="grp-l ${wxTempClass(d.outlook_temp_dep_c, 0.3, 1)}">${fmtTempDep(d.outlook_temp_dep_c)}</td>`;
     html += `<td class="${wxPrecipClass(d.outlook_precip_pct_normal)}">${fmtPctNormal(d.outlook_precip_pct_normal)}</td>`;
     html += `</tr>`;
@@ -3070,8 +3072,7 @@ function weatherContextLines(){
     }).join(' · ');
     if(drought.week) dryTxt += ` · week of ${escHtml(drought.week)}`;
   }
-  return `<p class="wx-note">ENSO: ${ensoTxt}</p>`
-    + `<details class="rules"><summary>Legend and method</summary><p>Precip is green above 120% of normal and darker above 150%, brown below 80% and darker below 50%. Temperature is red above +1° and darker above +3°, blue below −1° and darker below −3°. SEAS5 temperature starts at ±0.3°. Daily series are UTC. Normals are the 10-year ERA5 mean of the same calendar window. Days 1–7 and 8–14 are the forecast versus that normal. SEAS5 is the ECMWF ensemble mean versus the model climate. ENSO is the CPC discussion and the weekly Niño-3.4 anomaly. A precip figure above 500% is shown as &gt;500%. A dash is a missing value. The row name is the region. The station is in the hover.</p></details>`;
+  return `<p class="wx-note">ENSO: ${ensoTxt}</p>`;
 }
 
 const COT_FOR = {
@@ -3198,7 +3199,12 @@ function weatherProv(asof){
   const when = asof || weatherAsOf();
   const lines = [
     ...st.parts,
-    'UTC daily series. Normals: 10-year ERA5 mean of the same calendar window. SEAS5: ECMWF ensemble mean versus the model climate' + (meta.outlook_label ? ' ('+meta.outlook_label+')' : '') + '.'
+    'Precip is millimetres. Colour is percent of normal: green above 120% and darker above 150%, brown below 80% and darker below 50%.',
+    'Historical and days 1–14 show the high/low in °C. Colour is the departure of the daily mean: red above +1° and darker above +3°, blue below −1° and darker below −3°.',
+    'SEAS5 stays as the departure from the model climate. Its temperature colour starts at ±0.3°. Precip there is percent of normal.',
+    'Each row is one station, not a provincial or state average. Models: Open-Meteo best-match blend for the recent window and the 14-day forecast. Normals: 10-year ERA5 mean of the same calendar dates, UTC.',
+    'SEAS5 is the ECMWF ensemble mean versus the model climate' + (meta.outlook_label ? ' ('+meta.outlook_label+')' : '') + '.',
+    'ENSO is the CPC discussion and the weekly Niño-3.4 anomaly. A dash is a missing value.'
   ];
   if(meta.outlook_error) lines.push('Outlook incomplete: '+meta.outlook_error);
   return provMark(lines, weatherState==='ready' && st.stale===true, when);

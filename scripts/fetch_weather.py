@@ -247,7 +247,7 @@ def forecast_already_today(doc):
     if list(regions) != station_key():
         return False
     sample = next(iter(regions.values()), {})
-    return "precip_fc_1_7_mm" in sample and "region" in sample
+    return "precip_fc_1_7_mm" in sample and "temp_fc_1_7_hi_c" in sample and "region" in sample
 
 
 def normals_cover(cache, today):
@@ -549,7 +549,12 @@ def build_station(row, fc_series, hist, outlook):
             actual[key] = window_sum(fc_series, start, end, "precip")
         else:
             actual[key] = window_avg_temp(fc_series, start, end)
-    hi, lo = window_extreme_temps(fc_series, today + timedelta(days=1), today + timedelta(days=14))
+    def extremes(a, b):
+        return window_extreme_temps(fc_series, today + timedelta(days=a), today + timedelta(days=b))
+    hi7, lo7 = extremes(-6, 0)
+    hi17, lo17 = extremes(1, 7)
+    hi814, lo814 = extremes(8, 14)
+    hi, lo = extremes(1, 14)
     normal = {key: mean_normal(hist, today, a, b, kind) for key, (a, b, kind) in windows.items()}
     return {
         "division": row[0],
@@ -562,10 +567,16 @@ def build_station(row, fc_series, hist, outlook):
         "precip_30d_pct_normal": round_or_none(pct_of_normal(actual["precip_30d"], normal["precip_30d"]), 1),
         "precip_30d_mm": round_or_none(actual["precip_30d"], 1),
         "temp_dep_7d_c": round_or_none(departure(actual["temp_7d"], normal["temp_7d"]), 2),
+        "temp_7d_hi_c": round_or_none(hi7, 1),
+        "temp_7d_lo_c": round_or_none(lo7, 1),
         "temp_dep_fc_1_7_c": round_or_none(departure(actual["temp_1_7"], normal["temp_1_7"]), 2),
+        "temp_fc_1_7_hi_c": round_or_none(hi17, 1),
+        "temp_fc_1_7_lo_c": round_or_none(lo17, 1),
         "precip_fc_1_7_pct_normal": round_or_none(pct_of_normal(actual["precip_1_7"], normal["precip_1_7"]), 1),
         "precip_fc_1_7_mm": round_or_none(actual["precip_1_7"], 1),
         "temp_dep_fc_8_14_c": round_or_none(departure(actual["temp_8_14"], normal["temp_8_14"]), 2),
+        "temp_fc_8_14_hi_c": round_or_none(hi814, 1),
+        "temp_fc_8_14_lo_c": round_or_none(lo814, 1),
         "precip_fc_8_14_pct_normal": round_or_none(pct_of_normal(actual["precip_8_14"], normal["precip_8_14"]), 1),
         "precip_fc_8_14_mm": round_or_none(actual["precip_8_14"], 1),
         "temp_14d_forecast_hi_c": round_or_none(hi, 1),
