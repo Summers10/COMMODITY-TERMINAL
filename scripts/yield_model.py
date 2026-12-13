@@ -392,8 +392,18 @@ def _apply_prairie(row):
         "national_thousand_acres": area,
         "production_1000mt": prod,
     })
+    weights = []
+    for item in canola.get("weights") or []:
+        if not isinstance(item, dict) or item.get("yield_bu_ac") is None or item.get("weight") is None:
+            continue
+        weights.append({
+            "name": item.get("name"),
+            "yield_bu_ac": item.get("yield_bu_ac"),
+            "pct": round(float(item["weight"]) * 100, 1),
+        })
     row["crop_report_yield_bu_ac"] = report
     row["crop_report_production_1000mt"] = prod
+    row["crop_report_weights"] = weights
     row["crop_report_note"] = note
     row["crop_reports"] = (canola.get("provinces") or {})
     if report is None:

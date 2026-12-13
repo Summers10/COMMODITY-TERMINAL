@@ -491,3 +491,47 @@ process.stdout.write(JSON.stringify(got));
     js = json.loads(proc.stdout)
     assert js["production"] == prod
     assert js["basis"] == "crop reports"
+
+
+def test_yield_panel_is_gone_and_the_pace_hover_keeps_the_breakdown():
+    desk = (ROOT / "js" / "desk.js").read_text(encoding="utf-8")
+    assert "function renderYield" not in desk
+    assert "Yield model" not in desk
+    assert "renderYield(" not in desk
+    assert "box.remove()" in desk
+    view = (ROOT / "js" / "pace_view.js").read_text(encoding="utf-8")
+    assert "item.breakdown" in view
+    model = json.loads((ROOT / "data" / "yield_model.json").read_text(encoding="utf-8"))
+    script = r"""
+const api = require('./js/pace.js');
+const model = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'));
+const by = {};
+model.rows.forEach(row => { by[row.commodity] = api.yieldBreakdown(row); });
+process.stdout.write(JSON.stringify(by));
+"""
+    proc = subprocess.run(
+        ["node", "-e", script, str(ROOT / "data" / "yield_model.json")],
+        cwd=ROOT, check=True, capture_output=True, text=True,
+    )
+    got = json.loads(proc.stdout)
+    canola = got["Rapeseed/Canola"]
+    assert canola.startswith("Model estimate.")
+    assert "Used: crop reports 38.14" in canola
+    assert "Trend 42.75" in canola
+    assert "Saskatchewan 38.3 (67.3%)" in canola
+    assert "Alberta 37.8 (32.7%)" in canola
+    assert "Manitoba printed no provincial yield." in canola
+    assert "Official 41.75" in canola
+    assert "No condition model." in canola
+    assert "thousand tonnes" not in canola
+    soy = got["Soybeans"]
+    assert "Used: condition model 52.77" in soy
+    assert "n=7" in soy
+    assert "Trend 53" in soy
+    assert "Official 53.3" in soy
+    assert "No condition model." not in soy
+    corn = got["Corn"]
+    assert "Used: official 179.6" in corn
+    assert "Trend 183" in corn
+    assert "No condition model." in corn
+    assert "Official 179.6." not in corn

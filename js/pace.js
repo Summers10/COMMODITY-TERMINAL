@@ -388,6 +388,74 @@
     };
   }
 
+  function fmtYield(v){
+    const n = num(v);
+    if(n==null) return null;
+    return (Math.round(n*100)/100).toLocaleString(undefined, {maximumFractionDigits:2});
+  }
+  function cropWeights(row){
+    if(Array.isArray(row.crop_report_weights) && row.crop_report_weights.length) return row.crop_report_weights;
+    const out = [];
+    const note = String(row.crop_report_note||'');
+    const re = /(Saskatchewan|Alberta|Manitoba) ([\d.]+) bu\/acre on [\d,]+ acres \(([\d.]+)%\)/g;
+    let m;
+    while((m = re.exec(note))) out.push({name:m[1], yield_bu_ac:Number(m[2]), pct:Number(m[3])});
+    return out;
+  }
+  function yieldBreakdown(row){
+    if(!row || typeof row!=='object') return '';
+    const unit = row.unit || 'bu/acre';
+    const crop = num(row.crop_report_yield_bu_ac);
+    const model = num(row.model_yield);
+    const direct = num(row.yield_bu_ac);
+    const official = num(row.official_yield);
+    let used = 'published';
+    let usedVal = null;
+    if(crop!=null){ used = 'crop reports'; usedVal = crop; }
+    else if(direct!=null && row.yield_basis!=='crop reports'){ used = row.yield_basis || 'model'; usedVal = direct; }
+    else if(model!=null){ used = 'condition model'; usedVal = model; }
+    else if(official!=null){ used = 'official'; usedVal = official; }
+    const bits = ['Model estimate.'];
+    let usedLine = 'Used: '+(used==='published' ? 'published yield' : used);
+    if(usedVal!=null) usedLine += ' '+fmtYield(usedVal)+' '+unit;
+    if(used==='condition model' && row.fit && row.fit.n!=null) usedLine += ', n='+row.fit.n+', R\u00b2 '+row.fit.r2;
+    bits.push(usedLine+'.');
+    const trend = num(row.trend_yield);
+    if(trend!=null && used!=='trend'){
+      let line = 'Trend '+fmtYield(trend);
+      if(row.trend_kind==='usda_weather_adjusted') line += ', WASDE May weather-adjusted';
+      else if(row.trend_t_ha!=null) line += ', from '+Number(row.trend_t_ha).toFixed(2)+' t/ha';
+      bits.push(line+'.');
+    }
+    const weights = cropWeights(row);
+    if(weights.length){
+      const list = weights.map(w=>{
+        const y = fmtYield(w.yield_bu_ac);
+        const pct = num(w.pct);
+        return w.name+' '+(y==null?'':y)+(pct==null?'':' ('+pct.toFixed(1)+'%)');
+      }).join(', ');
+      let line = 'Crop reports: '+list+'.';
+      const mb = row.crop_reports && row.crop_reports.Manitoba;
+      if(mb && num(mb.yield_bu_ac)==null) line += ' Manitoba printed no provincial yield.';
+      bits.push(line);
+    }
+    if(model!=null && used!=='condition model'){
+      let line = 'Condition model '+fmtYield(model);
+      if(row.fit && row.fit.n!=null) line += ', n='+row.fit.n+', R\u00b2 '+row.fit.r2;
+      bits.push(line+'.');
+    } else if(model==null){
+      bits.push('No condition model.');
+    }
+    if(official!=null && used!=='official'){
+      let line = 'Official '+fmtYield(official);
+      if(row.official_converted && row.official_t_ha!=null) line += ', from '+Number(row.official_t_ha).toFixed(2)+' t/ha';
+      bits.push(line+'.');
+    } else if(official==null){
+      bits.push('Official not available.');
+    }
+    return bits.join(' ');
+  }
+
   const api = {
     EARLY_WEEKS:EARLY_WEEKS, CGC_WEEKS:CGC_WEEKS, ESR_WEEKS:ESR_WEEKS,
     paceMetrics:paceMetrics, paceEnding:paceEnding, canolaDomestic:canolaDomestic,
@@ -396,7 +464,8 @@
     esrWeek:esrWeek, trailingWeekly:trailingWeekly, cgcPaceRow:cgcPaceRow,
     fasShares:fasShares, buildSeriesPace:buildSeriesPace, fasInt:fasInt,
     yieldLookup:yieldLookup, processingLookup:processingLookup,
-    domesticForEnding:domesticForEnding, nassUsePace:nassUsePace
+    domesticForEnding:domesticForEnding, nassUsePace:nassUsePace,
+    yieldBreakdown:yieldBreakdown
   };
   if(typeof module!=='undefined' && module.exports) module.exports = api;
   Object.keys(api).forEach(k=>{ root[k] = api[k]; });

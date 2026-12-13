@@ -194,6 +194,8 @@ function deskPanel(title, asof, sourceLines, inner, stale){
 }
 
 function renderProcessing(comm){
+  const hasProcessing = comm==='Soybeans' || comm==='Corn' || comm==='Vegoils' || comm==='Meal';
+  if(!hasProcessing) return '';
   if(!PROCESSING){
     return `<div class="sec-hdr"><span>Processing</span></div><p class="legend-line">${processingState==='failed'?na():'Loading…'}</p>`;
   }
@@ -329,54 +331,6 @@ function renderProgress(comm){
   return html;
 }
 
-function renderYield(comm){
-  if(!YIELD_MODEL || !YIELD_MODEL.rows) return '';
-  const rows = YIELD_MODEL.rows.filter(r=>r.commodity===comm);
-  if(!rows.length) return '';
-  let html = `<div class="sec-hdr" title="${escAttr(YIELD_MODEL.note||'')}"><span>Yield model</span><span class="sec-asof">model</span></div>`;
-  const reports = comm==='Rapeseed/Canola';
-  const weights = reports ? [1.4, 0.85, 0.75, 1.05, 0.85, 0.7, 1.05] : [1.6, 1, 1, 1, 1, 1.3];
-  let table = `<table class="term-table bal-table">${fitColgroup(weights)}<thead><tr>`;
-  table += `<th style="text-align:left">Origin</th><th title="Trend yield. USDA's May weather-adjusted trend where that sentence is published, otherwise a linear trend on the last 20 published yields.">Trend</th>`;
-  table += `<th title="Condition-adjusted model yield. Blank when fewer than 7 same-week ratings were read.">Model</th>`;
-  if(reports) table += `<th title="Provincial crop-report canola yield, weighted by StatCan harvested area when more than one province printed a figure.">Crop reports</th>`;
-  table += `<th title="The department's latest published yield.">Official</th><th>vs off.</th>`;
-  table += `<th title="Model or trend yield times the published harvested area.">Implied</th></tr></thead><tbody>`;
-  rows.forEach(row=>{
-    const dec = row.unit==='t/ha' ? 2 : 1;
-    let trendTip = row.trend_source || '';
-    if(row.trend_t_ha!=null) trendTip = 'Converted from '+Number(row.trend_t_ha).toFixed(2)+' t/ha. '+trendTip;
-    if(row.trend_fit){
-      const linear = 'R² '+row.trend_fit.r2+' on '+row.trend_fit.n+' years, '+row.trend_fit.from_year+'–'+row.trend_fit.to_year+'.';
-      trendTip = row.trend_kind==='usda_weather_adjusted'
-        ? trendTip+'. The linear trend on those years is not the base. '+linear
-        : (trendTip+' '+linear).trim();
-    }
-    const modelTip = row.fit ? (row.fit.method+' n='+row.fit.n+', R² '+row.fit.r2+'. Week '+row.condition_week+'.') : 'Not enough same-week ratings to fit a condition adjustment.';
-    const basis = row.model_yield!=null ? 'Model' : 'Trend';
-    let offTip = row.official_source || 'Not available';
-    if(row.official_converted && row.official_t_ha!=null) offTip = 'Converted from '+Number(row.official_t_ha).toFixed(2)+' t/ha. '+offTip;
-    const impliedTip = row.implied_production==null ? 'Not available'
-      : basis+' yield times '+(row.harvested_area==null?'':row.harvested_area+' ')+(row.area_unit||'')+'. '+(row.area_source?row.area_source+' ':'')+(row.production_unit||'')+'. Model estimate.';
-    table += `<tr><td style="text-align:left" title="${escAttr(row.unit)}">${escHtml(row.country)}</td>`;
-    table += `<td title="${escAttr(trendTip)}">${deskNum(row.trend_yield, dec)}</td>`;
-    table += `<td title="${escAttr(modelTip)}">${deskNum(row.model_yield, dec)}</td>`;
-    if(reports){
-      const reportTip = row.crop_report_yield_bu_ac==null ? 'Not available' : (row.crop_report_note || 'Calculated.');
-      table += `<td title="${escAttr(reportTip)}">${row.crop_report_yield_bu_ac==null?na():deskNum(row.crop_report_yield_bu_ac, dec)}</td>`;
-    }
-    table += `<td title="${escAttr(offTip)}">${deskNum(row.official_yield, dec)}</td>`;
-    table += `<td class="${chgClass(row.difference, dec)}" title="${escAttr(basis+' yield minus the official yield.')}">${deskNum(row.difference, dec)}</td>`;
-    table += `<td title="${escAttr(impliedTip)}">${deskNum(row.implied_production, 0)}</td></tr>`;
-  });
-  table += `</tbody></table>`;
-  html += deskPanel('Yield', '', [
-    YIELD_MODEL.note||'',
-    'A dash means that input is missing or the fit was not made.'
-  ], table, false);
-  return html;
-}
-
 function palmPoint(series, period){
   if(!series || !period) return null;
   const v = series[period];
@@ -441,8 +395,14 @@ function renderDesk(comm){
   const box = document.getElementById('comm-desk');
   if(!box) return;
   const show = comm==='Soybeans' || comm==='Vegoils' || comm==='Meal' || comm==='Corn' || comm==='Wheat' || comm==='Cotton' || comm==='Rapeseed/Canola';
-  if(!show){ box.innerHTML = ''; return; }
-  box.innerHTML = (comm==='Vegoils'?renderPalm():'') + renderProcessing(comm) + renderProgress(comm) + renderYield(comm);
+  if(!show){ box.remove(); return; }
+  const html = (comm==='Vegoils'?renderPalm():'') + renderProcessing(comm) + renderProgress(comm);
+  if(processingState!=='ready'){
+    box.innerHTML = html;
+    deskLoad();
+    return;
+  }
+  if(!html){ box.remove(); return; }
+  box.innerHTML = html;
   if(comm==='Vegoils') drawPalmStocks();
-  if(processingState!=='ready') deskLoad();
 }
