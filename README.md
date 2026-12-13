@@ -55,3 +55,4 @@ Each source has its own workflow in `.github/workflows`. A failure in one leaves
 | Fetch cattle | 21:20 weekdays, 16:20 Friday, 18:20 Saturday, 16:30 Monday and Tuesday. | `data/cattle.json` |
 | Fetch crush, ethanol, and flour | 15:45 and 18:30 Wednesday to Friday; 16:30 on the 1st–4th. EIA weekly ethanol, then the NASS month. | `data/processing.json` |
 | Fetch crop progress | 21:30 Monday and 14:30 Tuesday for NASS; 16:30 Tuesday and Friday for Conab and FranceAgriMer. | `data/crop_progress.json` |
+| Fetch production shares | 16:40 on the 15th. NASS annual summary, StatCan, and Eurostat. | `data/region_shares.json` |

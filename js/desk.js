@@ -1,5 +1,25 @@
 /* Processing tables: NASS crush, EIA ethanol, flour milling.
    Figures are the published ones. A dash is a month the report did not print. */
+let REGION_SHARES = null;
+let shareState = 'idle';
+function ensureShares(){
+  if(shareState!=='idle') return;
+  shareState = 'loading';
+  fetch('data/region_shares.json').then(r=>r.ok?r.json():null).catch(()=>null).then(data=>{
+    REGION_SHARES = data || {crops:{}};
+    shareState = 'ready';
+    if(typeof render==='function') render();
+  });
+}
+function shareCell(comm, region){
+  ensureShares();
+  const row = REGION_SHARES && REGION_SHARES.crops && REGION_SHARES.crops[comm] && REGION_SHARES.crops[comm][region];
+  if(!row || row.pct==null) return `<td title="Not available">${na()}</td>`;
+  const tip = region+', '+Number(row.pct).toFixed(1)+'% of '+row.of+' '+comm+' production, '+row.year+'. '+row.source+'.';
+  const dec = row.pct>=10 ? 0 : 1;
+  return `<td title="${escAttr(tip)}">${Number(row.pct).toLocaleString(undefined,{minimumFractionDigits:dec,maximumFractionDigits:dec})}%</td>`;
+}
+
 let CROP_PROGRESS = null;
 let processingState = 'idle';
 
