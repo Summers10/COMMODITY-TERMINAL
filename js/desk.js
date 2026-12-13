@@ -268,10 +268,14 @@ function deskRunTable(points, header, startMonth, weekly, valueTitle){
   html += `</tbody></table>`;
   return html;
 }
-function deskPanel(title, asof, sourceLines, inner, stale){
+function deskPanel(title, asof, sourceLines, inner, stale, flowId){
   const sub = asof ? `<span class="sec-asof">${escHtml(asof)}</span>` : '';
   const prov = (typeof provMark==='function') ? provMark(sourceLines, stale) : '';
-  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${escHtml(title)}</span>${sub}${prov}</div><div class="tbl-wrap">${inner}</div></div>`;
+  const toggle = flowId && typeof flowToggleHtml==='function' ? flowToggleHtml(flowId) : '';
+  const end = `<span class="hdr-end">${toggle}${prov}</span>`;
+  const body = flowId ? `<div class="flow-body" data-flow-body="${escAttr(flowId)}"><div class="flow-table">${inner}</div></div>` : `<div class="tbl-wrap">${inner}</div>`;
+  const mark = flowId ? ` data-flow="${escAttr(flowId)}"` : '';
+  return `<div class="panel"${mark}><div class="panel-hdr"><span class="panel-title">${escHtml(title)}</span>${sub}${end}</div>${body}</div>`;
 }
 
 function renderProcessing(comm){
@@ -298,7 +302,8 @@ function renderProcessing(comm){
         soy.url||''
       ];
       blocks.push(`<div class="sec-hdr"><span>Crush</span><span class="sec-asof">${escHtml(deskPeriod(crush.latest_period))}</span></div>`);
-      blocks.push(deskPanel('Soybeans crushed', deskDay(soy.release), lines, table, false));
+      if(typeof registerFlow==='function') registerFlow('crush:soy', seriesFlowSpec(crush.months, 9, false, crush.pace && crush.pace.forecast, 'million bu', 'Soybean crush'));
+      blocks.push(deskPanel('Soybeans crushed', deskDay(soy.release), lines, table, false, 'crush:soy'));
     }
   }
   if(soy && (comm==='Vegoils' || comm==='Meal')){
@@ -343,7 +348,9 @@ function renderProcessing(comm){
         ethanol.production_url||''
       ];
       blocks.push(`<div class="sec-hdr"><span>Fuel alcohol</span><span class="sec-asof">${escHtml(deskDay((ethanol.production||{}).week))}</span></div>`);
-      blocks.push(deskPanel('Weekly, converted', deskDay(ethanol.release), lines, weekly, false));
+      const conv = 'Converted. Factor '+factor+' gallons per bushel, from '+grind.basis_month+'.';
+      if(typeof registerFlow==='function') registerFlow('ethanol:week', seriesFlowSpec(weeks, 9, true, row && row.pace && row.pace.forecast, 'million bu', 'Corn for ethanol', conv));
+      blocks.push(deskPanel('Weekly, converted', deskDay(ethanol.release), lines, weekly, false, 'ethanol:week'));
     }
     const monthly = row && deskRunTable(row.months, 'Month', 9, false, row.unit_note||'');
     if(monthly){
@@ -357,7 +364,8 @@ function renderProcessing(comm){
         alcohol.url||''
       ];
       if(!weekly) blocks.push(`<div class="sec-hdr"><span>Fuel alcohol</span><span class="sec-asof">${escHtml(deskPeriod(row.latest_period))}</span></div>`);
-      blocks.push(deskPanel('NASS monthly', deskDay(alcohol.release), alines, monthly, false));
+      if(typeof registerFlow==='function') registerFlow('ethanol:month', seriesFlowSpec(row.months, 9, false, row.pace && row.pace.forecast, 'million bu', 'NASS corn for fuel alcohol'));
+      blocks.push(deskPanel('NASS monthly', deskDay(alcohol.release), alines, monthly, false, 'ethanol:month'));
     }
   }
   return blocks.join('');
@@ -506,6 +514,7 @@ function renderDesk(comm){
   if(!html){ box.remove(); return; }
   box.innerHTML = html;
   if(comm==='Vegoils') drawPalmStocks();
+  if(typeof bindFlowPanels==='function') bindFlowPanels(box);
 }
 if(typeof module!=='undefined' && module.exports){
   module.exports = {deskCompareRows:deskCompareRows, deskWeekOn:deskWeekOn, deskWeekIndex:deskWeekIndex};
