@@ -22,6 +22,7 @@ function shareCell(comm, region){
 
 let CROP_PROGRESS = null;
 let YIELD_MODEL = null;
+let PALM = null;
 let processingState = 'idle';
 
 function deskLoad(){
@@ -30,11 +31,13 @@ function deskLoad(){
   Promise.all([
     fetch('data/processing.json').then(r=>r.ok?r.json():null).catch(()=>null),
     fetch('data/crop_progress.json').then(r=>r.ok?r.json():null).catch(()=>null),
-    fetch('data/yield_model.json').then(r=>r.ok?r.json():null).catch(()=>null)
+    fetch('data/yield_model.json').then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch('data/palm.json').then(r=>r.ok?r.json():null).catch(()=>null)
   ]).then(pair=>{
     PROCESSING = pair[0];
     CROP_PROGRESS = pair[1];
     YIELD_MODEL = pair[2];
+    PALM = pair[3];
     processingState = (PROCESSING || CROP_PROGRESS) ? 'ready' : 'failed';
     if(typeof render==='function') render();
   });
@@ -322,15 +325,76 @@ function renderYield(comm){
   return html;
 }
 
+function palmPoint(series, period){
+  if(!series || !period) return null;
+  const v = series[period];
+  return v==null ? null : v;
+}
+function renderPalm(){
+  if(!PALM || !PALM.series) return '';
+  const latest = PALM.latest_period;
+  if(!latest) return '';
+  const y = +latest.slice(0,4), m = +latest.slice(5,7);
+  const prior = m>1 ? latest.slice(0,5)+String(m-1).padStart(2,'0') : (y-1)+'-12';
+  const ago = (y-1)+'-'+latest.slice(5,7);
+  const lines = [
+    ['Production', 'production'],
+    ['Exports', 'exports'],
+    ['Imports', 'imports'],
+    ['Closing stocks', 'stocks']
+  ];
+  let table = `<table class="term-table bal-table">${fitColgroup([1.8,1.1,1.1,1.1,0.9,0.9])}<thead><tr>`;
+  table += `<th style="text-align:left">Item</th><th>${escHtml(deskPeriod(latest))}</th><th>${escHtml(deskPeriod(prior))}</th><th>Year ago</th><th>m/m</th><th>y/y</th></tr></thead><tbody>`;
+  lines.forEach(([label, key])=>{
+    const s = PALM.series[key]||{};
+    const cur = palmPoint(s, latest), prev = palmPoint(s, prior), old = palmPoint(s, ago);
+    const mom = (cur!=null && prev) ? (cur-prev)/prev*100 : null;
+    const yoy = (cur!=null && old) ? (cur-old)/old*100 : null;
+    table += `<tr><td style="text-align:left">${label}</td><td class="latest">${deskNum(cur,0)}</td><td>${deskNum(prev,0)}</td><td>${deskNum(old,0)}</td>`;
+    table += `<td class="${chgClass(mom,1)}">${deskPct(mom)}</td><td class="${chgClass(yoy,1)}">${deskPct(yoy)}</td></tr>`;
+  });
+  table += `</tbody></table>`;
+  const stocks = PALM.series.stocks||{};
+  const years = [...new Set(Object.keys(stocks).map(p=>p.slice(0,4)))].sort().slice(-4);
+  let chart = '';
+  if(years.length){
+    const w = 360, h = 88, pad = 4;
+    const vals = Object.values(stocks);
+    const max = Math.max.apply(null, vals);
+    const min = Math.min.apply(null, vals);
+    const span = (max-min)||1;
+    chart = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="88" role="img" aria-label="Palm oil stocks by month">`;
+    years.forEach((year, yi)=>{
+      let d = '';
+      for(let mo=1; mo<=12; mo++){
+        const v = stocks[year+'-'+String(mo).padStart(2,'0')];
+        if(v==null) continue;
+        const x = pad + (mo-1)*(w-pad*2)/11;
+        const yv = h-pad - (v-min)/span*(h-pad*2);
+        d += (d?'L':'M')+x.toFixed(1)+' '+yv.toFixed(1);
+      }
+      const colour = ['#8a847c','#c4a574','#b83838','#f5a623'][yi]||'#f5a623';
+      chart += `<path d="${d}" fill="none" stroke="${colour}" stroke-width="1.5"/>`;
+    });
+    chart += `</svg><p class="legend-line">Closing stocks by month, ${escHtml(years.join(', '))}. Tonnes, MPOB.</p>`;
+  }
+  return `<div class="sec-hdr"><span>Palm oil</span><span class="sec-asof">${escHtml(deskPeriod(latest))}</span></div>`
+    + deskPanel('MPOB Malaysia', PALM.fetched_at||'', [
+      PALM.source||'Malaysian Palm Oil Board',
+      'Tonnes, as published. '+(PALM.note||''),
+      PALM.url||''
+    ], table+chart, false);
+}
+
 function renderDesk(comm){
   const box = document.getElementById('comm-desk');
   if(!box) return;
   const show = comm==='Soybeans' || comm==='Vegoils' || comm==='Meal' || comm==='Corn' || comm==='Wheat' || comm==='Cotton';
   if(!show){ box.innerHTML = ''; return; }
   if(processingState!=='ready'){
-    box.innerHTML = renderProcessing(comm) + renderProgress(comm) + renderYield(comm);
+    box.innerHTML = (comm==='Vegoils'?renderPalm():'') + renderProcessing(comm) + renderProgress(comm) + renderYield(comm);
     deskLoad();
     return;
   }
-  box.innerHTML = renderProcessing(comm) + renderProgress(comm) + renderYield(comm);
+  box.innerHTML = (comm==='Vegoils'?renderPalm():'') + renderProcessing(comm) + renderProgress(comm) + renderYield(comm);
 }

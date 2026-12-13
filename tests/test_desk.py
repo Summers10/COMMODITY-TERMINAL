@@ -288,6 +288,32 @@ def test_france_national_rows():
     assert got["prev_week"] is None
 
 
+def test_mpob_summary_reads_the_published_months():
+    from scripts.fetch_palm import parse_mpob_html
+    html = """
+    <table>
+    <tr><td></td><td>Dec 25</td><td>Jan 26</td><td>Feb</td><td>Oct (r)</td><td>Nov (p)</td></tr>
+    <tr><td>PRODUCTION (TONNES)</td></tr>
+    <tr><td>Crude Palm Oil</td><td>1,829,549</td><td>1,576,013</td><td>1,284,881</td><td>2,153,701</td><td>1,879,567</td></tr>
+    <tr><td>Palm Kernel</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><td>CLOSING STOCK (TONNES)</td></tr>
+    <tr><td>Palm Oil</td><td>3,051,147</td><td>2,814,199</td><td>2,702,296</td><td>3,622,689</td><td>3,701,182</td></tr>
+    <tr><td>EXPORT (TONNES)</td></tr>
+    <tr><td>Palm Oil</td><td>1,331,850</td><td>1,453,143</td><td>1,075,944</td><td>1,712,053</td><td>1,431,132</td></tr>
+    <tr><td>IMPORT (TONNES)</td></tr>
+    <tr><td>Palm Oil (CPO+PPO)</td><td>33,292</td><td>37,224</td><td>76,276</td><td>26,227</td><td>16,890</td></tr>
+    </table>
+    """
+    got = parse_mpob_html(html, 2026)
+    assert got["production"]["2026-11"] == 1879567
+    assert got["production"]["2025-12"] == 1829549
+    assert got["production"]["2026-02"] == 1284881
+    assert got["stocks"]["2026-11"] == 3701182
+    assert got["exports"]["2026-01"] == 1453143
+    assert got["imports"]["2026-11"] == 16890
+    assert "2026-11" not in got["production"] or got["production"]["2026-11"] != 5
+
+
 def test_condition_adjustment_needs_ten_published_years():
     from scripts.yield_model import condition_adjustment
     short = [(2000 + i, 60, 150 + i) for i in range(6)]
