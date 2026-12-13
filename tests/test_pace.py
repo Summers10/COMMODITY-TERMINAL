@@ -161,8 +161,8 @@ def test_cgc_file_matches_the_week_17_export_example():
     assert crush["forecast"] == 14000
 
 
-def test_us_corn_shipments_against_wasde_when_five_year_history_is_absent():
-    """Week 14 corn. FAS history does not yet cover five complete seasons."""
+def test_us_corn_shipments_against_wasde():
+    """Week 14 corn. The five-year share is checked in test_esr_history."""
     exports = json.loads((ROOT / "data" / "export_sales.json").read_text())
     history = json.loads((ROOT / "data" / "export_sales_history.json").read_text())
     psd = json.loads((ROOT / "data" / "psd_data.json").read_text())
@@ -183,9 +183,7 @@ def test_us_corn_shipments_against_wasde_when_five_year_history_is_absent():
     assert ship["ytd"] == 16363222
     assert abs(ship["pct"] - (16363222 / forecast * 100)) < 1e-9
     assert half_up(Decimal(ship["pct"]), 1) == Decimal("19.7")
-    assert ship["share_avg"] is None
-    assert ship["projection"] is None
-    assert ship["projection_reason"] == "missing"
+    assert ship["projection"] is not None
     assert abs(ship["needed"] - ((forecast - 16363222) / 38)) < 1e-6
     assert half_up(Decimal(ship["needed"]) / Decimal(1000), 1) == Decimal("1758.6")
     assert ship["avg4"] == 1091963.25
@@ -193,7 +191,7 @@ def test_us_corn_shipments_against_wasde_when_five_year_history_is_absent():
     comm = built["commitments"]
     assert comm["ytd"] == 33464469
     assert half_up(Decimal(comm["pct"]), 1) == Decimal("40.2")
-    assert comm["projection_reason"] == "missing"
+    assert comm["projection"] is not None
 
 
 def test_yield_and_processing_files_only_fill_rows_they_name():
