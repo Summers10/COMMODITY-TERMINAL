@@ -378,7 +378,7 @@ function renderPalm(){
     chart += `</svg><p class="legend-line">Closing stocks by month, ${escHtml(years.join(', '))}. Tonnes, MPOB.</p>`;
   }
   return `<div class="sec-hdr"><span>Palm oil</span><span class="sec-asof">${escHtml(deskPeriod(latest))}</span></div>`
-    + deskPanel('MPOB Malaysia', PALM.fetched_at||'', [
+    + deskPanel('MPOB Malaysia', deskDay(PALM.fetched_at), [
       PALM.source||'Malaysian Palm Oil Board',
       'Tonnes, as published. '+(PALM.note||''),
       PALM.url||''
@@ -388,7 +388,7 @@ function renderPalm(){
 function renderDesk(comm){
   const box = document.getElementById('comm-desk');
   if(!box) return;
-  const show = comm==='Soybeans' || comm==='Vegoils' || comm==='Meal' || comm==='Corn' || comm==='Wheat' || comm==='Cotton';
+  const show = comm==='Soybeans' || comm==='Vegoils' || comm==='Meal' || comm==='Corn' || comm==='Wheat' || comm==='Cotton' || comm==='Rapeseed/Canola';
   if(!show){ box.innerHTML = ''; return; }
   if(processingState!=='ready'){
     box.innerHTML = (comm==='Vegoils'?renderPalm():'') + renderProcessing(comm) + renderProgress(comm) + renderYield(comm);
