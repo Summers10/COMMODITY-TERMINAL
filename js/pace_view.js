@@ -283,8 +283,9 @@ function balancePaceCells(comm, row, latestRec, pacePack, valFromYd, publishedOv
     ? phrase+' Pace-implied. '+paceDiffPhrase(delta, dec, row.type==='stu')
     : cellLead(item)+extra+bit+paceDiffPhrase(delta, dec, row.type==='stu');
   const cText = delta==null ? na() : fmtChg(delta, dec)+(row.type==='stu' && Number(delta.toFixed(1))!==0 ? 'pp' : '');
-  const open = paceStatOpen(title);
-  return `<td class="grp-l${open.cls}"${open.attr}>${text}</td><td class="${chgClass(delta, dec)}" title="${escAttr(cellLead(item)+'Pace minus the published estimate.')}">${cText}</td>`;
+  const open = paceStatOpen(phrase ? title : '');
+  const native = phrase ? '' : ` title="${escAttr(title)}"`;
+  return `<td class="grp-l${open.cls}"${open.attr}${native}>${text}</td><td class="${chgClass(delta, dec)}" title="${escAttr(cellLead(item)+'Pace minus the published estimate.')}">${cText}</td>`;
 }
 function projItem(metrics, note){
   if(!metrics) return null;
@@ -371,8 +372,9 @@ function canadaPacePair(row, pack, published){
     ? phrase+' Pace-implied. '+paceDiffPhrase(delta, dec, !!row.pct)
     : cellLead(item)+extra+bit+paceDiffPhrase(delta, dec, !!row.pct);
   const chgLead = cellLead(item)+'Pace minus the published estimate.';
-  const open = paceStatOpen(title);
-  return `<td class="grp-l${open.cls}"${open.attr}>${canadaText(item.v, row)}</td><td class="${chgClass(delta, dec)}" title="${escAttr(chgLead)}">${canadaChgText(delta, row)}</td>`;
+  const open = paceStatOpen(phrase ? title : '');
+  const native = phrase ? '' : ` title="${escAttr(title)}"`;
+  return `<td class="grp-l${open.cls}"${open.attr}${native}>${canadaText(item.v, row)}</td><td class="${chgClass(delta, dec)}" title="${escAttr(chgLead)}">${canadaChgText(delta, row)}</td>`;
 }
 function wheatClassPacePack(className, year){
   const fas = CLASS_FAS[className];
@@ -416,8 +418,9 @@ function wheatClassPacePair(row, pack, published, show){
     ? phrase+' Pace-implied. '+paceDiffPhrase(delta, dec, row.k==='stu')
     : 'Pace-implied. '+bit+paceDiffPhrase(delta, dec, row.k==='stu');
   const cText = delta==null ? na() : (row.k==='stu' ? ((paceRound(delta,1)===0?'0.0':(delta>0?'+':'')+paceRound(delta,1).toFixed(1))+'pp') : fmtChg(delta, 0));
-  const open = paceStatOpen(title);
-  return `<td class="grp-l${open.cls}"${open.attr}>${text}</td><td class="${chgClass(delta, dec)}" title="Pace-implied. Pace minus the published estimate.">${cText}</td>`;
+  const open = paceStatOpen(phrase ? title : '');
+  const native = phrase ? '' : ` title="${escAttr(title)}"`;
+  return `<td class="grp-l${open.cls}"${open.attr}${native}>${text}</td><td class="${chgClass(delta, dec)}" title="Pace-implied. Pace minus the published estimate.">${cText}</td>`;
 }
 function loadPaceExtras(){
   const grab = url => fetch(url).then(r=>r.ok?r.json():null).catch(()=>null);
