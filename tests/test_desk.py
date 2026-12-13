@@ -314,6 +314,16 @@ def test_mpob_summary_reads_the_published_months():
     assert "2026-11" not in got["production"] or got["production"]["2026-11"] != 5
 
 
+def test_canola_uses_printed_bushels_and_converts_tonnes():
+    from scripts.yield_model import CANOLA_BU_PER_T_HA, canola_bushels
+    assert abs(CANOLA_BU_PER_T_HA - (2204.62 / 50 / 2.47105)) < 1e-12
+    published, converted, source = canola_bushels({"src": "StatsCan", "bu_ac": 45.6, "kg_ha": 2553})
+    assert published == 45.6 and converted is False and source is None
+    bushels, converted, source = canola_bushels({"src": "AAFC", "t_ha": 2.34})
+    assert converted is True and source == 2.34
+    assert abs(bushels - 2.34 * CANOLA_BU_PER_T_HA) < 1e-9
+
+
 def test_condition_adjustment_needs_ten_published_years():
     from scripts.yield_model import condition_adjustment
     short = [(2000 + i, 60, 150 + i) for i in range(6)]

@@ -95,10 +95,10 @@
     {
       "commodity": "Rapeseed/Canola",
       "country": "Canada",
-      "unit": "t/ha",
-      "trend_yield": 2.4,
+      "unit": "bu/acre",
+      "trend_yield": 42.75,
       "trend_kind": "linear_trend",
-      "trend_source": "Linear trend on StatCan yields 2006\u20132025, kilograms per hectare converted at 1,000",
+      "trend_source": "Linear trend on StatCan yields 2006\u20132025, kilograms per hectare divided by 1,000. The fit is on tonnes per hectare.",
       "trend_fit": {
         "n": 20,
         "r2": 0.379,
@@ -109,14 +109,21 @@
       "model_yield": null,
       "model": true,
       "fit": null,
-      "official_yield": 2.34,
+      "official_yield": 41.75,
       "official_source": "AAFC Outlook 2026-11-19",
-      "difference": 0.06,
-      "harvested_area": 9406.0,
-      "area_unit": "thousand hectares",
+      "difference": 1.0,
+      "harvested_area": 23242.7,
+      "area_unit": "thousand acres",
       "implied_production": 22537.5,
       "production_unit": "thousand tonnes",
-      "production_basis": "trend yield"
+      "production_basis": "trend yield",
+      "trend_t_ha": 2.4,
+      "official_t_ha": 2.34,
+      "official_converted": true,
+      "yield_bu_ac": 42.75,
+      "year": "2026-2027",
+      "area_source": "Converted from 9406 thousand hectares.",
+      "production_1000mt": 22537.5
     }
   ]
 }
