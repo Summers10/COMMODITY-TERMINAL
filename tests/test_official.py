@@ -139,6 +139,18 @@ def test_energy_file_keeps_published_gas_average():
     assert crude.get("avg5_basis") == "computed from EIA weekly levels"
     assert crude["avg5"] is not None
     assert abs((crude["value"] - crude["week_ago"]) - crude["change"]) < 0.002
+    prod = next(s for s in energy["series"] if s["key"] == "ethanol_prod")
+    stocks = next(s for s in energy["series"] if s["key"] == "ethanol_stocks")
+    assert prod["label"] == "Fuel ethanol production (kb/d)"
+    assert stocks["label"] == "Fuel ethanol stocks (kb)"
+    assert prod["unit"] == "thousand barrels per day" and prod["decimals"] == 0
+    assert stocks["unit"] == "thousand barrels" and stocks["decimals"] == 0
+    assert prod["source"] == "WPSR psw01.2" and stocks["source"] == "WPSR psw01.2"
+    assert prod["value"] > 500 and stocks["value"] > 10000
+    page = (ROOT / "js" / "energy.js").read_text(encoding="utf-8")
+    assert "function ethanolPanel" not in page
+    assert "Fuel ethanol production (kb/d)" not in page
+    assert "kb/d" in page and "function chartUnit" in page
 
 
 def test_wasde_world_wheat_is_the_published_row():
