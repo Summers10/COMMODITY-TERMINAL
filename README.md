@@ -41,4 +41,14 @@ Add these in the repository Actions secrets if the workflow should refresh that 
 
 ## Data
 
-Scheduled workflows in `.github/workflows` fetch each source and commit the JSON. A failed fetch exits non-zero and leaves the previous file in place.
+Each source has its own workflow in `.github/workflows`. A failure in one leaves the other files, and the Pages deploy, alone. A report that is not published yet (USDA answers the next WASDE URL with "not yet available") exits 0 from `scripts/not_released.py` and keeps the previous file. The commit script is `scripts/commit_fetch.sh`: it stages only that workflow's files, rebases and retries so two pushes do not collide, and rebuilds `data/signals.json` after a rebase. Pages deploys when a data commit lands. A push made with the workflow token does not start the deploy, so the fetch dispatches it.
+
+| Workflow | When it runs (UTC) | Files |
+| --- | --- | --- |
+| Fetch PSD and WASDE | 17:20, 19:20, and 21:20 on the 8th–13th; 17:20 on the 15th and 20th. Noon Eastern release, then the PSD file. | `data/psd_data.json`, `data/wheat_class.json` |
+| Fetch CFTC | 20:45 and 22:30 Friday, 15:30 Saturday, 20:45 Monday, 15:30 Tuesday. Friday 3:30 p.m. Eastern release. | `data/cftc_data.json` |
+| Fetch export sales | 13:45, 16:15, and 19:30 Thursday; 13:45 and 16:15 Friday. Thursday 8:30 a.m. Eastern release. | `data/export_sales.json`, `data/export_sales_history.json` |
+| Fetch weather | 11:15 and 16:15 daily. | `data/weather_data.json`, `data/weather_normals.json` |
+| Fetch EIA energy | 15:45, 20:45, and 22:15 on weekdays; 16:30 Monday and Thursday; 18:30 Saturday. Wednesday petroleum and Thursday gas. | `data/energy.json` |
+| Fetch CGC canola | 22:30 Thursday, 14:30 Friday, 16:30 Saturday, 15:30 Monday; 16:30 on the 20th and 27th for AAFC. | `data/cgc.json`, `data/sd.json`, `data/aafc/` |
+| Fetch cattle | 21:20 weekdays, 16:20 Friday, 18:20 Saturday, 16:30 Monday and Tuesday. | `data/cattle.json` |

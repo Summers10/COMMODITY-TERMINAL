@@ -1,0 +1,60 @@
+name: Fetch weather
+
+on:
+  schedule:
+    # Open-Meteo forecast, once each UTC morning before the North American
+    # session, and one later pass if that run did not land.
+    - cron: '15 11 * * *'
+    - cron: '15 16 * * *'
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fetch-weather.yml'
+      - 'scripts/fetch_weather.py'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: fetch-weather
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Weather
+        id: fetch
+        run: python scripts/fetch_weather.py
+
+      - name: Build signals
+        if: steps.fetch.outcome == 'success'
+        run: python scripts/build_signals.py
+
+      - name: Trust audit
+        id: trust
+        if: steps.fetch.outcome == 'success'
+        run: python -m pytest -q tests
+
+      - name: Commit
+        id: commit
+        if: steps.trust.outcome == 'success'
+        run: bash scripts/commit_fetch.sh "Update weather $(date -u +%Y-%m-%dT%H:%MZ)" data/weather_data.json data/weather_normals.json
+
+      - name: Publish the data commit
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main

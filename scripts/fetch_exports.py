@@ -16,9 +16,14 @@ defensively: if the expected attributes aren't found, it prints every
 attribute actually present on a sample record and exits non-zero, so a
 mismatch is caught and fixed in one pass rather than shipped silently.
 """
-import os, sys, json, urllib.request, urllib.error, re, subprocess
+import os, ssl, sys, json, urllib.request, urllib.error, re, subprocess
 import xml.etree.ElementTree as ET
 from datetime import datetime
+
+try:
+    from .not_released import placeholder_reason, skip_if_unreleased, skip_unreleased
+except ImportError:
+    from not_released import placeholder_reason, skip_if_unreleased, skip_unreleased
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "export_sales.json")
 # Rolling weekly snapshots (net sales / exports / balances by country) so the page can show week-over-week.
@@ -62,6 +67,21 @@ FIELD_CANDIDATES = {
 }
 
 
+# esrqs.fas.usda.gov sends only its leaf certificate. This is the DigiCert
+# intermediate that signs it, the same CA apps.fas.usda.gov already presents.
+INTERMEDIATE_CA = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "certs",
+    "digicert-g2-tls-rsa-sha256-2020-ca1.pem",
+)
+
+
+def export_ssl_context():
+    ctx = ssl.create_default_context()
+    ctx.load_verify_locations(INTERMEDIATE_CA)
+    return ctx
+
+
 def fetch_xml(url):
     req = urllib.request.Request(url, headers={
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -70,7 +90,7 @@ def fetch_xml(url):
         "Accept-Language": "en-US,en;q=0.9",
         "Referer": "https://apps.fas.usda.gov/esrqs/",
     })
-    with urllib.request.urlopen(req, timeout=90) as resp:
+    with urllib.request.urlopen(req, timeout=90, context=export_ssl_context()) as resp:
         return resp.read()
 
 
@@ -275,17 +295,24 @@ def main():
     try:
         raw = fetch_xml(URL)
     except urllib.error.HTTPError as e:
+        try:
+            body = e.read(8000)
+        except Exception:
+            body = b""
+        if placeholder_reason(body):
+            skip_unreleased("Export sales is not released yet")
         print(f"ERROR: HTTP {e.code} {e.reason}", file=sys.stderr)
         try:
-            body = e.read(2000).decode("utf-8", errors="replace")
             print("Response body (first 2000 chars):", file=sys.stderr)
-            print(body, file=sys.stderr)
+            print(body[:2000].decode("utf-8", errors="replace"), file=sys.stderr)
         except Exception:
             pass
         sys.exit(1)
     except Exception as e:
         print(f"ERROR: {e}", file=sys.stderr)
         sys.exit(1)
+
+    skip_if_unreleased(raw, "Export sales")
 
     try:
         root = ET.fromstring(raw)
