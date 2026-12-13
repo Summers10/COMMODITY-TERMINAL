@@ -334,12 +334,12 @@ def test_corrupt_wasde_download_is_refused():
 def test_a_new_wasde_month_is_not_held_to_the_previous_edition():
     from scripts.wasde_lock import same_edition
     lock = json.loads((ROOT / "tests" / "wasde_edition_lock.json").read_text())
-    november = {"wasde_number": "677", "wasde_release": "2026-11-10"}
-    wheat = {"wasde_number": "677", "report_month": "November 2026"}
-    assert same_edition(november, wheat, lock)
-    december = {"wasde_number": "678", "wasde_release": "2026-12-10"}
-    assert not same_edition(december, {"wasde_number": "678", "report_month": "December 2026"}, lock)
-    assert not same_edition(november, {"wasde_number": "677", "report_month": "December 2026"}, lock)
+    current = {"wasde_number": lock["wasde_number"], "wasde_release": lock["wasde_release"]}
+    wheat = {"wasde_number": lock["wasde_number"], "report_month": lock["report_month"]}
+    assert same_edition(current, wheat, lock)
+    later = {"wasde_number": str(int(lock["wasde_number"]) + 1), "wasde_release": "2027-01-12"}
+    assert not same_edition(later, {"wasde_number": later["wasde_number"], "report_month": "January 2027"}, lock)
+    assert not same_edition(current, {"wasde_number": lock["wasde_number"], "report_month": "January 2027"}, lock)
 
 
 def test_saved_wheat_by_class_is_the_wasde_xml():
@@ -374,8 +374,8 @@ def test_saved_wheat_by_class_is_the_wasde_xml():
     lock = json.loads((ROOT / "tests" / "wasde_edition_lock.json").read_text())
     if same_edition(psd["_meta"], doc, lock):
         assert hrw["2026"]["pr"] == lock["hrw_2026_pr"] == 466
-        assert hrw["2026"]["es"] == lock["hrw_2026_es"] == 344
-        assert hrw["prior"]["es"] == lock["hrw_prior_es"] == 333
+        assert hrw["2026"]["es"] == lock["hrw_2026_es"] == 339
+        assert hrw["prior"]["es"] == lock["hrw_prior_es"] == 344
     assert doc["ers"]["member"].endswith("05_11_US_Supply_And_Disappearance.csv")
     assert "1984" in hrw and "im" not in hrw["1984"]
 

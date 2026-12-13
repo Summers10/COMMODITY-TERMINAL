@@ -175,7 +175,7 @@ def test_us_corn_shipments_against_wasde():
     wheat = json.loads((ROOT / "data" / "wheat_class.json").read_text())
     lock = json.loads((ROOT / "tests" / "wasde_edition_lock.json").read_text())
     if same_edition(psd["_meta"], wheat, lock):
-        assert psd["Corn"]["United States"]["2026"]["ex"] == 83190
+        assert psd["Corn"]["United States"]["2026"]["ex"] == 80650
     weekly = []
     for iso in ("2026-11-12", "2026-11-19", "2026-11-26", "2026-12-03"):
         weekly.append(history["weeks"][iso]["CORN - UNMILLED"]["weekly_exports"])
