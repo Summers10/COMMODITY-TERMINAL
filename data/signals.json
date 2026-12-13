@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-13T02:35:36+00:00",
+ "generated_at": "2026-12-13T02:37:04+00:00",
  "config": {
   "stu_bull_pct": 33,
   "stu_bear_pct": 67,
@@ -136,7 +136,7 @@
   {
    "feed": "Weather",
    "as_of": "2026-12-13",
-   "last_run": "2026-12-13 01:03",
+   "last_run": "2026-12-13 02:14",
    "cadence_days": 2
   },
   {
