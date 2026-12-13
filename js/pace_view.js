@@ -223,29 +223,50 @@ function balancePaceCells(comm, row, latestRec, pacePack, valFromYd, publishedOv
 function paceHead(forecastName, basis){
   const cols = [
     ['YTD','Year-to-date actual'],
-    [forecastName, forecastName==='AAFC'?'AAFC forecast for the current crop year':'USDA WASDE export forecast for the current marketing year'],
+    [forecastName, forecastName==='AAFC'?'AAFC forecast for the current crop year':'WASDE export forecast for the current marketing year'],
     ['% done','Year to date as a percent of the forecast'],
     ['5-yr %', basis],
-    ['Need/wk','Weekly rate needed over the remaining weeks to reach the forecast. A 52-week year.'],
-    ['4-wk','Average weekly rate over the last four weeks'],
-    ['Projection','Year to date divided by the five-year average share. Blank in weeks 1 to 8.'],
-    ['vs fcst','Projection minus the forecast'],
-    ['vs %','Projection minus the forecast, as a percent of the forecast']
+    ['Projection','Year to date divided by the five-year average share. Blank in weeks 1 to 8. The i gives the needed weekly rate, the four-week average, and the percent versus the forecast.'],
+    ['vs fcst','Projection minus the forecast']
   ];
   return '<tr><th>Item</th>'+cols.map(c=>`<th title="${escAttr(c[1])}">${c[0]}</th>`).join('')+'</tr>';
+}
+function paceDetail(row, scale, copy){
+  const s = scale || 1;
+  function line(label, key, pct, signed, how){
+    if(key==='vsPct' && row.projectionReason==='early') return label+': '+EARLY_TIP;
+    const raw = row[key];
+    if(raw==null) return label+': Not available. '+(how||'');
+    const shown = key==='vsPct' ? raw : raw/s;
+    let text = signed ? paceSigned(shown, 1) : paceText(shown, 1);
+    if(pct) text += '%';
+    return label+': '+text+'. '+(how||'');
+  }
+  const items = [
+    line('Need/wk', 'needed', false, false, copy.needed||'Forecast minus year to date, divided by the weeks left in a 52-week year.'),
+    line('4-wk', 'avg4', false, false, copy.avg||'Mean of the last four weekly rates.'),
+    line('vs %', 'vsPct', true, true, 'Projection minus the forecast, as a percent of the forecast.')
+  ];
+  const lis = items.map(t=>`<li>${typeof escHtml==='function' ? escHtml(t) : escAttr(t)}</li>`).join('');
+  return `<span class="prov pace-detail"><button type="button" class="prov-i" aria-label="Need per week, four-week average, and percent versus forecast">i</button><span class="prov-card" role="tooltip"><ul>${lis}</ul></span></span>`;
 }
 function paceFigureCells(m, scale, copy){
   const s = scale || 1;
   const row = m || {projectionReason:'missing'};
   function derived(key, how, pct, signed){
-    if((key==='projection'||key==='vs'||key==='vsPct') && row.projectionReason==='early'){
-      return paceTd(paceEarlyHtml(), EARLY_TIP);
+    if((key==='projection'||key==='vs') && row.projectionReason==='early'){
+      const inner = key==='projection' ? paceEarlyHtml()+paceDetail(row, s, copy) : paceEarlyHtml();
+      return `<td title="${escAttr(EARLY_TIP)}">${inner}</td>`;
     }
     const raw = row[key];
-    if(raw==null) return paceTd(na(), copy.missing||'Not available');
-    const shown = (key==='pct'||key==='sharePct'||key==='vsPct') ? raw : raw/s;
+    if(raw==null){
+      const inner = (key==='projection' ? na()+paceDetail(row, s, copy) : na());
+      return paceTd(inner, copy.missing||'Not available');
+    }
+    const shown = (key==='pct'||key==='sharePct') ? raw : raw/s;
     let text = signed ? paceSigned(shown, 1) : paceText(shown, 1);
     if(pct) text += '%';
+    if(key==='projection') text = `<span class="pace-fig">${text}${paceDetail(row, s, copy)}</span>`;
     return paceTd(text, 'Calculated. '+how, signed ? chgClass(shown, 1) : '');
   }
   const fc = row.forecast==null ? null : row.forecast/s;
@@ -255,16 +276,13 @@ function paceFigureCells(m, scale, copy){
   html += paceTd(fc==null ? na() : paceText(fc, fcDec), fcTitle);
   html += derived('pct', copy.pct||'Year to date divided by the forecast.', true, false);
   html += derived('sharePct', copy.share||CANOLA_BASIS, true, false);
-  html += derived('needed', copy.needed||'Forecast minus year to date, divided by the weeks left in a 52-week year.', false, false);
-  html += derived('avg4', copy.avg||'Mean of the last four weekly rates.', false, false);
   html += derived('projection', 'Year to date divided by the five-year average share.', false, false);
   html += derived('vs', 'Projection minus the forecast.', false, true);
-  html += derived('vsPct', 'Projection minus the forecast, as a percent of the forecast.', true, true);
   return html;
 }
 function pacePanel(id, title, sub, lines, forecastName, basis, body){
   const hdr = (typeof secHdr==='function') ? secHdr('Pace') : '<div class="sec-hdr"><span class="sec-title">Pace</span></div>';
-  return `${hdr}<div class="panel" id="${id}"><div class="panel-hdr"><span class="panel-title">${title}</span><span class="panel-sub">${sub}</span><span class="hdr-end">${provMark(lines, null)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([1.45,1.05,0.9,0.72,0.72,0.82,0.78,1.12,0.98,0.7])}<thead>${paceHead(forecastName, basis)}</thead><tbody>${body}</tbody></table></div></div>`;
+  return `${hdr}<div class="panel" id="${id}"><div class="panel-hdr"><span class="panel-title">${title}</span><span class="panel-sub">${sub}</span><span class="hdr-end">${provMark(lines, null)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([1.5,1.05,0.95,0.75,0.8,1.35,0.9])}<thead>${paceHead(forecastName, basis)}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function canolaPaceSection(){
   const week = CGC && CGC.latest_week;
@@ -351,7 +369,7 @@ function usdaPaceSection(comm, seriesName){
     needed: 'WASDE exports minus total commitments, divided by the weeks left in a 52-week marketing year.',
     avg: 'Mean of the last four weekly net sales.'
   })}</tr>`;
-  return pacePanel('pace-usda', pretty, sub, lines, 'USDA', USDA_BASIS, body);
+  return pacePanel('pace-usda', pretty, sub, lines, 'WASDE', USDA_BASIS, body);
 }
 function projItem(metrics, note){
   if(!metrics) return null;
