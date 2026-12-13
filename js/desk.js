@@ -600,7 +600,7 @@ function renderDemand(comm){
     : '';
   const slices = [{id:'destinations', label:'Destinations'}, {id:'weeks', label:'Week over week'}];
   const sliceToggle = series.length
-    ? `<span class="toggle flow-toggle demand-slice${item==='exports'?'':' is-off'}">${slices.map(s=>`<button type="button" class="tbtn${slice===s.id?' active':''}" data-slice="${s.id}">${s.label}</button>`).join('')}</span>`
+    ? `<span class="toggle flow-toggle demand-slice">${slices.map(s=>`<button type="button" class="tbtn${item==='exports'&&slice===s.id?' active':''}" data-slice="${s.id}">${s.label}</button>`).join('')}</span>`
     : '';
   const modeToggle = `<span class="toggle flow-toggle demand-mode"><button type="button" class="tbtn${mode==='table'?' active':''}" data-mode="table">Table</button><button type="button" class="tbtn${mode==='chart'?' active':''}" data-mode="chart">Chart</button></span>`;
   const meta = metas.map(m=>`<span class="demand-meta${m.id===item?'':' is-off'}" data-item="${escAttr(m.id)}">${m.html}</span>`).join('');
@@ -613,11 +613,7 @@ function renderDemand(comm){
     });
     seriesRow += `</div>`;
   }
-  box.innerHTML = `<div class="panel bal-panel demand-panel"><div class="panel-hdr"><span class="panel-title">Demand</span><span class="hdr-end">${lineToggle}${sliceToggle}${modeToggle}${meta}</span></div>${seriesRow}<div class="demand-stack">${views.join('')}</div></div>`;
-  const stack = box.querySelector('.demand-stack');
-  const tableViews = [...box.querySelectorAll('.demand-view[data-mode="table"]')];
-  const h = Math.max(280, ...tableViews.map(v=>v.offsetHeight||0));
-  stack.style.height = h+'px';
+  box.innerHTML = `<div class="panel bal-panel demand-panel"><div class="panel-hdr"><span class="panel-title">Demand</span><span class="hdr-end">${lineToggle}${sliceToggle}${modeToggle}<span class="demand-metas">${meta}</span></span></div>${seriesRow}<div class="demand-stack">${views.join('')}</div></div>`;
   function seriesOf(view){ return view.dataset.series || ''; }
   function apply(){
     const picked = demandChoice(comm, items);
@@ -626,8 +622,7 @@ function renderDemand(comm){
     const sliceNow = demandSlice(comm);
     const chosen = (typeof commExportPick!=='undefined' && commExportPick[comm]) || pick;
     box.querySelectorAll('.demand-items .tbtn').forEach(b=>b.classList.toggle('active', b.dataset.item===item));
-    box.querySelectorAll('.demand-slice').forEach(el=>el.classList.toggle('is-off', item!=='exports'));
-    box.querySelectorAll('.demand-slice .tbtn').forEach(b=>b.classList.toggle('active', b.dataset.slice===sliceNow));
+    box.querySelectorAll('.demand-slice .tbtn').forEach(b=>b.classList.toggle('active', item==='exports' && b.dataset.slice===sliceNow));
     box.querySelectorAll('.demand-mode .tbtn').forEach(b=>b.classList.toggle('active', b.dataset.mode===mode));
     box.querySelectorAll('.demand-meta').forEach(el=>el.classList.toggle('is-off', el.dataset.item!==item));
     box.querySelectorAll('.demand-view').forEach(view=>{
@@ -657,7 +652,6 @@ function renderDemand(comm){
       const shown = [...box.querySelectorAll('.demand-view')].find(view=>!view.classList.contains('is-off'));
       const chart = shown && shown.querySelector('.flow-chart');
       if(chart && typeof drawFlowChart==='function'){
-        chart.style.height = h+'px';
         drawFlowChart(chart, (typeof FLOW!=='undefined' && FLOW[chart.dataset.flowId]) || {rows:[]});
       }
     }
@@ -669,6 +663,7 @@ function renderDemand(comm){
   }));
   box.querySelectorAll('.demand-slice .tbtn').forEach(b=>b.addEventListener('click', ()=>{
     if(b.classList.contains('active')) return;
+    demandRemember(comm, 'item', 'exports');
     demandRemember(comm, 'slice', b.dataset.slice);
     if(mode==='chart') demandRemember(comm, 'mode', 'table');
     apply();
