@@ -1,0 +1,307 @@
+{
+  "fetched_at": "2026-12-13T01:07Z",
+  "soy": {
+    "source": "USDA NASS Fats and Oils: Oilseed Crushings, Production, Consumption and Stocks",
+    "url": "https://esmis.nal.usda.gov/sites/default/release-files/796175/cafo1226.txt",
+    "release": "2026-12-01",
+    "rows": [
+      {
+        "label": "Soybeans crushed",
+        "unit": "million bu",
+        "unit_note": "Million bushels. NASS prints short tons. Converted at the US 60-pound bushel.",
+        "latest_period": "2026-10",
+        "latest": 237.80326666666664,
+        "prior_period": "2026-09",
+        "prior": 198.8287,
+        "year_ago_period": "2025-10",
+        "year_ago": 236.34606666666664,
+        "mom_pct": 19.602082932024725,
+        "yoy_pct": 0.6165535227862196,
+        "ytd": 436.63196666666664,
+        "ytd_ly": 441.29753333333326,
+        "ytd_yoy_pct": -1.057238328849324,
+        "pace": {
+          "latest_period": "2026-10",
+          "my": "2026/27",
+          "ytd": 436.63196666666664,
+          "ytd_months": [
+            "2026-09",
+            "2026-10"
+          ],
+          "forecast": 2760.0,
+          "pct_of_forecast": 0.15819998792270532,
+          "avg_share": 0.1648896311813957,
+          "share_years": [
+            "2025/26",
+            "2024/25",
+            "2023/24",
+            "2022/23",
+            "2021/22"
+          ],
+          "implied": 2648.0256128799642,
+          "vs_forecast": -111.97438712003577
+        }
+      },
+      {
+        "label": "Crude soybean oil",
+        "unit": "million lb",
+        "unit_note": "Million pounds. NASS prints 1,000 pounds.",
+        "latest_period": "2026-10",
+        "latest": 2808.8,
+        "prior_period": "2026-09",
+        "prior": 2309.806,
+        "year_ago_period": "2025-10",
+        "year_ago": 2740.993,
+        "mom_pct": 21.60328616342672,
+        "yoy_pct": 2.4738114982417048,
+        "ytd": 5118.606,
+        "ytd_ly": 5147.032,
+        "ytd_yoy_pct": -0.552279449593482,
+        "pace": {
+          "latest_period": "2026-10",
+          "my": "2026/27",
+          "ytd": 5118.606,
+          "ytd_months": [
+            "2026-09",
+            "2026-10"
+          ],
+          "forecast": 32885.0,
+          "pct_of_forecast": 0.15565169530180933,
+          "avg_share": 0.16538047685640755,
+          "share_years": [
+            "2025/26",
+            "2024/25",
+            "2023/24",
+            "2022/23",
+            "2021/22"
+          ],
+          "implied": 30950.485192059616,
+          "vs_forecast": -1934.5148079403843
+        }
+      },
+      {
+        "label": "Crude soybean oil stocks",
+        "unit": "million lb",
+        "unit_note": "Million pounds. NASS prints 1,000 pounds.",
+        "latest_period": "2026-10",
+        "latest": 1378.816,
+        "prior_period": "2026-09",
+        "prior": 1068.795,
+        "year_ago_period": "2025-10",
+        "year_ago": 1357.635,
+        "mom_pct": 29.006591535327164,
+        "yoy_pct": 1.5601395073049855,
+        "ytd": null,
+        "ytd_ly": null,
+        "ytd_yoy_pct": null,
+        "pace": null
+      },
+      {
+        "label": "Soybean meal",
+        "unit": "1000 short tons",
+        "unit_note": "Thousand short tons. NASS prints short tons.",
+        "latest_period": "2026-10",
+        "latest": 5145.519,
+        "prior_period": "2026-09",
+        "prior": 4360.14,
+        "year_ago_period": "2025-10",
+        "year_ago": 5218.441,
+        "mom_pct": 18.012701427018396,
+        "yoy_pct": -1.397390523338284,
+        "ytd": 9505.659,
+        "ytd_ly": 9746.604,
+        "ytd_yoy_pct": -2.4720918178270064,
+        "pace": {
+          "latest_period": "2026-10",
+          "my": "2026/27",
+          "ytd": 9505.659,
+          "ytd_months": [
+            "2026-09",
+            "2026-10"
+          ],
+          "forecast": 65543.0,
+          "pct_of_forecast": 0.14502935477472803,
+          "avg_share": 0.1640064764859635,
+          "share_years": [
+            "2025/26",
+            "2024/25",
+            "2023/24",
+            "2022/23",
+            "2021/22"
+          ],
+          "implied": 57959.046518590025,
+          "vs_forecast": -7583.953481409975
+        }
+      },
+      {
+        "label": "Soybean meal stocks",
+        "unit": "1000 short tons",
+        "unit_note": "Thousand short tons. NASS prints short tons.",
+        "latest_period": "2026-10",
+        "latest": 441.021,
+        "prior_period": "2026-09",
+        "prior": 300.498,
+        "year_ago_period": "2025-10",
+        "year_ago": 345.312,
+        "mom_pct": 46.7633728011501,
+        "yoy_pct": 27.716673616902977,
+        "ytd": null,
+        "ytd_ly": null,
+        "ytd_yoy_pct": null,
+        "pace": null
+      }
+    ]
+  },
+  "corn_alcohol": {
+    "source": "USDA NASS Grain Crushings and Co-Products Production",
+    "url": "https://esmis.nal.usda.gov/sites/default/release-files/796176/cagc1226.txt",
+    "release": "2026-12-01",
+    "rows": [
+      {
+        "label": "Corn for fuel alcohol",
+        "unit": "million bu",
+        "unit_note": "Million bushels. NASS prints 1,000 bushels of corn consumed for fuel alcohol.",
+        "latest_period": "2026-10",
+        "latest": 482.217,
+        "prior_period": "2026-09",
+        "prior": 444.718,
+        "year_ago_period": "2025-10",
+        "year_ago": 474.949,
+        "mom_pct": 8.4320850516507,
+        "yoy_pct": 1.530269565784952,
+        "ytd": 926.935,
+        "ytd_ly": 910.55,
+        "ytd_yoy_pct": 1.7994618637087467,
+        "pace": {
+          "latest_period": "2026-10",
+          "my": "2026/27",
+          "ytd": 926.935,
+          "ytd_months": [
+            "2026-09",
+            "2026-10"
+          ],
+          "forecast": 5650.0,
+          "pct_of_forecast": 0.1640592920353982,
+          "avg_share": 0.16385816333575284,
+          "share_years": [
+            "2025/26",
+            "2024/25",
+            "2023/24",
+            "2022/23",
+            "2021/22"
+          ],
+          "implied": 5656.935126879629,
+          "vs_forecast": 6.935126879629024
+        }
+      }
+    ]
+  },
+  "ethanol": {
+    "source": "EIA Weekly Petroleum Status Report, fuel ethanol",
+    "production_url": "https://www.eia.gov/dnav/pet/xls/PET_PNP_WPRODE_S1_W.xls",
+    "stocks_url": "https://www.eia.gov/dnav/pet/xls/PET_SUM_SNDW_A_EPOOXE_SAE_MBBL_W.xls",
+    "release": "12/9/2026",
+    "production": {
+      "week": "2026-12-04",
+      "value": 1170.0,
+      "prior_week": "2026-11-27",
+      "prior": 1142.0,
+      "wow": 28.0,
+      "year_ago_week": "2025-12-05",
+      "year_ago": 1105.0,
+      "yoy": 65.0,
+      "avg4": 1141.75
+    },
+    "stocks": {
+      "week": "2026-12-04",
+      "value": 23992.0,
+      "prior_week": "2026-11-27",
+      "prior": 25057.0,
+      "wow": -1065.0,
+      "year_ago_week": "2025-12-05",
+      "year_ago": 22510.0,
+      "yoy": 1482.0,
+      "avg4": 24802.5
+    },
+    "implied_grind": {
+      "gallons_per_bushel": 2.9766515904665325,
+      "basis_month": "2026-10",
+      "basis_weeks": [
+        "2026-10-02",
+        "2026-10-09",
+        "2026-10-16",
+        "2026-10-23",
+        "2026-10-30",
+        "2026-11-06"
+      ],
+      "week_million_bu": 115.559375877809,
+      "avg4_million_bu": 112.76916017819524,
+      "note": "Implied. Gallons per bushel is the EIA daily production rate applied to the days of each week that fall in 2026-10, divided by NASS corn consumed for fuel alcohol that month. The same factor is applied to the latest week. It is not a published corn grind."
+    },
+    "production_unit": "thousand barrels per day",
+    "stocks_unit": "thousand barrels"
+  },
+  "flour": {
+    "source": "USDA NASS Flour Milling Products",
+    "url": "https://esmis.nal.usda.gov/sites/default/release-files/796133/cafl1126.txt",
+    "release": "2026-11-02",
+    "rows": [
+      {
+        "label": "All wheat ground",
+        "unit": "million bu",
+        "unit_note": "Quarterly, as printed. Marketing-year sum excludes the April-June quarter because it crosses 1 June.",
+        "latest_period": "2026-09",
+        "latest": 227.003,
+        "prior_period": "2026-06",
+        "prior": 223.067,
+        "year_ago_period": "2025-09",
+        "year_ago": 231.402,
+        "mom_pct": 1.7644922825877332,
+        "yoy_pct": -1.9010207344793912,
+        "ytd": 227.003,
+        "ytd_ly": 231.402,
+        "ytd_yoy_pct": -1.9010207344793912,
+        "pace": null,
+        "quarter": true
+      },
+      {
+        "label": "Wheat flour",
+        "unit": "million cwt",
+        "unit_note": "Quarterly, as printed. Marketing-year sum excludes the April-June quarter because it crosses 1 June.",
+        "latest_period": "2026-09",
+        "latest": 104.863,
+        "prior_period": "2026-06",
+        "prior": 103.683,
+        "year_ago_period": "2025-09",
+        "year_ago": 106.23,
+        "mom_pct": 1.1380843532690919,
+        "yoy_pct": -1.2868304622046542,
+        "ytd": 104.863,
+        "ytd_ly": 106.23,
+        "ytd_yoy_pct": -1.2868304622046542,
+        "pace": null,
+        "quarter": true
+      }
+    ]
+  },
+  "wasde": {
+    "wasde": 678,
+    "month": "December",
+    "year": 2026,
+    "corn_yield_bu": 179.6,
+    "corn_yield_prior_bu": 179.6,
+    "corn_area_m_ac": 88.5,
+    "ethanol_m_bu": 5650.0,
+    "ethanol_prior_m_bu": 5650.0,
+    "soy_yield_bu": 53.3,
+    "soy_yield_prior_bu": 53.3,
+    "soy_area_m_ac": 85.9,
+    "crush_m_bu": 2760.0,
+    "crush_prior_m_bu": 2780.0,
+    "oil_m_lb": 32885.0,
+    "oil_prior_m_lb": 32945.0,
+    "meal_k_st": 65543.0,
+    "meal_prior_k_st": 65800.0,
+    "url": "https://esmis.nal.usda.gov/sites/default/release-files/796182/wasde1226.txt"
+  }
+}

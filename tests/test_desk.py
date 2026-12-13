@@ -1,0 +1,284 @@
+"""Parsers for the crush, ethanol, and crop-progress files. No network."""
+from scripts.desk_parse import (
+    absorb,
+    eia_changes,
+    linear_trend,
+    pace_vs_forecast,
+    parse_fats_oils,
+    parse_flour,
+    parse_grain_crushings,
+    parse_progress_report,
+    parse_state_production,
+    parse_track_yields,
+    parse_wasde_us,
+    soy_tons_to_million_bu,
+)
+
+FATS = """
+Released December 1, 2026, by the National Agricultural Statistics Service
+(NASS), Agricultural Statistics Board, United States Department of Agriculture.
+
+Soybean Crushing, Production, Consumption and Stocks - United States: October 2026 with Comparisons
+------------------------------------------------------------------------------------------------------------
+ Item :October 2025 :September 2026 : October 2026
+------------------------------------------------------------------------------------------------------------
+Crush :
+Soybeans crushed........................................tons: 7,090,382 5,964,861 7,134,098
+Crude oil produced..............................1,000 pounds: 2,740,993 2,309,806 2,808,800
+Cake and meal produced..................................tons: 5,218,441 4,360,140 5,145,519
+ For animal feed.......................................tons: 5,148,922 4,297,168 5,078,136
+Stocks :
+Cake and meal on hand end of month......................tons: 345,312 300,498 441,021
+Crude oil on hand end of month..................1,000 pounds: 1,357,635 1,068,795 1,378,816
+ Crusher.......................................1,000 pounds: 764,046 565,130 687,625
+------------------------------------------------------------------------------------------------------------
+Soybean Crushing - Regional: October 2026 with Comparisons
+"""
+
+CRUSH = """
+Released December 1, 2026, by the National Agricultural Statistics Service.
+
+Dry and Wet Mill, Corn Consumed - United States: October 2026 with Comparisons
+------------------------------------------------------------------------------------------------------------
+ Purpose : October 2025 :September 2026 : October 2026
+------------------------------------------------------------------------------------------------------------
+ : 1,000 bushels
+Consumed for alcohol production :
+ Beverage alcohol .........................................: 3,511 3,311 3,695
+ Fuel alcohol .............................................: 474,949 444,718 482,217
+ Dry mill ...............................................: 439,460 410,690 442,881
+ Wet mill ...............................................: 35,489 34,028 39,336
+------------------------------------------------------------------------------------------------------------
+Dry and Wet Mill, Co-products and Products Produced
+"""
+
+FLOUR = """
+Released November 2, 2026, by the National Agricultural Statistics Service.
+
+Flour Milling Production, and Capacity - United States: July 2026 - September 2026 with Comparisons
+------------------------------------------------------------------------------------------------------------------------------
+                         Item                         : July - September 2025 :   April - June 2026   : July - September 2026
+------------------------------------------------------------------------------------------------------------------------------
+All wheat
+Wheat ground for flour...................1,000 bushels:         231,402                 223,067                 227,003
+Flour production.............................1,000 cwt:         106,230                 103,683                 104,863
+  Whole wheat flour production...............1,000 cwt:           4,352                   4,220                   4,297
+  Wheat, durum
+    Wheat ground for flour and semolina..1,000 bushels:          16,295                  16,091                  15,525
+Statistical Methodology
+"""
+
+WASDE = """
+                                WASDE - 678 - 12                   December 2026
+                  U.S. Feed Grain and Corn Supply and Use  1/
+CORN
+Area Harvested                    83.0          90.9          88.5          88.5
+Yield per Harvested Acre         179.3         186.5         179.6         179.6
+Ethanol & by-products 3/          5437          5548          5650          5650
+        U.S. Soybeans and Products Supply and Use (Domestic Measure)  1/
+SOYBEANS
+Area Harvested                    86.2          80.4          85.9          85.9
+Yield per Harvested Acre          50.7          53.0          53.3          53.3
+Crushings                         2445          2646          2780          2760
+SOYBEAN OIL
+Production 4/                    29218         30576         32945         32885
+SOYBEAN MEAL
+Production 4/                    58443         62590         65800         65543
+U.S. Sugar Supply and Use
+"""
+
+PROGRESS = """
+Released November 30, 2026, by the National Agricultural Statistics Service.
+
+Corn Harvested - Selected States
+[These 18 States harvested 93% of the 2025 corn acreage]
+      State     :November 29, :November 22, :November 29, :  2021-2025
+                :    2025     :    2026     :    2026     :   Average
+18 States ......:      99            94            97            99
+------------------------------------------------------------------------
+Winter Wheat Condition - Selected States: Week Ending November 29, 2026
+[These 18 States planted 90% of the 2026 winter wheat acreage]
+      State     : Very poor :   Poor    :   Fair    :   Good    : Excellent
+18 States ......:     3           8          32          46          11
+------------------------------------------------------------------------
+"""
+
+
+def test_fats_oils_october_2026_matches_the_release():
+    parsed = parse_fats_oils(FATS)
+    assert parsed["release"] == "2026-12-01"
+    crush = dict(parsed["rows"]["crush_tons"])
+    assert crush["2026-10"] == 7134098
+    assert crush["2026-09"] == 5964861
+    assert crush["2025-10"] == 7090382
+    assert dict(parsed["rows"]["oil_klb"])["2026-10"] == 2808800
+    assert dict(parsed["rows"]["meal_tons"])["2026-10"] == 5145519
+    assert dict(parsed["rows"]["meal_stocks_tons"])["2026-10"] == 441021
+    assert dict(parsed["rows"]["oil_stocks_klb"])["2026-10"] == 1378816
+    # The animal-feed sub-line is not the meal total.
+    assert soy_tons_to_million_bu(7134098) == 7134098 * 2000 / 60 / 1_000_000
+
+
+def test_a_later_release_replaces_the_same_month():
+    store = {}
+    absorb(store, parse_fats_oils(FATS))
+    revised = FATS.replace("7,134,098", "7,200,000").replace("December 1, 2026", "January 2, 2027")
+    absorb(store, parse_fats_oils(revised))
+    assert store["crush_tons"]["2026-10"]["value"] == 7200000
+    assert store["crush_tons"]["2026-10"]["release"] == "2027-01-02"
+
+
+def test_fuel_alcohol_is_the_total_not_the_mill_split():
+    parsed = parse_grain_crushings(CRUSH)
+    vals = dict(parsed["rows"]["fuel_alcohol_kbu"])
+    assert vals["2026-10"] == 482217
+    assert vals["2026-09"] == 444718
+    assert vals["2025-10"] == 474949
+
+
+def test_flour_is_all_wheat_not_durum():
+    parsed = parse_flour(FLOUR)
+    ground = dict(parsed["rows"]["wheat_ground_kbu"])
+    assert ground["2026-09"] == 227003
+    assert ground["2026-06"] == 223067
+    assert ground["2025-09"] == 231402
+    assert dict(parsed["rows"]["flour_kcwt"])["2026-09"] == 104863
+
+
+def test_wasde_678_current_column():
+    got = parse_wasde_us(WASDE)
+    assert got["wasde"] == 678
+    assert got["month"] == "December"
+    assert got["crush_m_bu"] == 2760
+    assert got["crush_prior_m_bu"] == 2780
+    assert got["ethanol_m_bu"] == 5650
+    assert got["corn_yield_bu"] == 179.6
+    assert got["corn_area_m_ac"] == 88.5
+    assert got["soy_yield_bu"] == 53.3
+    assert got["oil_m_lb"] == 32885
+    assert got["meal_k_st"] == 65543
+
+
+def test_pace_uses_only_complete_published_years():
+    # September-start year. October is month 2. 2022 is missing October, so it is not used.
+    series = {}
+    for year, sep, oct_, full_rest in (
+        (2019, 10, 10, 80),
+        (2020, 20, 20, 160),
+        (2021, 10, 30, 60),
+        (2022, 10, None, 80),
+        (2023, 15, 15, 70),
+    ):
+        series[f"{year}-09"] = {"value": sep}
+        if oct_ is not None:
+            series[f"{year}-10"] = {"value": oct_}
+        # Fill November-August so the full year exists when October exists.
+        rest_months = [11, 12, 1, 2, 3, 4, 5, 6, 7, 8]
+        each = full_rest / len(rest_months)
+        y = year
+        for month in rest_months:
+            if month == 1:
+                y = year + 1
+            series[f"{y:04d}-{month:02d}"] = {"value": each}
+    series["2024-09"] = {"value": 12}
+    series["2024-10"] = {"value": 18}
+    got = pace_vs_forecast(series, "2024-10", 100, start_month=9, n_years=5)
+    assert got["ytd"] == 30
+    assert "2022/23" not in got["share_years"]
+    assert got["share_years"] == ["2023/24", "2021/22", "2020/21", "2019/20"]
+    assert got["forecast"] == 100
+    assert got["implied"] is not None
+    assert got["vs_forecast"] == got["implied"] - 100
+
+
+def test_pace_is_missing_when_the_year_to_date_has_a_gap():
+    series = {"2024-10": {"value": 10}, "2023-09": {"value": 5}, "2023-10": {"value": 5}}
+    for month in range(11, 13):
+        series[f"2023-{month:02d}"] = {"value": 1}
+    for month in range(1, 9):
+        series[f"2024-{month:02d}"] = {"value": 1}
+    got = pace_vs_forecast(series, "2024-10", 100)
+    assert got["ytd"] is None
+    assert got["implied"] is None
+
+
+def test_crop_progress_prints_the_official_columns():
+    got = parse_progress_report(PROGRESS)
+    corn = got["progress"][0]
+    assert corn["title"] == "Corn Harvested"
+    assert corn["current"] == 97
+    by_date = {c["date"]: c["value"] for c in corn["values"]["columns"]}
+    assert by_date["2026-11-29"] == 97
+    assert by_date["2026-11-22"] == 94
+    assert by_date["2025-11-29"] == 99
+    assert corn["values"]["average"] == 99
+    wheat = got["conditions"][0]
+    assert wheat["week"] == "2026-11-29"
+    assert wheat["good"] == 46
+    assert wheat["excellent"] == 11
+    assert wheat["good_excellent"] == 57
+
+
+def test_linear_trend_does_not_invent_a_fit_from_a_short_history():
+    assert linear_trend([(2000 + i, 100 + i) for i in range(9)]) is None
+    fit = linear_trend([(2000 + i, 100 + 2 * i) for i in range(20)])
+    assert fit["n"] == 20
+    assert abs(fit["slope"] - 2) < 1e-9
+    assert abs((fit["intercept"] + fit["slope"] * 2020) - 140) < 1e-6
+
+
+def test_eia_week_change_is_the_published_levels():
+    rows = [("2025-12-05", 1000.0), ("2026-11-27", 1142.0), ("2026-12-04", 1170.0)]
+    got = eia_changes(rows)
+    assert got["week"] == "2026-12-04"
+    assert got["prior"] == 1142
+    assert got["wow"] == 28
+    assert got["year_ago_week"] == "2025-12-05"
+    assert got["year_ago"] == 1000
+    assert got["yoy"] == 170
+    assert got["avg4"] is None
+
+
+def test_track_record_and_state_table_from_the_published_layout():
+    track = """
+Corn Area Planted and Harvested, Yield, Production, Utilization, Price, and Value -
+United States: 1866-2025
+ Year : Planted : Hv : Acres : per acre : Production
+2015 .....: 88,019 86,990 80,753 168.4 13,601,964 3.61
+2016 .....: 94,004 92,954 86,748 174.6 15,148,038 3.36
+2017 .....: 90,167 89,118 82,733 176.6 14,609,407 3.36
+2018 .....: 88,821 87,259 81,169 176.4 14,321,674 3.61
+2019 .....: 89,370 87,556 80,991 167.5 13,568,306 3.56
+2020 .....: 90,432 88,728 82,168 171.4 14,086,699 4.53
+2021 .....: 92,901 91,439 84,988 176.7 15,017,788 6.00
+2022 .....: 88,162 85,556 78,705 173.4 13,650,531 6.54
+2023 .....: 94,641 92,967 86,506 177.3 15,340,520 4.55
+2024 .....: 90,909 89,253 83,046 179.3 14,891,756 4.24
+2025 .....: 98,788 97,466 91,258 186.5 17,020,549 4.10
+Corn Area Planted with Comparisons - United States: 1965-2025
+"""
+    # The parser requires 20 years. Pad the fixture.
+    years = "\n".join(
+        f"{y} .....: 80,000 79,000 70,000 {100 + (y - 2000) / 10:.1f} 10,000,000 3.00"
+        for y in range(2005, 2015)
+    )
+    track = track.replace("2015 .....", years + "\n2015 .....")
+    got = parse_track_yields(track, "corn")
+    assert got[2025]["yield_bu"] == 186.5
+    assert got[2024]["harvested_k_ac"] == 83046
+    assert got[2025]["production_k_bu"] == 17020549
+
+    state = """
+Corn Area Planted for All Purposes and Harvested for Grain, Yield, and Production -
+States and United States: 2023-2025 (continued)
+                 :   2023    :   2024    :   2025    :   2023    :   2024    :   2025
+                 :  ----------- bushels ----------    ---------- 1,000 bushels ---------
+Iowa ............:   201.0       211.0       210.0     2,522,550   2,626,950   2,772,000
+Illinois ........:   206.0       217.0       214.0     2,276,300   2,311,050   2,354,000
+United States ...:   177.3       179.3       186.5    15,340,520  14,891,756  17,020,549
+-----------------------------------------------------------------------------------------
+"""
+    rows = parse_state_production(state, "Corn Area Planted")
+    assert rows["rows"]["Iowa"]["production_k_bu"] == 2772000
+    assert rows["rows"]["United States"]["year"] == 2025
+

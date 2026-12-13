@@ -1,0 +1,66 @@
+name: Fetch crush, ethanol, and flour
+
+on:
+  schedule:
+    # EIA weekly ethanol is in the Wednesday WPSR. Thursday and Friday catch a late file.
+    - cron: '45 15 * * 3-5'
+    - cron: '30 18 * * 3-5'
+    # NASS fats, crushings, and flour land around the first of the month.
+    # A not-yet-released page is a skip.
+    - cron: '30 16 1-4 * *'
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fetch-processing.yml'
+      - 'scripts/fetch_processing.py'
+      - 'scripts/desk_parse.py'
+      - 'scripts/not_released.py'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: fetch-processing
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: NASS and EIA processing
+        id: fetch
+        run: python scripts/fetch_processing.py
+
+      - name: Build signals
+        if: steps.fetch.outcome == 'success'
+        run: python scripts/build_signals.py
+
+      - name: Trust audit
+        id: trust
+        if: steps.fetch.outcome == 'success'
+        run: python -m pytest -q tests
+
+      - name: Commit
+        id: commit
+        if: steps.trust.outcome == 'success'
+        run: bash scripts/commit_fetch.sh "Update crush and ethanol $(date -u +%Y-%m-%dT%H:%MZ)" data/processing.json
+
+      - name: Publish the data commit
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main
