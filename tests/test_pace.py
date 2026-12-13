@@ -384,6 +384,26 @@ process.stdout.write(JSON.stringify({got:got, none:none}));
     assert pace_yield_production(labelled, "Corn", "United States", "2026", 88500, 39.368) is None
 
 
+def test_negative_pace_ending_stocks_are_not_shown():
+    from scripts.pace import pace_stocks
+    short = pace_stocks(-600.3, -2.6)
+    assert short["shortfall"] is True
+    assert short["end"] is None and short["stu"] is None
+    assert short["note"] == "Pace use exceeds supply"
+    kept = pace_stocks(1868, 8.4)
+    assert kept["shortfall"] is False and kept["end"] == 1868
+    assert pace_stocks(None, 1) is None
+    view = (ROOT / "js" / "pace_view.js").read_text(encoding="utf-8")
+    assert "Pace use exceeds supply" in view
+    assert "item.shortfall" in view
+    proc = subprocess.run(
+        ["node", "-e", "const p=require('./js/pace.js'); process.stdout.write(JSON.stringify(p.paceStocks(-600, -2)))"],
+        cwd=ROOT, check=True, capture_output=True, text=True,
+    )
+    got = json.loads(proc.stdout)
+    assert got["shortfall"] is True and got["note"] == "Pace use exceeds supply"
+
+
 def test_pace_tables_are_gone_and_stats_sit_on_the_pace_cell():
     view = (ROOT / "js" / "pace_view.js").read_text(encoding="utf-8")
     html = (ROOT / "index.html").read_text(encoding="utf-8")

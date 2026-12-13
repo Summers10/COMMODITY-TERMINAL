@@ -32,7 +32,7 @@ _MON = (
 )
 _WHEAT_TAIL = (
     rf"2024/25 {_FIVE} 2025/26 \(Est.\) {_FIVE} "
-    rf"2026/27 \(Proj.\) {_MON} {_FIVE} 2026/27 \(Proj.\) {_MON} {_FIVE}"
+    rf"2026/27 \(Proj.\) {_MON} {_FIVE} (?:2026/27 \(Proj.\) )?{_MON} {_FIVE}"
 )
 
 
@@ -65,7 +65,155 @@ def _corn_like(flat: str, anchor: str, n_hist_groups: int):
     return None
 
 
+_SECTION_TITLES = (
+    ("Wheat", "World Wheat Supply and Use", "grain7"),
+    ("Corn", "World Corn Supply and Use", "grain7"),
+    ("Soybeans", "World Soybean Supply and Use", "grain7"),
+    ("Soybean Meal", "World Soybean Meal Supply and Use", "oil6"),
+    ("Soybean Oil", "World Soybean Oil Supply and Use", "oil6"),
+    ("Cotton", "World Cotton Supply and Use", "cotton7"),
+)
+_SKIP_REGION = (
+    "world less", "total foreign", "major exporter", "major importer",
+    "selected other", "central asia", "afr. fr", "s. hemis", "n. africa",
+    "sel. mideast", "southeast asia", "north africa", "selected mideast",
+)
+_MONTH_WORD = re.compile(
+    r"^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b",
+    re.I,
+)
+_CELL = re.compile(r"^-?[\d,]+\.\d+$|^-?[\d,]+$")
+_FOOT = re.compile(r"^\d+/$")
+
+
+def _split_row(line: str):
+    """Leading name, then printed cells. A 3/ footnote is a blank cell."""
+    parts = line.strip().split()
+    name_parts = []
+    i = 0
+    while i < len(parts) and not (_FOOT.match(parts[i]) or _CELL.match(parts[i]) or _MONTH_WORD.match(parts[i])):
+        name_parts.append(parts[i])
+        i += 1
+    cells = []
+    for part in parts[i:]:
+        if _MONTH_WORD.match(part) and not cells:
+            continue
+        if _FOOT.match(part):
+            cells.append(None)
+        elif _CELL.match(part):
+            cells.append(part)
+    name = " ".join(name_parts).strip(" .")
+    return name, cells
+
+
+def _region_name(name: str):
+    if not name or _MONTH_WORD.match(name):
+        return None
+    low = name.lower()
+    if any(low.startswith(prefix) for prefix in _SKIP_REGION):
+        return None
+    if not re.match(r"^[A-Za-z]", name):
+        return None
+    return name
+
+
+def _fields_from_cells(kind: str, cells):
+    if kind == "oil6":
+        keys = ("bs", "pr", "im", "dc", "ex", "es")
+    elif kind == "cotton7":
+        keys = ("bs", "pr", "im", "dc", "ex", "loss", "es")
+    else:
+        keys = ("bs", "pr", "im", "fd", "dc", "ex", "es")
+    if len(cells) != len(keys):
+        return None
+    out = {}
+    for key, raw in zip(keys, cells):
+        if key == "fd" or key == "loss" or raw is None:
+            continue
+        out[key] = _kt(raw)
+    return out
+
+
+def parse_printed_regions(text: str) -> dict:
+    """Country and world rows from the detailed WASDE supply tables.
+
+    A footnote marker such as 3/ is a cell the report does not print.
+    Aggregate rows (World less China, Major Exporters, and the like) are skipped.
+    """
+    marks = []
+    for comm, title, kind in _SECTION_TITLES:
+        start = 0
+        while True:
+            at = text.find(title, start)
+            if at < 0:
+                break
+            marks.append((at, comm, title, kind))
+            start = at + len(title)
+    marks.sort()
+    out = {}
+    for i, (at, comm, title, kind) in enumerate(marks):
+        end = marks[i + 1][0] if i + 1 < len(marks) else len(text)
+        # A continued page repeats the same title. Keep reading until a different one.
+        if i + 1 < len(marks) and marks[i + 1][1] == comm:
+            end = marks[i + 1][0]
+        chunk = text[at:end]
+        year = None
+        pair = False
+        pending = None
+        months = []
+        bag = out.setdefault(comm, {})
+
+        def store(name, role, fields):
+            if not fields:
+                return
+            slot = bag.setdefault(name, {})
+            if role == "prior":
+                slot.setdefault("prior", {}).update(fields)
+            elif role == "current":
+                slot.setdefault("2026", {}).update(fields)
+            elif year:
+                slot.setdefault(year, {}).update(fields)
+
+        for raw in chunk.splitlines():
+            line = raw.strip()
+            if not line or line.startswith("=") or line.startswith("WASDE"):
+                continue
+            if "Supply and Use" in line and title not in line:
+                break
+            if "2024/25" in line and "World" not in line and "United" not in line:
+                year, pair, pending, months = "2024", False, None, []
+            elif "2025/26" in line and "Proj" not in line:
+                year, pair, pending, months = "2025", False, None, []
+            elif "2026/27" in line and "Proj" in line:
+                year, pair, pending, months = "2026", True, None, []
+            if _MONTH_WORD.match(line) and pending and pair:
+                fields = _fields_from_cells(kind, _split_row(line)[1])
+                months.append(fields)
+                if len(months) == 2:
+                    store(pending, "prior", months[0])
+                    store(pending, "current", months[1])
+                    pending, months = None, []
+                continue
+            name, cells = _split_row(line)
+            name = _region_name(name)
+            if not name:
+                continue
+            fields = _fields_from_cells(kind, cells) if cells else None
+            if pair and not fields:
+                pending, months = name, []
+                continue
+            if fields and year and not pair:
+                store(name, "year", fields)
+                pending = None
+            elif fields and pair:
+                # A single month printed on the name line is the current column.
+                store(name, "current", fields)
+                pending = None
+    return out
+
+
 def parse_wasde(text: str) -> dict:
+    regions = parse_printed_regions(text)
     flat = flatten(text)
     grains_at = flat.find("World and U.S. Supply and Use for Grains")
     if grains_at < 0:
@@ -105,6 +253,7 @@ def parse_wasde(text: str) -> dict:
         "cotton": cotton,
         "beef": beef,
         "steer_price": steers,
+        "regions": regions,
     }
 
 
@@ -127,11 +276,11 @@ def _parse_corn(flat: str):
     ) if y_at >= 0 else None
     seven = r"([\d,.]+) ([\d,.]+) ([\d,.]+) ([\d,.]+) ([\d,.]+) ([\d,.]+) ([\d,.]+)"
     cur = re.search(
-        rf"World Corn Supply and Use 1/ \(Cont'd\.\).*?World 3/ {_MON} {seven} {_MON} {seven}",
+        rf"World Corn Supply and Use 1/ \(Cont(?:'|i)?d\.\).*?World 3/ {_MON} {seven} {_MON} {seven}",
         flat,
     )
     us = re.search(
-        rf"World Corn Supply and Use 1/ \(Cont'd\.\).*?United States {_MON} {seven} {_MON} {seven}",
+        rf"World Corn Supply and Use 1/ \(Cont(?:'|i)?d\.\).*?United States {_MON} {seven} {_MON} {seven}",
         flat,
     )
     if not (hist and y2526 and cur and us):
@@ -217,12 +366,12 @@ def _parse_soymeal(flat: str):
 def _parse_cotton(flat: str):
     m = re.search(
         r"Supply and Use for Cotton.*?World 2024/25 "
-        rf"{_FIVE} 2025/26 \(Est.\) {_FIVE} 2026/27 \(Proj.\) {_MON} {_FIVE} 2026/27 \(Proj.\) {_MON} {_FIVE}",
+        rf"{_FIVE} 2025/26 \(Est.\) {_FIVE} 2026/27 \(Proj.\) {_MON} {_FIVE} (?:2026/27 \(Proj.\) )?{_MON} {_FIVE}",
         flat,
     )
     us = re.search(
         r"Supply and Use for Cotton.*?United States 2024/25 "
-        rf"{_FIVE} 2025/26 \(Est.\) {_FIVE} 2026/27 \(Proj.\) {_MON} {_FIVE} 2026/27 \(Proj.\) {_MON} {_FIVE}",
+        rf"{_FIVE} 2025/26 \(Est.\) {_FIVE} 2026/27 \(Proj.\) {_MON} {_FIVE} (?:2026/27 \(Proj.\) )?{_MON} {_FIVE}",
         flat,
     )
     if not (m and us):
@@ -354,28 +503,19 @@ def apply_to_psd(result: dict, parsed: dict) -> dict:
             note = f"  {comm} {year} {key}: PSD {psd:,} vs WASDE {wasde:,}"
             if take:
                 rec[key] = wasde
-                warnings.append(note + " — current year uses WASDE")
+                warnings.append(note + " — uses WASDE")
             else:
                 warnings.append(note)
 
     def wheat_balance(block):
-        # The wheat summary "use" column is total disappearance, not domestic use.
-        return {k: block[k] for k in ("pr", "ts", "ex", "es")}
+        # The summary use column is the printed domestic total, not total disappearance.
+        return {k: block[k] for k in ("pr", "ts", "ex", "dc", "es") if k in block}
 
     ww = parsed["wheat_world"]
     for year in ("2024", "2025"):
-        check_world("Wheat", year, wheat_balance(ww[year]), False)
+        check_world("Wheat", year, wheat_balance(ww[year]), True)
     check_world("Wheat", "2026", wheat_balance(ww["current"]), True)
     put("Wheat", "World", "2026", wheat_balance(ww["prior"]), "sep")
-    wheat_now = result.get("Wheat", {}).get("World", {}).get("2026", {})
-    if all(wheat_now.get(k) is not None for k in ("dc", "ex", "im")):
-        approx = wheat_now["dc"] + wheat_now["ex"] - wheat_now["im"]
-        wasde_use = ww["current"]["dc"]
-        if abs(approx - wasde_use) > WASDE_ROUND:
-            warnings.append(
-                f"  Wheat 2026 total use: PSD domestic+exports-imports {approx:,} vs WASDE use {wasde_use:,}"
-                " — domestic use stays the PSD figure"
-            )
     wu = parsed["wheat_us"]
     for year in ("2024", "2025"):
         put("Wheat", "United States", year, wu[year], "oct")
@@ -384,7 +524,7 @@ def apply_to_psd(result: dict, parsed: dict) -> dict:
 
     corn = parsed["corn"]
     for year in ("2024", "2025"):
-        check_world("Corn", year, corn[year], False)
+        check_world("Corn", year, corn[year], True)
     check_world("Corn", "2026", corn["oct"], True)
     put("Corn", "World", "2026", corn["sep"], "sep")
     put("Corn", "United States", "2026", corn["us_oct"], "oct")
@@ -392,7 +532,7 @@ def apply_to_psd(result: dict, parsed: dict) -> dict:
 
     soy = parsed["soy"]
     for year in ("2024", "2025"):
-        check_world("Soybeans", year, soy[year], False)
+        check_world("Soybeans", year, soy[year], True)
     check_world("Soybeans", "2026", soy["oct"], True)
     put("Soybeans", "World", "2026", soy["sep"], "sep")
     put("Soybeans", "United States", "2026", soy["us_oct"], "oct")
@@ -411,18 +551,51 @@ def apply_to_psd(result: dict, parsed: dict) -> dict:
 
     cot = parsed["cotton"]
     for year in ("2024", "2025"):
-        check_world("Cotton", year, cot["world"][year], False)
+        check_world("Cotton", year, cot["world"][year], True)
         put("Cotton", "United States", year, cot["us"][year], "oct")
     check_world("Cotton", "2026", cot["world"]["oct"], True)
     put("Cotton", "World", "2026", cot["world"]["sep"], "sep")
     put("Cotton", "United States", "2026", cot["us"]["oct"], "oct")
     put("Cotton", "United States", "2026", cot["us"]["sep"], "sep")
 
+    _apply_regions(result, prior, parsed.get("regions") or {}, warnings)
+
     if warnings:
-        print("WASDE / PSD world differences:")
+        print("WASDE / PSD differences:")
         for line in warnings:
             print(line)
     return prior
+
+
+def _apply_regions(result, prior, regions, warnings):
+    """Write every WASDE-printed country cell that is not the PSD figure."""
+    keys = ("bs", "pr", "im", "dc", "ex", "es")
+    for comm, places in regions.items():
+        book = result.get(comm)
+        if not isinstance(book, dict):
+            continue
+        known = {name.lower(): name for name in book}
+        for raw_name, years in places.items():
+            country = known.get(raw_name.lower())
+            if not country:
+                continue
+            for year, fields in years.items():
+                if year == "prior":
+                    slot = prior.setdefault(comm, {}).setdefault(country, {}).setdefault("2026", {})
+                    label = f"{comm} {country} 2026 prior"
+                else:
+                    slot = book[country].setdefault(year, {})
+                    label = f"{comm} {country} {year}"
+                for key in keys:
+                    wasde = fields.get(key)
+                    if wasde is None:
+                        continue
+                    psd = slot.get(key)
+                    if psd is not None and abs(psd - wasde) <= WASDE_ROUND:
+                        continue
+                    if psd is not None and psd != wasde:
+                        warnings.append(f"  {label} {key}: PSD {psd:,} vs WASDE {wasde:,}")
+                    slot[key] = wasde
 
 
 # U.S. Wheat by Class, from the WASDE XML (matrix2 on the wheat supply page).

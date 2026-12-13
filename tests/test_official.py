@@ -551,6 +551,34 @@ def test_canola_balance_sheet_adds_up_every_year():
         assert not errs
 
 
+def test_world_wheat_domestic_use_is_the_wasde_figure():
+    """WASDE-678 prints world wheat domestic use of 829.07 million tonnes."""
+    doc = json.loads((ROOT / "data" / "psd_data.json").read_text())
+    assert doc["_meta"]["wasde_number"] == "678"
+    assert doc["Wheat"]["World"]["2026"]["dc"] == 829070
+
+
+def test_wasde_printed_domestic_use_replaces_psd():
+    from scripts.wasde_tables import apply_to_psd
+    empty = {"pr": None, "dc": None, "ex": None, "es": None, "ts": None, "bs": None, "im": None}
+    grain = {"2024": dict(empty), "2025": dict(empty), "sep": dict(empty), "oct": dict(empty),
+             "us_sep": dict(empty), "us_oct": dict(empty), "current": dict(empty), "prior": dict(empty)}
+    wheat_now = {"pr": 829160, "dc": 829070, "ex": 208460, "es": 282940, "ts": 1112010}
+    parsed = {
+        "wheat_world": {"2024": dict(empty), "2025": dict(empty), "current": wheat_now, "prior": dict(empty)},
+        "wheat_us": {"2024": dict(empty), "2025": dict(empty), "oct": dict(empty), "sep": dict(empty)},
+        "corn": dict(grain), "soy": dict(grain), "soyoil": {"sep": {}, "oct": {}, "us_sep": {}, "us_oct": {}},
+        "soymeal": None,
+        "cotton": {"world": {"2024": dict(empty), "2025": dict(empty), "oct": dict(empty), "sep": dict(empty)},
+                   "us": {"2024": dict(empty), "2025": dict(empty), "oct": dict(empty), "sep": dict(empty)}},
+        "regions": {"Wheat": {"China": {"2026": {"dc": 148500}}}},
+    }
+    result = {"Wheat": {"World": {"2026": {"dc": 824818, "pr": 829158}}, "China": {"2026": {"dc": 148000}}}}
+    apply_to_psd(result, parsed)
+    assert result["Wheat"]["World"]["2026"]["dc"] == 829070
+    assert result["Wheat"]["China"]["2026"]["dc"] == 148500
+
+
 def test_world_total_supply_is_beginning_stocks_plus_production_every_year():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     assert "worldStu ? ['bs','pr'] : ['bs','pr','im']" in html
@@ -583,9 +611,10 @@ def test_grain_fills_missing_world_prior_and_replaces_mislabeled_wheat_use():
     sources = fill_world_prior_gaps(result, merged, grain, "b07a2a51ca", 827900)
     wheat = merged["Wheat"]["World"]["2026"]
     assert wheat["pr"] == 822390
-    assert wheat["dc"] == 820000
+    # A domestic figure that matches the WASDE column stays. GRAIN fills only gaps.
+    assert wheat["dc"] == 827900
     assert wheat["es"] == 276038
-    assert sources["Wheat"]["dc"].startswith("GRAIN-TERMINAL")
+    assert sources["Wheat"]["dc"] == "own history"
     assert sources["Wheat"]["pr"] == "own history"
     canola = merged["Rapeseed/Canola"]["World"]["2026"]
     assert canola["pr"] == 99571

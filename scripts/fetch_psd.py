@@ -331,11 +331,7 @@ def fill_world_prior_gaps(result, merged, grain_worlds, grain_sha, wheat_use):
         for key in WORLD_PRIOR_KEYS:
             have = slot.get(key)
             grain_val = grain.get(key)
-            bad_wheat_dc = (
-                comm == "Wheat" and key == "dc" and have is not None and wheat_use is not None
-                and grain_val is not None and abs(have - wheat_use) <= 50 and abs(grain_val - wheat_use) > 50
-            )
-            if have is None or bad_wheat_dc:
+            if have is None:
                 if grain_val is not None:
                     slot[key] = grain_val
                     src[key] = label

@@ -205,6 +205,17 @@ function modelCrop(comm, country, year, area){
   if(!per) return null;
   return paceYieldProduction(YIELD_MODEL, comm, country, year, area, per, 'yield_bu_ac');
 }
+function paceShortfallCells(){
+  const mark = '<span class="na" title="Pace use exceeds supply">—</span>';
+  return `<td class="grp-l">${mark}</td><td>${mark}</td>`;
+}
+function stockItem(stocks, valueKey, note){
+  if(!stocks) return null;
+  if(stocks.shortfall) return {v:null, implied:true, shortfall:true, note:stocks.note};
+  const v = stocks[valueKey];
+  if(v==null) return null;
+  return {v:v, implied:true, note:note};
+}
 function cellLead(item){
   if(item && item.kind==='crop report') return 'Crop reports. ';
   return item && item.kind==='model' ? MODEL_HOVER+' ' : 'Pace-implied. ';
@@ -233,6 +244,7 @@ function usPacePack(comm, country, year){
   const dcSub = !!(nass && nass.forecast_1000mt!=null && nass.value_1000mt!=null && dcPub!=null);
   const dc = dcSub ? paceDomestic(dcPub, nass.forecast_1000mt, nass.value_1000mt) : dcPub;
   const ended = paceBalance(bs, pr, im, dc, ex);
+  const stocks = typeof paceStocks==='function' ? paceStocks(ended && ended.end, ended && ended.stu) : null;
   const substituted = exSub || dcSub || prSub;
   const bits = [];
   if(prSub) bits.push('production is published area harvested times the model yield');
@@ -252,8 +264,8 @@ function usPacePack(comm, country, year){
     ex: exSub ? {v:ex, implied:true, note:'Seasonal projection of FAS shipments replaced the published export estimate.'} : null,
     dc: dcSub ? {v:dc, implied:true, note:dcNote} : null,
     use: substituted && ended ? {v:ended.use, implied:true, note:flow} : null,
-    es: substituted && ended && ended.end!=null ? {v:ended.end, implied:true, note:flow} : null,
-    stu: substituted && ended && ended.stu!=null ? {v:ended.stu, implied:true, note:flow} : null
+    es: substituted ? stockItem(stocks, 'end', flow) : null,
+    stu: substituted ? stockItem(stocks, 'stu', flow) : null
   };
 }
 function paceItemForRow(comm, row, pack){
@@ -290,6 +302,7 @@ function balancePaceCells(comm, row, latestRec, pacePack, valFromYd, publishedOv
   const stats = pacePack && (row.key==='ex' ? pacePack.exportStats : (row.key==='dc' ? pacePack.useStats : null));
   const show = v => (typeof convertVal==='function') ? convertVal(v, currentUnit, comm) : v;
   const phrase = (row.yield && item && item.breakdown) ? item.breakdown : paceStatPhrase(stats, show);
+  if(item && item.shortfall) return paceShortfallCells();
   if(row.type==='stu_pctile' || !item || !item.implied || item.v==null) return balanceEstimateCells(row, published, phrase);
   const shown = row.type==='stu' ? item.v : (row.yield ? item.v : convertVal(item.v, currentUnit, comm));
   const dec = (row.type==='stu' || row.yield) ? 1 : 0;
@@ -342,6 +355,7 @@ function canadaPacePack(){
   const prSub = !!(modeled && modeled.production!=null);
   const prod = prSub ? modeled.production : prodPub;
   const ended = paceBalance(beg, prod, imp, dom, exp, prSub ? null : supplyPub);
+  const stocks = typeof paceStocks==='function' ? paceStocks(ended && ended.end, ended && ended.stu) : null;
   const substituted = expSub || crushSub || prSub;
   const bits = [];
   if(prSub) bits.push(modeled.basis==='crop reports'
@@ -361,8 +375,8 @@ function canadaPacePack(){
     ind: crushSub ? Object.assign({implied:true}, crushItem) : null,
     dom: crushSub && dom!=null ? {v:dom, implied:true, note:'Published domestic use, with food and industrial replaced by the crush pace.'} : null,
     total_use: substituted && ended ? {v:ended.use, implied:true, note:flow} : null,
-    end: substituted && ended && ended.end!=null ? {v:ended.end, implied:true, note:flow} : null,
-    su: substituted && ended && ended.stu!=null ? {v:ended.stu, implied:true, note:flow} : null
+    end: substituted ? stockItem(stocks, 'end', flow) : null,
+    su: substituted ? stockItem(stocks, 'stu', flow) : null
   };
 }
 function canadaPaceItem(row, pack){
@@ -378,6 +392,7 @@ function canadaPacePair(row, pack, published){
   const stats = pack && (row.k==='exp' ? pack.exportStats : (row.k==='ind' ? pack.crushStats : null));
   const show = v => (row.vol && currentUnit==='bu' && typeof convertVal==='function') ? convertVal(v, 'bu', 'Rapeseed/Canola') : v;
   const phrase = paceStatPhrase(stats, show);
+  if(item && item.shortfall) return paceShortfallCells();
   if(!item || !item.implied || item.v==null){
     const text = typeof canadaText==='function' ? canadaText(published, row) : na();
     const chg = published==null ? na() : canadaChgText(0, row);
@@ -412,6 +427,7 @@ function wheatClassPacePack(className, year){
   const exSub = !!(proj && proj.v!=null && !proj.early);
   const ex = exSub ? toMb(proj.v) : series.ex;
   const ended = paceBalance(series.bs, series.pr, series.im, series.dc, ex, series.ts);
+  const stocks = typeof paceStocks==='function' ? paceStocks(ended && ended.end, ended && ended.stu) : null;
   const note = 'Seasonal projection of FAS shipments replaced the published export estimate. Domestic use stays at the published estimate. Ending stocks are supply minus total use.';
   const exportStats = rawStats ? {
     ytd: toMb(rawStats.ytd), forecast: toMb(rawStats.forecast), pct: rawStats.pct,
@@ -421,8 +437,8 @@ function wheatClassPacePack(className, year){
     exportStats: exportStats,
     ex: exSub ? {v:ex, implied:true, note:'Seasonal projection of FAS shipments replaced the published export estimate.'} : null,
     use: exSub && ended ? {v:ended.use, implied:true, note:note} : null,
-    es: exSub && ended && ended.end!=null ? {v:ended.end, implied:true, note:note} : null,
-    stu: exSub && ended && ended.stu!=null ? {v:ended.stu, implied:true, note:note} : null
+    es: exSub ? stockItem(stocks, 'end', note) : null,
+    stu: exSub ? stockItem(stocks, 'stu', note) : null
   };
 }
 function wheatClassEstimatePair(row, published, title){
@@ -434,6 +450,7 @@ function wheatClassEstimatePair(row, published, title){
 function wheatClassPacePair(row, pack, published, show){
   const item = pack && pack[row.k];
   const phrase = row.k==='ex' ? paceStatPhrase(pack && pack.exportStats, show) : '';
+  if(item && item.shortfall) return paceShortfallCells();
   if(!item || !item.implied || item.v==null) return wheatClassEstimatePair(row, published, phrase);
   const shown = row.k==='stu' ? item.v : show(item.v);
   const text = row.k==='stu' ? (shown==null?na():Number(shown).toFixed(1)+'%') : (shown==null?na():Number(shown).toLocaleString(undefined,{maximumFractionDigits:3}));
