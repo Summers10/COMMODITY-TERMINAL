@@ -725,6 +725,210 @@ def _bracket_note(lines, start):
     return None
 
 
+CONAB_CROPS = {
+    "soja": "Soybeans",
+    "milho 1ª": "Corn",
+    "milho 1a": "Corn",
+    "milho 2ª": "Corn",
+    "milho 2a": "Corn",
+    "trigo": "Wheat",
+    "algodão": "Cotton",
+    "algodao": "Cotton",
+}
+CONAB_OPS = {"semeadura": "Planted", "plantio": "Planted", "colheita": "Harvested"}
+
+
+def _as_pct(value):
+    if value is None:
+        return None
+    number = float(value)
+    if number <= 1:
+        return number * 100.0
+    return number
+
+
+def parse_conab_grid(grid):
+    """National planting and harvest rows from a Conab Progresso de Safra sheet.
+
+    The workbook stores proportions. They are returned as percentages.
+    """
+    crop = op = None
+    detail = ""
+    cols = {}
+    report = None
+    out = []
+    for row in grid:
+        cells = list(row)
+        text = ""
+        for cell in cells[:3]:
+            if isinstance(cell, str) and cell.strip():
+                text = cell.strip()
+                break
+        dates = []
+        for cell in cells:
+            if hasattr(cell, "year") and hasattr(cell, "month") and not isinstance(cell, str):
+                try:
+                    dates.append(cell.date().isoformat() if hasattr(cell, "date") else cell.isoformat()[:10])
+                except Exception:
+                    continue
+        if not text and len(dates) >= 2:
+            report = max(dates)
+            cols = {"last_year": None, "prev": None, "current": None, "avg": None}
+            positions = []
+            for idx, cell in enumerate(cells):
+                if hasattr(cell, "year") and not isinstance(cell, str):
+                    try:
+                        positions.append((idx, cell.date().isoformat()))
+                    except Exception:
+                        continue
+            if positions:
+                current_i, current_d = max(positions, key=lambda p: p[1])
+                cols["current"] = current_i
+                for idx, day in positions:
+                    if day == current_d:
+                        continue
+                    gap = (datetime.strptime(current_d, "%Y-%m-%d") - datetime.strptime(day, "%Y-%m-%d")).days
+                    if gap > 200:
+                        cols["last_year"] = idx
+                    elif gap > 0:
+                        cols["prev"] = idx
+                # Average is the first numeric column after the current week.
+                # The average is the column after the current week. The date row
+                # leaves that cell blank; the state rows print the number.
+                cols["avg"] = current_i + 1
+            continue
+        low = text.lower()
+        if " - safra" in low:
+            crop = None
+            detail = ""
+            if low.startswith("milho 1"):
+                crop, detail = "Corn", "1st crop"
+            elif low.startswith("milho 2"):
+                crop, detail = "Corn", "safrinha"
+            else:
+                for key, name in CONAB_CROPS.items():
+                    if low.startswith(key):
+                        crop = name
+                        break
+            op = None
+            continue
+        if low.startswith("semeadura") or low.startswith("plantio"):
+            op = "Planted"
+            continue
+        if low.startswith("colheita"):
+            op = "Harvested"
+            continue
+        if crop and op and cols.get("current") is not None and re.match(r"^\d+\s+estados?$", text, re.I):
+            def cell_at(i):
+                if i is None or i >= len(cells):
+                    return None
+                value = cells[i]
+                return value if isinstance(value, (int, float)) else None
+            out.append({
+                "crop": crop,
+                "item": f"{op}, {detail}" if detail else op,
+                "week": report,
+                "current": _as_pct(cell_at(cols["current"])),
+                "prev_week": _as_pct(cell_at(cols["prev"])),
+                "last_year": _as_pct(cell_at(cols["last_year"])),
+                "avg5": _as_pct(cell_at(cols["avg"])),
+                "scope": text,
+            })
+    return report, out
+
+
+def parse_france_stage(grid):
+    """One Céré'Obs stage sheet. National row only."""
+    title = ""
+    for row in grid[:3]:
+        if row and isinstance(row[0], str) and row[0].strip():
+            title = row[0].strip()
+            break
+    parts = [p.strip() for p in title.split("-")]
+    crop = parts[0] if parts else title
+    stage = parts[1] if len(parts) > 1 else ""
+    for row in grid:
+        if not row or not isinstance(row[0], str):
+            continue
+        if row[0].strip().lower().startswith("moyenne france"):
+            vals = [_num_token(row[i]) if i < len(row) else None for i in range(1, 5)]
+            return {
+                "crop": crop,
+                "item": stage,
+                "current": vals[0] if len(vals) > 0 else None,
+                "prev_week": vals[1] if len(vals) > 1 else None,
+                "last_year": vals[2] if len(vals) > 2 else None,
+                "avg5": vals[3] if len(vals) > 3 else None,
+            }
+    return None
+
+
+def parse_france_condition(grid):
+    """National good and excellent from a Céré'Obs condition sheet.
+
+    Bonnes plus très bonnes. The sheet prints the current week. Earlier weeks
+    are included only when the file itself has a Moyenne France row for them.
+    """
+    title = ""
+    for row in grid[:2]:
+        if row and isinstance(row[0], str) and row[0].strip():
+            title = row[0].strip()
+            break
+    crop = title
+    if " - " in title:
+        crop = title.split(" - ")[1].strip() if title.lower().startswith("condition") else title.split(" - ")[0]
+        # "Conditions de culture  - Blé tendre - France"
+        bits = [b.strip() for b in title.split("-") if b.strip()]
+        if len(bits) >= 2:
+            crop = bits[-2] if bits[-1].lower() == "france" else bits[-1]
+    week = None
+    for row in grid[:6]:
+        for cell in row:
+            if isinstance(cell, str) and "semaine" in cell.lower():
+                m = re.search(r"(\d{1,2})\s+([A-Za-zéû]+)\s+(\d{4})", cell)
+                if m:
+                    week = _french_date(m.group(1), m.group(2), m.group(3))
+    good_i = exc_i = None
+    for row in grid[:8]:
+        heads = [str(c).lower().replace("\n", " ") if c else "" for c in row]
+        if any("bonnes" == h.strip(" %") or h.strip().startswith("bonnes") for h in heads):
+            for i, h in enumerate(heads):
+                token = h.strip(" %")
+                if token.startswith("bonnes") and "assez" not in token and "très" not in token and "tres" not in token:
+                    good_i = i
+                if token.startswith("très bonnes") or token.startswith("tres bonnes"):
+                    exc_i = i
+    if good_i is None:
+        return None
+    current = None
+    for row in grid:
+        if row and isinstance(row[0], str) and row[0].lower().startswith("moyenne france"):
+            good = _num_token(row[good_i]) if good_i < len(row) else None
+            exc = _num_token(row[exc_i]) if exc_i is not None and exc_i < len(row) else None
+            if good is None or exc is None:
+                return None
+            current = good + exc
+            break
+    if current is None:
+        return None
+    return {"crop": crop, "item": "Good to excellent", "week": week, "current": current,
+            "prev_week": None, "last_year": None, "avg5": None,
+            "note": "Bonnes plus très bonnes, the national row. Assez bonnes are not included."}
+
+
+_FR_MONTHS = {
+    "janvier": 1, "février": 2, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6,
+    "juillet": 7, "août": 8, "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11, "décembre": 12, "decembre": 12,
+}
+
+
+def _french_date(day, month, year):
+    m = _FR_MONTHS.get(month.lower())
+    if not m:
+        return None
+    return f"{int(year):04d}-{m:02d}-{int(day):02d}"
+
+
 def good_excellent_on(reports, crop, week):
     for report in reports:
         for row in report.get("conditions") or []:
