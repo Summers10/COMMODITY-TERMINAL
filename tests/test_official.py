@@ -93,6 +93,30 @@ def test_january_inventory_matches_the_published_class_table():
     assert row["rows"]["beef_cows"]["pct_of_year_ago"] == 99
 
 
+def test_wpsr_xlsx_stores_thousand_barrels_as_million_barrels():
+    import datetime as dt
+    import io
+    from openpyxl import Workbook
+    from scripts.fetch_energy import levels_from_sheet, published_snapshot
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "Data 1"
+    sheet.append(["title"])
+    sheet.append(["Sourcekey", "WCESTUS1"])
+    sheet.append(["Date", "Weekly U.S. Ending Stocks excluding SPR of Crude Oil"])
+    start = dt.date(2021, 1, 1)
+    for i in range(220):
+        sheet.append([start + dt.timedelta(days=7 * i), 400000 + i * 1000])
+    buf = io.BytesIO()
+    book.save(buf)
+    history = levels_from_sheet(buf.getvalue(), "Data 1", ["WCESTUS1"])["WCESTUS1"]
+    assert history[0] == [start.isoformat(), 400.0]
+    assert history[1][1] == 401.0
+    snap = published_snapshot(history)
+    assert snap["change"] == round(history[-1][1] - history[-2][1], 3)
+    assert abs((snap["value"] - snap["week_ago"]) - snap["change"]) < 0.002
+
+
 def test_energy_file_keeps_published_gas_average():
     energy = json.loads((ROOT / "data" / "energy.json").read_text())
     ng = next(s for s in energy["series"] if s["key"] == "ng_storage")
@@ -307,6 +331,17 @@ def test_corrupt_wasde_download_is_refused():
         raise AssertionError("corrupt WASDE body was accepted")
 
 
+def test_a_new_wasde_month_is_not_held_to_the_previous_edition():
+    from scripts.wasde_lock import same_edition
+    lock = json.loads((ROOT / "tests" / "wasde_edition_lock.json").read_text())
+    november = {"wasde_number": "677", "wasde_release": "2026-11-10"}
+    wheat = {"wasde_number": "677", "report_month": "November 2026"}
+    assert same_edition(november, wheat, lock)
+    december = {"wasde_number": "678", "wasde_release": "2026-12-10"}
+    assert not same_edition(december, {"wasde_number": "678", "report_month": "December 2026"}, lock)
+    assert not same_edition(november, {"wasde_number": "677", "report_month": "December 2026"}, lock)
+
+
 def test_saved_wheat_by_class_is_the_wasde_xml():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     assert "By class" in page and "All wheat" in page and "appendCanolaWeekly(root)" in page
@@ -331,11 +366,16 @@ def test_saved_wheat_by_class_is_the_wasde_xml():
     for year in [str(y) for y in range(2021, 2027)]:
         assert needed <= set(hrw[year])
         assert "stu" not in hrw[year]
-    # 2021/22 is the ERS figure. 2026/27 production is the WASDE integer, not the ERS decimal.
+    # 2021/22 is the ERS figure. The current-year WASDE cells are locked only
+    # for the edition named in tests/wasde_edition_lock.json. A later month
+    # is a new edition and is not compared with the previous month's cells.
+    from scripts.wasde_lock import same_edition
     assert hrw["2021"]["pr"] == 749.878
-    assert hrw["2026"]["pr"] == 466
-    assert hrw["2026"]["es"] == 344
-    assert hrw["prior"] == {"es": 333}
+    lock = json.loads((ROOT / "tests" / "wasde_edition_lock.json").read_text())
+    if same_edition(psd["_meta"], doc, lock):
+        assert hrw["2026"]["pr"] == lock["hrw_2026_pr"] == 466
+        assert hrw["2026"]["es"] == lock["hrw_2026_es"] == 344
+        assert hrw["prior"]["es"] == lock["hrw_prior_es"] == 333
     assert doc["ers"]["member"].endswith("05_11_US_Supply_And_Disappearance.csv")
     assert "1984" in hrw and "im" not in hrw["1984"]
 

@@ -16,6 +16,7 @@ on:
       - '.github/workflows/fetch-cgc.yml'
       - 'scripts/fetch_cgc.py'
       - 'scripts/fetch_sd.py'
+      - 'tests/test_trust.py'
 
 permissions:
   contents: write
