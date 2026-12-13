@@ -613,20 +613,65 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
     }
     const rowProducts = products ? products.filter(rowLive) : [];
     const splits = !!(products && !row.area && !row.yield && rowProducts.length);
-    const regionLines = (breakout && breakout.regions) ? REGION_DEFS.filter(([name])=>!(breakout.exChina && name==='China')).map(([name, members])=>{
-      const byYear = {};
+    const regionLines = (breakout && breakout.regions) ? (()=>{
       const skip = breakout.exChina ? ['China'] : [];
-      years.forEach(y=>{
-        const worldRec = yearDataFn(y);
-        byYear[y] = regionRecord(breakout.countries, members, y, worldRec, skip);
+      const named = REGION_DEFS.filter(([name, members])=>members && !(breakout.exChina && name==='China')).map(([name, members])=>{
+        const byYear = {};
+        years.forEach(y=>{
+          byYear[y] = regionRecord(breakout.countries, members, y, yearDataFn(y), skip);
+        });
+        return {name, members, byYear};
       });
-      const live = years.some(y=>{
-        const v = valFromYd(row, byYear[y]);
+      function rowValue(rec, y){ return valFromYd(row, y ? rec : null); }
+      function material(part, world){
+        if(part===null || Number(part)===0) return false;
+        if(world===null || Number(world)===0) return true;
+        return Math.abs(Number(part)) >= REGION_SHARE * Math.abs(Number(world));
+      }
+      const listed = named.filter(line=>years.some(y=>{
+        if(!y) return false;
+        return material(rowValue(line.byYear[y], y), rowValue(yearDataFn(y), y));
+      }));
+      const folded = named.filter(line=>!listed.includes(line));
+      function residual(worldRec, pieces){
+        if(!worldRec) return null;
+        const out = {};
+        ['ah','bs','pr','im','dc','ex','es','ts'].forEach(k=>{
+          const w = getRaw(worldRec, k);
+          if(w===null) return;
+          let s = 0;
+          pieces.forEach(rec=>{
+            const part = getRaw(rec, k);
+            if(part!==null) s += part;
+          });
+          out[k] = w - s;
+        });
+        if(worldRec._p) out._p = residual(worldRec._p, pieces.map(rec=>(rec && rec._p) || {}));
+        return out;
+      }
+      const otherByYear = {};
+      years.forEach(y=>{
+        otherByYear[y] = residual(yearDataFn(y), listed.map(line=>line.byYear[y]));
+      });
+      const otherLive = years.some(y=>{
+        if(!y) return false;
+        const v = rowValue(otherByYear[y], y);
         return v!==null && Number(v)!==0;
       });
-      const tip = members ? 'Sum of the published country figures.' : 'Calculated';
-      return live ? {name, byYear, tip} : null;
-    }).filter(Boolean) : [];
+      const lines = listed.map(line=>({
+        name: line.name,
+        byYear: line.byYear,
+        tip: 'Sum of the published country figures.'
+      }));
+      if(otherLive){
+        const who = folded.map(line=>line.name+' ('+line.members.join(', ')+')').join('; ');
+        const tip = who
+          ? 'Calculated. Includes '+who+'.'
+          : 'Calculated. Other is the published world total minus the listed regions.';
+        lines.push({name:'Other', byYear: otherByYear, tip});
+      }
+      return lines;
+    })() : [];
     if(!splits && !regionLines.length){
       const cls=[row.cls||'', alt?'row-alt':''].filter(Boolean).join(' ');
       const tr = `<tr class="${cls}"><td${row.tip?` title="${row.tip}"`:''}>${row.label}</td>${cells}</tr>`;
@@ -1077,6 +1122,7 @@ let canadaCgc = false;
 let SHEET_PRODUCTS = {};
 // Regions on a world sheet. Other is not a country list: it is the published
 // world total minus the named regions, so the rows add up to that total.
+const REGION_SHARE = 0.05;
 const REGION_DEFS = [
   ["North America", ["United States", "Canada", "Mexico"]],
   ["South America", ["Argentina", "Brazil", "Paraguay", "Colombia", "Ecuador"]],
