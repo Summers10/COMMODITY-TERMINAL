@@ -21,6 +21,7 @@ EXPECTED = {
     "fetch-processing.yml": {"data/processing.json"},
     "fetch-progress.yml": {"data/crop_progress.json"},
     "fetch-shares.yml": {"data/region_shares.json"},
+    "fetch-yield.yml": {"data/yield_model.json"},
 }
 
 
@@ -69,7 +70,7 @@ def test_each_workflow_owns_its_files_and_can_be_dispatched():
             assert path not in seen, (path, seen.get(path), name)
             seen[path] = name
     readme = (ROOT / "README.md").read_text()
-    for name in ("Fetch PSD and WASDE", "Fetch CFTC", "Fetch export sales", "Fetch weather", "Fetch EIA energy", "Fetch CGC canola", "Fetch cattle", "Fetch crush, ethanol, and flour", "Fetch crop progress", "Fetch production shares"):
+    for name in ("Fetch PSD and WASDE", "Fetch CFTC", "Fetch export sales", "Fetch weather", "Fetch EIA energy", "Fetch CGC canola", "Fetch cattle", "Fetch crush, ethanol, and flour", "Fetch crop progress", "Fetch production shares", "Fetch yield model"):
         assert name in readme
     assert "not yet available" in readme
     assert "-X theirs" not in SCRIPT.read_text()

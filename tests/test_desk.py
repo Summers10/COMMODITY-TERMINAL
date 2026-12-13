@@ -288,6 +288,16 @@ def test_france_national_rows():
     assert got["prev_week"] is None
 
 
+def test_condition_adjustment_needs_ten_published_years():
+    from scripts.yield_model import condition_adjustment
+    short = [(2000 + i, 60, 150 + i) for i in range(6)]
+    assert condition_adjustment(short, 55) == (None, None)
+    history = [(2000 + i, 50 + i, 140 + i * 0.5) for i in range(12)]
+    adj, fit = condition_adjustment(history, 70)
+    assert fit["n"] >= 10
+    assert adj is not None
+
+
 def test_eia_week_change_is_the_published_levels():
     rows = [("2025-12-05", 1000.0), ("2026-11-27", 1142.0), ("2026-12-04", 1170.0)]
     got = eia_changes(rows)

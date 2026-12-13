@@ -21,6 +21,7 @@ function shareCell(comm, region){
 }
 
 let CROP_PROGRESS = null;
+let YIELD_MODEL = null;
 let processingState = 'idle';
 
 function deskLoad(){
@@ -28,10 +29,12 @@ function deskLoad(){
   processingState = 'loading';
   Promise.all([
     fetch('data/processing.json').then(r=>r.ok?r.json():null).catch(()=>null),
-    fetch('data/crop_progress.json').then(r=>r.ok?r.json():null).catch(()=>null)
+    fetch('data/crop_progress.json').then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch('data/yield_model.json').then(r=>r.ok?r.json():null).catch(()=>null)
   ]).then(pair=>{
     PROCESSING = pair[0];
     CROP_PROGRESS = pair[1];
+    YIELD_MODEL = pair[2];
     processingState = (PROCESSING || CROP_PROGRESS) ? 'ready' : 'failed';
     if(typeof render==='function') render();
   });
@@ -288,15 +291,46 @@ function renderProgress(comm){
   return html;
 }
 
+function renderYield(comm){
+  if(!YIELD_MODEL || !YIELD_MODEL.rows) return '';
+  const rows = YIELD_MODEL.rows.filter(r=>r.commodity===comm);
+  if(!rows.length) return '';
+  let html = `<div class="sec-hdr" title="${escAttr(YIELD_MODEL.note||'')}"><span>Yield model</span><span class="sec-asof">model</span></div>`;
+  const weights = [1.6, 1, 1, 1, 1, 1.3];
+  let table = `<table class="term-table bal-table">${fitColgroup(weights)}<thead><tr>`;
+  table += `<th style="text-align:left">Origin</th><th title="Trend yield. USDA's May weather-adjusted trend where that sentence is published, otherwise a linear trend on the last 20 published yields.">Trend</th>`;
+  table += `<th title="Condition-adjusted model yield. Blank when fewer than 7 same-week ratings were read.">Model</th>`;
+  table += `<th title="The department's latest published yield.">Official</th><th>vs off.</th>`;
+  table += `<th title="Model or trend yield times the published harvested area.">Implied</th></tr></thead><tbody>`;
+  rows.forEach(row=>{
+    const dec = row.unit==='t/ha' ? 2 : 1;
+    const trendTip = [row.trend_source, row.trend_fit ? ('R² '+row.trend_fit.r2+' on '+row.trend_fit.n+' years.') : ''].filter(Boolean).join(' ');
+    const modelTip = row.fit ? (row.fit.method+' n='+row.fit.n+', R² '+row.fit.r2+'. Week '+row.condition_week+'.') : 'Not enough same-week ratings to fit a condition adjustment.';
+    table += `<tr><td style="text-align:left" title="${escAttr(row.unit)}">${escHtml(row.country)}</td>`;
+    table += `<td title="${escAttr(trendTip)}">${deskNum(row.trend_yield, dec)}</td>`;
+    table += `<td title="${escAttr(modelTip)}">${deskNum(row.model_yield, dec)}</td>`;
+    table += `<td title="${escAttr(row.official_source||'Not available')}">${deskNum(row.official_yield, dec)}</td>`;
+    table += `<td class="${chgClass(row.difference, dec)}" title="Trend or model yield minus the official yield.">${deskNum(row.difference, dec)}</td>`;
+    table += `<td title="${escAttr((row.production_basis||'')+' , '+ (row.production_unit||'')+' . '+(row.area_unit||'')+' '+(row.harvested_area==null?'':row.harvested_area))}">${deskNum(row.implied_production, 0)}</td></tr>`;
+  });
+  table += `</tbody></table>`;
+  html += deskPanel('Model, not a published estimate', '', [
+    YIELD_MODEL.note||'',
+    'The word model is on the section header and in the hover.',
+    'A dash means that input was not published or the fit was not made.'
+  ], table, false);
+  return html;
+}
+
 function renderDesk(comm){
   const box = document.getElementById('comm-desk');
   if(!box) return;
   const show = comm==='Soybeans' || comm==='Vegoils' || comm==='Meal' || comm==='Corn' || comm==='Wheat' || comm==='Cotton';
   if(!show){ box.innerHTML = ''; return; }
   if(processingState!=='ready'){
-    box.innerHTML = renderProcessing(comm) + renderProgress(comm);
+    box.innerHTML = renderProcessing(comm) + renderProgress(comm) + renderYield(comm);
     deskLoad();
     return;
   }
-  box.innerHTML = renderProcessing(comm) + renderProgress(comm);
+  box.innerHTML = renderProcessing(comm) + renderProgress(comm) + renderYield(comm);
 }

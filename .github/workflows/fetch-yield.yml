@@ -1,0 +1,56 @@
+name: Fetch yield model
+
+on:
+  schedule:
+    # After the usual WASDE week, and a Monday check while crop ratings are out.
+    - cron: '10 17 12 * *'
+    - cron: '0 18 * * 1'
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fetch-yield.yml'
+      - 'scripts/yield_model.py'
+      - 'scripts/desk_parse.py'
+      - 'scripts/not_released.py'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: fetch-yield
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: Yield model
+        id: fetch
+        run: python scripts/yield_model.py
+      - name: Build signals
+        if: steps.fetch.outcome == 'success'
+        run: python scripts/build_signals.py
+      - name: Trust audit
+        id: trust
+        if: steps.fetch.outcome == 'success'
+        run: python -m pytest -q tests
+      - name: Commit
+        id: commit
+        if: steps.trust.outcome == 'success'
+        run: bash scripts/commit_fetch.sh "Update yield model $(date -u +%Y-%m-%dT%H:%MZ)" data/yield_model.json
+      - name: Publish the data commit
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main
