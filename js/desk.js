@@ -16,8 +16,7 @@ function shareCell(comm, region){
   const row = REGION_SHARES && REGION_SHARES.crops && REGION_SHARES.crops[comm] && REGION_SHARES.crops[comm][region];
   if(!row || row.pct==null) return `<td title="Not available">${na()}</td>`;
   const tip = region+', '+Number(row.pct).toFixed(1)+'% of '+row.of+' '+comm+' production, '+row.year+'. '+row.source+'.';
-  const dec = row.pct>=10 ? 0 : 1;
-  return `<td title="${escAttr(tip)}">${Number(row.pct).toLocaleString(undefined,{minimumFractionDigits:dec,maximumFractionDigits:dec})}%</td>`;
+  return `<td title="${escAttr(tip)}">${Number(row.pct).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1})}%</td>`;
 }
 
 let CROP_PROGRESS = null;
