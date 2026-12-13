@@ -190,6 +190,7 @@ function renderCgc(){
   const h = CGC && CGC.headline && CGC.headline.grains && CGC.headline.grains.canola;
   const g = CGC && CGC.grains && CGC.grains.canola;
   const cur = CGC && CGC.current;
+  const when = (CGC && CGC.latest_date && typeof outlookDay==='function') ? outlookDay(CGC.latest_date) : '';
   const lines = [
     'Canadian Grain Commission Grain Statistics Weekly, canola.',
     'Each week is a published Grain Statistics Weekly figure.',
@@ -233,7 +234,7 @@ function renderCgc(){
     }
     inner += `</tbody></table>`;
   }
-  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC canola</span>${provMark(lines, null)}</div>${inner}</div>`;
+  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC canola</span>${provMark(lines, null, when)}</div>${inner}</div>`;
 }
 
 window.syncCgcToggle = function(){};
