@@ -7,6 +7,11 @@ Saves data/psd_data.json.
 import os, sys, json, urllib.request, urllib.error, csv, io, zipfile, re, subprocess, html as html_lib
 from datetime import datetime, date, timedelta, timezone
 from zoneinfo import ZoneInfo
+
+try:
+    from .not_released import NotReleased, placeholder_reason, skip_unreleased
+except ImportError:
+    from not_released import NotReleased, placeholder_reason, skip_unreleased
  
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "psd_data.json")
  
@@ -438,7 +443,7 @@ def build_world(result, world_by_country, official_world):
 
 
 def fetch_wasde_pdf_text():
-    """Latest WASDE PDF from the ESMIS publication page. Returns (text, url)."""
+    """Latest released WASDE PDF. A not-yet-available page is skipped, not published."""
     import io
     import pdfplumber
     page_url = "https://esmis.nal.usda.gov/publication/world-agricultural-supply-and-demand-estimates"
@@ -450,25 +455,44 @@ def fetch_wasde_pdf_text():
         # Last known direct file, used only when the index page itself cannot be read.
         html = 'href="https://esmis.nal.usda.gov/sites/default/release-files/796099/wasde1026.pdf"'
         print(f"WASDE index unavailable ({e}); trying the direct October 2026 file", file=sys.stderr)
-    hrefs = re.findall(r'href="([^"]+wasde\d+\.pdf)"', html)
-    if not hrefs:
+    found = {}
+    for href, code in re.findall(r'href="([^"]+wasde(\d{4})\.pdf)"', html):
+        if href.startswith("/"):
+            href = "https://esmis.nal.usda.gov" + href
+        found.setdefault(code, href)
+    if not found:
         raise ValueError("no WASDE pdf link on the ESMIS publication page")
-    def _yy(h):
-        m = re.search(r"wasde(\d{4})\.pdf", h)
-        return int(m.group(1)) if m else -1
-    href = max(hrefs, key=_yy)
-    if href.startswith("/"):
-        href = "https://esmis.nal.usda.gov" + href
-    req = urllib.request.Request(href, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        blob = resp.read()
-    if not blob.startswith(b"%PDF") or len(blob) < 100_000:
-        raise ValueError(f"WASDE download was not a PDF ({len(blob)} bytes)")
-    with pdfplumber.open(io.BytesIO(blob)) as pdf:
-        text = "\n".join((p.extract_text() or "") for p in pdf.pages)
-    if "WASDE" not in text:
-        raise ValueError("WASDE PDF had no extractable text")
-    return text, href
+    notes = []
+    saw_placeholder = False
+    saw_error = False
+    for code in ordered_wasde_codes(found):
+        href = found.get(code) or f"https://www.usda.gov/oce/commodity/wasde/wasde{code}.pdf"
+        try:
+            req = urllib.request.Request(href, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                blob = resp.read()
+        except Exception as e:
+            notes.append(f"{href} was not downloaded ({e})")
+            saw_error = True
+            continue
+        kind = wasde_body_kind(blob)
+        if kind == "placeholder":
+            saw_placeholder = True
+            notes.append(f"{href} is not released yet")
+            continue
+        if kind != "pdf" or len(blob) < 100_000:
+            raise ValueError(f"WASDE download was not a PDF ({len(blob)} bytes) from {href}")
+        with pdfplumber.open(io.BytesIO(blob)) as pdf:
+            text = "\n".join((p.extract_text() or "") for p in pdf.pages)
+        if "WASDE" not in text:
+            raise ValueError("WASDE PDF had no extractable text")
+        if notes:
+            print("WASDE PDF notes: " + "; ".join(notes))
+        return text, href
+    detail = "; ".join(notes) if notes else "no candidates"
+    if saw_placeholder and not saw_error:
+        raise NotReleased(f"WASDE PDF is not released yet ({detail})")
+    raise ValueError(f"no released WASDE PDF ({detail})")
 
 
 WASDE_PAGE = (
@@ -485,15 +509,17 @@ def _wasde_code_key(code):
 
 
 def wasde_body_kind(blob: bytes) -> str:
-    """'xml', 'placeholder', or 'corrupt'.
+    """'xml', 'pdf', 'placeholder', or 'corrupt'.
 
     USDA answers the next month's URL with HTTP 200 and a short HTML page that
     says the file is not yet available. That is not a released report.
     """
+    if blob.startswith(b"%PDF"):
+        return "pdf"
     sample = blob[:8000].lower()
     if b"<report" in sample:
         return "xml"
-    if b"not yet available" in sample:
+    if placeholder_reason(blob):
         return "placeholder"
     return "corrupt"
 
@@ -519,22 +545,32 @@ def ordered_wasde_codes(codes):
 
 
 def select_released_wasde(candidates, getter):
-    """Return the first released XML. Skip a not-yet-available page. A corrupt body fails."""
+    """Return the first released XML. Skip a not-yet-available page. A corrupt body fails.
+
+    If every candidate is the unreleased placeholder, raise NotReleased so the
+    fetcher exits 0 and leaves the previous file. A download error still fails.
+    """
     notes = []
+    saw_placeholder = False
+    saw_error = False
     for download, official in candidates:
         try:
             blob = getter(download)
         except Exception as e:
             notes.append(f"{download} was not downloaded ({e})")
+            saw_error = True
             continue
         kind = wasde_body_kind(blob)
         if kind == "placeholder":
+            saw_placeholder = True
             notes.append(f"{download} is not released yet")
             continue
         if kind != "xml":
             raise ValueError(f"WASDE download was not XML ({len(blob)} bytes) from {download}")
         return blob, download, official, notes
     detail = "; ".join(notes) if notes else "no candidates"
+    if saw_placeholder and not saw_error:
+        raise NotReleased(f"WASDE is not released yet ({detail})")
     raise ValueError(f"no released WASDE XML ({detail})")
 
 
@@ -718,6 +754,8 @@ def main():
         attach_official_us_units(result, prior_wasde, wasde_text)
         print(f"  WASDE-{wasde_parsed.get('wasde_number')} {wasde_parsed.get('dated')} from {wasde_url}")
         print(f"  World wheat 2026/27 production {result['Wheat']['World']['2026']['pr']:,} thousand MT")
+    except NotReleased as e:
+        skip_unreleased(str(e))
     except Exception as e:
         print(f"\nERROR: WASDE world tables were not applied ({e}). Refusing to publish.", file=sys.stderr)
         sys.exit(1)
@@ -851,6 +889,8 @@ def main():
             raise ValueError(
                 f"XML is WASDE-{wheat_class.get('wasde_number')} but the PDF is WASDE-{wasde_parsed.get('wasde_number')}"
             )
+    except NotReleased as e:
+        skip_unreleased(str(e))
     except Exception as e:
         print(f"\nERROR: U.S. wheat by class was not read ({e}). Refusing to publish.", file=sys.stderr)
         sys.exit(1)

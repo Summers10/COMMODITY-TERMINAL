@@ -45,26 +45,7 @@ jobs:
       - name: Commit
         id: commit
         if: steps.trust.outcome == 'success'
-        run: |
-          echo "changed=false" >> "$GITHUB_OUTPUT"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -f data/cattle.json ]; then
-            git add data/cattle.json data/signals.json
-            if ! git diff --staged --quiet; then
-              git commit -m "Update cattle $(date -u +%Y-%m-%dT%H:%MZ)"
-              for attempt in 1 2 3; do
-                if git pull --rebase -X theirs origin main && git push; then
-                  echo "changed=true" >> "$GITHUB_OUTPUT"
-                  exit 0
-                fi
-                git rebase --abort 2>/dev/null || true
-                sleep 5
-              done
-              echo "Could not push" >&2
-              exit 1
-            fi
-          fi
+        run: bash scripts/commit_fetch.sh "Update cattle $(date -u +%Y-%m-%dT%H:%MZ)" data/cattle.json
       - name: Publish the data commit
         if: steps.commit.outputs.changed == 'true'
         env:

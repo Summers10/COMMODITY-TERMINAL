@@ -10,6 +10,7 @@ from scripts.fetch_psd import (
     select_released_wasde,
     wasde_body_kind,
 )
+from scripts.not_released import NotReleased, placeholder_reason, skip_unreleased
 from scripts.wasde_tables import parse_wasde, parse_wheat_by_class
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -233,6 +234,56 @@ def test_unreleased_wasde_placeholder_falls_back_to_the_previous_file():
         "https://www.usda.gov/oce/commodity/wasde/wasde1226.xml",
         "https://www.usda.gov/oce/commodity/wasde/wasde1126.xml",
     ]
+
+
+def test_unreleased_wasde_with_no_prior_file_is_a_skip():
+    def getter(url):
+        return PLACEHOLDER_XML
+
+    try:
+        select_released_wasde(
+            [("https://www.usda.gov/oce/commodity/wasde/wasde1226.xml",) * 2],
+            getter,
+        )
+    except NotReleased as exc:
+        assert "not released yet" in str(exc)
+    else:
+        raise AssertionError("an unreleased WASDE was treated as a hard failure")
+
+
+def test_wasde_download_error_is_not_a_skip():
+    def getter(url):
+        if url.endswith("1226.xml"):
+            return PLACEHOLDER_XML
+        raise OSError("timed out")
+
+    try:
+        select_released_wasde(
+            [
+                ("https://www.usda.gov/oce/commodity/wasde/wasde1226.xml",) * 2,
+                ("https://www.usda.gov/oce/commodity/wasde/wasde1126.xml",) * 2,
+            ],
+            getter,
+        )
+    except NotReleased:
+        raise AssertionError("a download error must not be a skip")
+    except ValueError as exc:
+        assert "timed out" in str(exc)
+    else:
+        raise AssertionError("expected a failure")
+
+
+def test_placeholder_page_exits_zero_and_pdf_is_recognised():
+    assert placeholder_reason(b"<p>This file is not yet released.</p>") == "not yet released"
+    assert placeholder_reason(b"<?xml version='1.0'?><Report>") is None
+    assert wasde_body_kind(b"%PDF-1.7\n%") == "pdf"
+    assert wasde_body_kind(b"<html>not yet released</html>") == "placeholder"
+    try:
+        skip_unreleased("WASDE is not released yet")
+    except SystemExit as exc:
+        assert exc.code == 0
+    else:
+        raise AssertionError("an unreleased report must exit 0")
 
 
 def test_corrupt_wasde_download_is_refused():

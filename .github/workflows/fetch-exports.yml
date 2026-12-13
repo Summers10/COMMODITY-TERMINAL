@@ -1,0 +1,67 @@
+name: Fetch export sales
+
+on:
+  schedule:
+    # USDA FAS export sales is released Thursday at 8:30 a.m. Eastern.
+    # 13:45 UTC is 8:45 a.m. EST / 9:45 a.m. EDT. A Thursday holiday moves
+    # the release to Friday. A not-yet-released page is a skip.
+    - cron: '45 13 * * 4'
+    - cron: '15 16 * * 4'
+    - cron: '30 19 * * 4'
+    - cron: '45 13 * * 5'
+    - cron: '15 16 * * 5'
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fetch-exports.yml'
+      - 'scripts/fetch_exports.py'
+      - 'scripts/not_released.py'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: fetch-exports
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Export sales
+        id: fetch
+        run: python scripts/fetch_exports.py
+
+      - name: Build signals
+        if: steps.fetch.outcome == 'success'
+        run: python scripts/build_signals.py
+
+      - name: Trust audit
+        id: trust
+        if: steps.fetch.outcome == 'success'
+        run: python -m pytest -q tests
+
+      - name: Commit
+        id: commit
+        if: steps.trust.outcome == 'success'
+        run: bash scripts/commit_fetch.sh "Update export sales $(date -u +%Y-%m-%dT%H:%MZ)" data/export_sales.json data/export_sales_history.json
+
+      - name: Publish the data commit
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main
