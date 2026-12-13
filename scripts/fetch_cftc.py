@@ -25,10 +25,18 @@ those sources use the Combined report — switched to match, since that's the
 convention most trade desks reference as "the" COT numbers.
 """
 import os, sys, json, re, time, urllib.request, urllib.parse, urllib.error
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
+import html as html_lib
  
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "cftc_data.json")
 BASE = "https://publicreporting.cftc.gov/resource/kh3c-gbw2.json"
+# Published release calendar. A positions Tuesday maps to the one scheduled release
+# whose previous Tuesday is that date. Holiday weeks are the starred dates on this page.
+COT_SCHEDULE_URL = "https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm"
+COT_MONTHS = {
+    "January": 1, "February": 2, "March": 3, "April": 4, "May": 5, "June": 6,
+    "July": 7, "August": 8, "September": 9, "October": 10, "November": 11, "December": 12,
+}
  
 # CFTC contract_market_code -> display label. Codes are the stable identifier;
 # names on the report can vary in formatting, codes do not.
@@ -228,8 +236,89 @@ def fetch_financials():
             continue
         out[code] = {"label": label, "category": FINANCIAL_CATEGORY, "report": "TFF", "name": nm, "history": history}
     return out, problems
- 
- 
+
+
+def parse_release_schedule(page):
+    """Release dates from CFTC's published COT calendar. The year is the one the page names."""
+    text = html_lib.unescape(page)
+    year_m = re.search(r"schedule of releases through\s+(\d{4})", text, re.I)
+    table_m = re.search(r"<table[\s\S]*?</table>", text, re.I)
+    if not year_m or not table_m:
+        return []
+    year = int(year_m.group(1))
+    table = re.sub(r"<[^>]+>", " ", table_m.group(0))
+    table = re.sub(r"\s+", " ", table)
+    dates = []
+    parts = re.split(r"\b(" + "|".join(COT_MONTHS) + r")\b", table)
+    for i in range(1, len(parts) - 1, 2):
+        month = COT_MONTHS[parts[i]]
+        for day_m in re.finditer(r"\b(\d{1,2})\*?", parts[i + 1]):
+            day = int(day_m.group(1))
+            try:
+                dates.append(date(year, month, day))
+            except ValueError:
+                continue
+    return dates
+
+
+def preceding_tuesday(day):
+    """The positions Tuesday a release covers. A Tuesday release covers the Tuesday before it."""
+    delta = (day.weekday() - 1) % 7
+    if delta == 0:
+        delta = 7
+    return day - timedelta(days=delta)
+
+
+def release_for_positions(as_of, releases):
+    """The one published release whose positions Tuesday is as_of. None when that is not unique."""
+    if as_of is None or as_of.weekday() != 1:
+        return None
+    hits = [rel for rel in releases if preceding_tuesday(rel) == as_of]
+    if len(hits) != 1:
+        return None
+    return hits[0]
+
+
+def latest_positions_date(book):
+    dates = []
+    for rec in (book.get("codes") or {}).values():
+        hist = rec.get("history") or []
+        if hist and hist[-1].get("date"):
+            dates.append(str(hist[-1]["date"])[:10])
+    return max(dates) if dates else None
+
+
+def fetch_release_page():
+    req = urllib.request.Request(COT_SCHEDULE_URL, headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        return resp.read().decode("utf-8", "replace")
+
+
+def stamp_release(meta, positions_as_of):
+    """Record the published release for this positions date. Never invents a Friday."""
+    meta["positions_as_of"] = positions_as_of
+    meta["release_source"] = COT_SCHEDULE_URL
+    meta["release_date"] = None
+    if not positions_as_of:
+        return "no positions date"
+    try:
+        page = fetch_release_page()
+    except Exception as exc:
+        return f"release schedule unavailable: {exc}"
+    releases = parse_release_schedule(page)
+    if not releases:
+        return "release schedule had no dates"
+    try:
+        as_of = date.fromisoformat(positions_as_of)
+    except ValueError:
+        return f"positions date {positions_as_of} is not a date"
+    release = release_for_positions(as_of, releases)
+    if release is None:
+        return f"no single published release for positions {positions_as_of}"
+    meta["release_date"] = release.isoformat()
+    return None
+
+
 def main():
     print("Fetching CFTC Disaggregated COT data (Managed Money positioning)...")
  
@@ -324,6 +413,13 @@ def main():
         "financials": {"dataset": "yw9f-hn96 (TFF Futures and Options Combined)", "category": FINANCIAL_CATEGORY,
                        "contracts_loaded": len(fin), "contracts_expected": len(FINANCIAL_CONTRACTS)},
     }
+    positions_as_of = latest_positions_date(result)
+    problem = stamp_release(result["_meta"], positions_as_of)
+    if problem:
+        print(f"WARNING: CFTC release date left blank ({problem})", file=sys.stderr)
+        print(f"::warning title=CFTC release date::{problem}")
+    else:
+        print(f"CFTC release {result['_meta']['release_date']} for positions {positions_as_of}")
  
     # Columnar history: same weeks and figures, far fewer repeated key names.
     saved = {"codes": {}, "_meta": result["_meta"]}
