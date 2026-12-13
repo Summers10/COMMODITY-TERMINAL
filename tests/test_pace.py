@@ -350,12 +350,14 @@ def test_model_yield_times_published_area_and_is_absent_without_the_file():
     assert bales["production"] == 8000 * 900 / 480
     view = (ROOT / "js" / "pace_view.js").read_text(encoding="utf-8")
     assert "Model estimate (trend + condition)" in view
-    head = view.split("function paceHead", 1)[1].split("function paceDetail", 1)[0]
+    head = view.split("function paceHead", 1)[1].split("function paceRowTip", 1)[0]
     assert "Need/wk" not in head
     assert "4-wk" not in head
-    assert "vs %" not in head
-    assert "pace-detail" in view
-    assert "EARLY_TIP" in view.split("function paceDetail", 1)[1].split("function paceFigureCells", 1)[0]
+    figures = view.split("function paceFigureCells", 1)[1].split("function pacePanel", 1)[0]
+    assert "prov-i" not in figures
+    assert "pace-fig" not in figures
+    assert "paceRowTip" in figures
+    assert "EARLY_TIP" in view.split("function paceRowTip", 1)[1].split("function paceFigureCells", 1)[0]
     script = r"""
 const api = require('./js/pace.js');
 const area = 85900, factor = 36.7437;
