@@ -45,6 +45,10 @@ body.light{
 #root > .sec-hdr:first-child{margin-top:0}
 .panel{border-bottom:2px solid var(--amber);margin-bottom:24px;overflow:visible}
 .panel-hdr{display:flex;align-items:center;flex-wrap:nowrap;gap:6px 10px;padding:8px 14px;background:var(--bg1);border:1px solid var(--border);border-bottom:none;border-top:3px solid var(--amber);min-height:36px}
+.bal-panel>.panel-hdr{height:40px;min-height:40px;max-height:40px;box-sizing:border-box}
+.bal-panel>.panel-hdr .toggle{margin:0;flex-wrap:nowrap;overflow:hidden}
+.bal-panel>.panel-hdr .tbtn{padding:4px 10px;font-size:13px}
+#balance-toggle{height:32px;flex-wrap:nowrap;overflow:hidden}
 .panel-title{font-size:15px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);white-space:nowrap}
 .panel-sub{font-size:13px;font-weight:600;color:var(--text3);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .asof{font-size:13px;font-weight:600;letter-spacing:.02em;text-transform:none;color:var(--text3);white-space:nowrap}
@@ -252,6 +256,14 @@ function fitColgroup(weights){
   const t = weights.reduce((a,b)=>a+b,0);
   return `<colgroup>${weights.map(w=>`<col style="width:${(w/t*100).toFixed(3)}%">`).join('')}</colgroup>`;
 }
+// Every balance sheet uses this grid: label, six years, prior, change.
+const BALANCE_COL_W = [2.8, 1, 1, 1, 1, 1, 1, 1.15, 0.9];
+function balanceColgroup(){ return fitColgroup(BALANCE_COL_W); }
+function padBalanceYears(years){
+  const shown = (years||[]).slice(-6);
+  while(shown.length<6) shown.unshift(null);
+  return shown;
+}
 function ordinal(n){
   const r = Math.round(n);
   const mod100 = r % 100;
@@ -412,7 +424,8 @@ function unitLabel(){
 }
 
 function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, worldStu, breakout){
-  const latestYear = years[years.length-1];
+  years = padBalanceYears(years);
+  const latestYear = [...years].reverse().find(y=>y) || null;
   const prevYear = years.length>1 ? years[years.length-2] : null;
 
   // Full-history S/U values (not just the displayed years) for percentile ranking.
@@ -509,12 +522,9 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
     return valFromYd(row, productRecord(product, y));
   }
 
-  const colW = [3.4];
-  years.forEach(()=>colW.push(1));
-  if(includeYoy) colW.push(1.2, 0.9);
   const span = years.length+1+(includeYoy?2:0);
-  let html = `<div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup(colW)}<thead><tr><th>ITEM</th>`;
-  for(const y of years) html += `<th class="${y===latestYear?'latest':''}">${y}</th>`;
+  let html = `<div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead><tr><th>ITEM</th>`;
+  for(const y of years) html += `<th class="${y&&y===latestYear?'latest':''}">${y||''}</th>`;
   if(includeYoy) html += `<th class="grp-l">Prior</th><th>Chg</th>`;
   html += `</tr></thead>${products?'':'<tbody>'}`;
 
@@ -581,9 +591,10 @@ function balanceRowId(comm, country, row){
   return 'sub-'+slug(comm)+'-'+(country ? slug(country)+'-' : '')+balanceRowToken(row);
 }
 function panelWrap(title, sub, innerHtml, prov, subTip, asof){
-  const tip = subTip ? ` title="${escAttr(subTip)}"` : '';
+  const tipText = subTip || sub || '';
+  const tip = tipText ? ` title="${escAttr(tipText)}"` : '';
   const end = (asof || prov) ? `<span class="hdr-end">${asofSpan(asof)}${prov||''}</span>` : '';
-  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub"${tip}>${sub}</span>`:''}${end}</div>${innerHtml}</div>`;
+  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub"${tip}>${sub}</span>`:''}${end}</div>${innerHtml}</div>`;
 }
 function usdaBanner(){
   const meta = (DATA && DATA._meta) || {};
@@ -631,7 +642,8 @@ function rowMetric(row, yd, comm){
   return convertVal(getRaw(yd, row.key), currentUnit, comm);
 }
 function buildExpandableAggregate(comm, countries, names, years, yearsAll){
-  const latest = years[years.length-1];
+  years = padBalanceYears(years);
+  const latest = [...years].reverse().find(y=>y) || null;
   const isCotton = comm==='Cotton';
   const usesLb = NO_BUSHEL_COMMS.has(comm);
   const ROWS = [
@@ -673,9 +685,8 @@ function buildExpandableAggregate(comm, countries, names, years, yearsAll){
       return Math.round(hist.filter(x=>x<=v).length / hist.length * 100);
     };
   }
-  const colW = [2.6, ...years.map(()=>1), 1.15, 0.85];
-  let html = `<table class="term-table bal-table">${fitColgroup(colW)}<thead><tr><th>Item</th>`;
-  years.forEach(y=>{ html += `<th class="${y===latest?'latest':''}">${y}</th>`; });
+  let html = `<table class="term-table bal-table">${balanceColgroup()}<thead><tr><th>Item</th>`;
+  years.forEach(y=>{ html += `<th class="${y&&y===latest?'latest':''}">${y||''}</th>`; });
   html += `<th class="grp-l">Prior</th><th>Chg</th></tr></thead>`;
   ROWS.forEach(row=>{
     if(row.type==='section'){
@@ -1121,7 +1132,7 @@ function wheatClassHtml(){
   if(!classes.includes(wheatClassPick)) wheatClassPick = classes[0];
   const series = (d.series||{})[wheatClassPick] || {};
   const yearIds = (d.years||Object.keys(series).filter(id=>/^\d{4}$/.test(id))).filter(id=>series[id]).sort();
-  const shown = yearIds.slice(-HIST_YEARS);
+  const shown = padBalanceYears(yearIds.slice(-HIST_YEARS));
   const latest = shown[shown.length-1];
   const wasdeYears = new Set(d.wasde_years||[]);
   const rows = [
@@ -1151,7 +1162,7 @@ function wheatClassHtml(){
     if(v==null) return na();
     return Number(v).toLocaleString(undefined,{maximumFractionDigits:3});
   };
-  let toggles = `<div class="toggle" id="wheat-class-toggle" style="flex-wrap:wrap;overflow:visible;margin:8px 0">`;
+  let toggles = `<div class="toggle" id="wheat-class-toggle">`;
   classes.forEach(name=>{
     const [short, full] = wheatClassLabel(name);
     toggles += `<button type="button" class="tbtn wheat-class-btn${name===wheatClassPick?' active':''}" data-wclass="${name}" title="${full}" style="text-transform:none">${short}</button>`;
@@ -1160,6 +1171,7 @@ function wheatClassHtml(){
   const n = 1 + shown.length + 2;
   let head = `<tr><th>Item</th>`;
   shown.forEach(y=>{
+    if(!y){ head += `<th></th>`; return; }
     const my = `${y}/${String((Number(y)+1)%100).padStart(2,'0')}`;
     const src = wasdeYears.has(y) ? `WASDE-${d.wasde_number||''}` : 'USDA ERS Wheat Data';
     head += `<th class="${y===latest?'latest':''}" title="${my}, ${src}">${y}</th>`;
@@ -1172,6 +1184,7 @@ function wheatClassHtml(){
     body += `<tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}>${row.n}</td>`;
     const shownVals = {};
     shown.forEach(y=>{
+      if(!y){ body += `<td></td>`; return; }
       const bucket = series[y] || {};
       const v = row.k==='stu' ? stuOf(bucket) : vol(bucket[row.k]);
       shownVals[y] = v;
@@ -1195,9 +1208,10 @@ function wheatClassHtml(){
     d.source_url && d.official_url && d.source_url!==d.official_url ? ('WASDE file read from '+d.source_url) : '',
     `ERS: ${ers.file_url||ers.page||'—'} (${ers.member||'tables 5–11'}), ${ers.via||'—'}, dated ${ers.dated||'—'}.`,
     'Release: '+(d.report_month||'—')+'. Last fetch: '+fmtStamp(d.fetched_at)+'.',
-    'Stocks to use is ending stocks divided by total use in that column. A cell the file does not print is a dash.'
+    'Stocks to use is ending stocks divided by total use in that column. A cell the file does not print is a dash.',
+    unit
   ].filter(Boolean);
-  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${short}</span><span class="panel-sub">${unit}</span>${provMark(lines, null)}</div><div style="padding:0 0 4px">${toggles}</div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([2.4, ...shown.map(()=>1), 1.1, 0.9])}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">${short}</span>${toggles}${provMark(lines, null)}</div><div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function canadaBalanceRows(){
   return [
@@ -1340,15 +1354,16 @@ function canadaChgCell(chg, row, calc){
   return `<td class="${chgClass(chg, row.pct?1:0)}"${title}>${canadaChgText(chg, row)}${star}</td>`;
 }
 function statcanBalanceHtml(){
-  if(!SD || !SD.crops || !SD.crops.canola) return `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC</span></div><p class="legend-line">${na()}</p></div>`;
+  if(!SD || !SD.crops || !SD.crops.canola) return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">CGC</span></div><p class="legend-line">${na()}</p></div>`;
   const C = SD.crops.canola, Y = C.years, fc = C.forecast_year, P = C.prior || {};
   const statYears = Object.keys(Y).filter(cy=>Y[cy].src==='StatsCan' && cy!==fc).sort();
   const estYears = (C.aafc_years||[]).filter(cy=>cy!==fc && Y[cy] && Y[cy].src==='AAFC');
-  const cols = [...statYears.slice(-5), ...estYears, fc].filter(cy=>Y[cy]);
+  const cols = padBalanceYears([...statYears.slice(-5), ...estYears, fc].filter(cy=>Y[cy]));
   const rows = canadaBalanceRows();
   const mark = cy => cy===fc ? ' f' : (estYears.includes(cy) ? ' e' : '');
   let head = `<tr><th>Item</th>`;
   cols.forEach(cy=>{
+    if(!cy){ head += `<th></th>`; return; }
     const who = Y[cy].src==='AAFC' ? 'AAFC Canada Outlook' : 'Statistics Canada 32-10-0013';
     head += `<th class="${cy===fc?'latest':''}" title="${cy}${cy===fc?' forecast':''}, ${who}">${cy.slice(0,4)}${mark(cy)}</th>`;
   });
@@ -1374,7 +1389,7 @@ function statcanBalanceHtml(){
     'The tonne rows follow the unit toggle. A line neither department prints is a dash. A star is calculated from the published figures in that column.'
   ];
   const sub = currentUnit==='bu' ? 'Million bu' : '1000 t';
-  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">CGC</span><span class="panel-sub">${sub}</span>${provMark(lines, null)}</div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([2.3, ...cols.map(()=>1), 1, 0.8])}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">CGC</span><span class="panel-sub">${sub}</span>${provMark(lines, null)}</div><div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function refreshBalance(){
   const el = document.getElementById('balance-sheet');

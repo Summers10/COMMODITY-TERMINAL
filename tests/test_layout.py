@@ -1,0 +1,107 @@
+"""Balance sheets keep one column grid, and page headers keep one height."""
+from __future__ import annotations
+
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_balance_sheets_share_one_column_grid():
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "const BALANCE_COL_W = [2.8, 1, 1, 1, 1, 1, 1, 1.15, 0.9]" in page
+    assert page.count("balanceColgroup()") >= 4
+    assert "padBalanceYears" in page
+    # The wheat-by-class unit line is in the hover, not a second header row.
+    assert "1000 MT, converted from the printed million bushels" in page
+    assert 'panel-sub">${unit}' not in page
+
+
+def _server():
+    handler = partial(SimpleHTTPRequestHandler, directory=str(ROOT))
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
+
+def _launch(playwright):
+    import shutil
+    chrome = shutil.which("google-chrome") or shutil.which("chromium")
+    attempts = []
+    if chrome:
+        attempts.append({"executable_path": chrome, "headless": True})
+    attempts.append({"headless": True})
+    last = None
+    for kwargs in attempts:
+        try:
+            return playwright.chromium.launch(**kwargs)
+        except Exception as exc:
+            last = exc
+    pytest.skip(f"Chromium is not installed for layout tests: {last}")
+
+
+def _geometry(page):
+    return page.evaluate(
+        """() => {
+          const table = document.querySelector('#balance-sheet table');
+          const sheet = document.querySelector('#balance-sheet');
+          if (!table || !sheet) return null;
+          const top = Math.round(table.getBoundingClientRect().top + window.scrollY);
+          const sheetTop = Math.round(sheet.getBoundingClientRect().top + window.scrollY);
+          const cols = [...table.querySelectorAll('thead th')].map(th => Math.round(th.getBoundingClientRect().x));
+          return {top, sheetTop, cols, labels: [...table.querySelectorAll('thead th')].map(th => th.textContent.trim())};
+        }"""
+    )
+
+
+def test_balance_sheet_columns_and_table_top_do_not_move():
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    httpd = _server()
+    try:
+        with sync_playwright() as playwright:
+            browser = _launch(playwright)
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script("sessionStorage.setItem('pw-ok','1')")
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
+                page.wait_for_selector("#balance-sheet table")
+                fund = page.locator("#topbar").bounding_box()
+                page.locator("button.page-tab[data-page=cftc]").click()
+                page.wait_for_selector("#cftc-topbar")
+                cftc = page.locator("#cftc-topbar").bounding_box()
+                assert fund["height"] == cftc["height"] == 48
+                page.locator("button.page-tab[data-page=usda]").click()
+                page.wait_for_selector("#balance-sheet table")
+
+                def snap(label):
+                    geo = _geometry(page)
+                    assert geo and len(geo["cols"]) == 9, (label, geo)
+                    return geo
+
+                baseline = snap("World")
+                for label in ("Exporters", "US", "US by class", "Canada", "EU"):
+                    page.locator("#balance-toggle").get_by_role("button", name=label, exact=True).click()
+                    page.wait_for_selector("#balance-sheet table thead th")
+                    geo = snap(label)
+                    assert geo["top"] == baseline["top"], (label, geo["top"], baseline["top"])
+                    assert geo["cols"] == baseline["cols"], (label, geo["cols"], baseline["cols"])
+
+                page.locator("#comm-toggle").get_by_role("button", name="Canola", exact=True).click()
+                page.wait_for_selector("#balance-sheet table")
+                canola = snap("Canola")
+                page.locator("#balance-toggle").get_by_role("button", name="CGC", exact=True).click()
+                page.wait_for_selector("#balance-sheet table thead th")
+                cgc = snap("CGC")
+                assert cgc["top"] == canola["top"]
+                assert cgc["cols"] == canola["cols"]
+                assert len(cgc["cols"]) == 9
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
