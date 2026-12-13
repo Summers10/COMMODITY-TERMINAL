@@ -6,7 +6,7 @@ on:
     - cron: '20 4 10-14 * *'
   workflow_dispatch: {}
   push:
-    branches: [main, cursor/yield-shares-dcb7]
+    branches: [main]
     paths:
       - '.github/workflows/fetch-palm.yml'
       - 'scripts/fetch_palm.py'
@@ -43,12 +43,6 @@ jobs:
         id: trust
         if: steps.fetch.outcome == 'success'
         run: python -m pytest -q tests
-      - uses: actions/upload-artifact@v4
-        if: github.ref != 'refs/heads/main'
-        with:
-          name: palm
-          path: data/palm.json
-
       - name: Commit
         id: commit
         if: steps.trust.outcome == 'success' && github.ref == 'refs/heads/main'

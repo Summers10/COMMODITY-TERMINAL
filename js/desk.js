@@ -21,7 +21,6 @@ function shareCell(comm, region){
 }
 
 let CROP_PROGRESS = null;
-let YIELD_MODEL = null;
 let PALM = null;
 let processingState = 'idle';
 
