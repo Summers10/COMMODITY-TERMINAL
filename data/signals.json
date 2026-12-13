@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-13T02:24:04+00:00",
+ "generated_at": "2026-12-13T02:27:52+00:00",
  "config": {
   "stu_bull_pct": 33,
   "stu_bear_pct": 67,
@@ -123,14 +123,14 @@
   },
   {
    "feed": "CGC",
-   "as_of": "2026-11-29",
-   "last_run": "2026-12-08 04:31",
+   "as_of": "2026-12-06",
+   "last_run": "2026-12-13 02:27",
    "cadence_days": 14
   },
   {
    "feed": "AAFC",
    "as_of": "2026-11-19",
-   "last_run": "2026-12-08 04:31",
+   "last_run": "2026-12-13 02:27",
    "cadence_days": 45
   },
   {
@@ -893,15 +893,15 @@
       "demand": {
        "state": "bullish",
        "rule_id": "canola_exports",
-       "as_of": "2026-11-29",
+       "as_of": "2026-12-06",
        "inputs": {
-        "yoy_pct": 48.8144,
-        "exports": 3106.5,
-        "year_ago": 2087.5
+        "yoy_pct": 37.8892,
+        "exports": 3276.8,
+        "year_ago": 2376.4
        },
-       "detail": "CGC canola exports 3,106.5 kt versus 2,087.5 kt at the same week a year ago (+48.8%). Threshold 5%.",
+       "detail": "CGC canola exports 3,276.8 kt versus 2,376.4 kt at the same week a year ago (+37.9%). Threshold 5%.",
        "reason": null,
-       "text": "\u25b2 +48.8%"
+       "text": "\u25b2 +37.9%"
       },
       "seasonal": {
        "state": "neutral",
