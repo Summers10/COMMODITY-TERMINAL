@@ -29,7 +29,7 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 # Rolling weekly snapshots (net sales / exports / balances by country) so the page can show week-over-week.
 # The USDA file only ever holds the current week, so the history is built up by this script, one week at a time.
 HISTORY_OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "export_sales_history.json")
-HISTORY_WEEKS = 110          # ~2 marketing years of weekly rows; totals only, so the file stays small
+HISTORY_WEEKS = 420          # six marketing years, so the five-year pace history is kept
 HISTORY_FIELDS = ("net_sales", "weekly_exports", "outstanding_sales", "accumulated_exports", "total_commitment",
                   "yoy_accum_exports_pct", "yoy_total_commitment_pct")
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -178,6 +178,7 @@ def _slim_total(t):
     """The weekly totals row kept per commodity per week (totals only - no country detail)."""
     rec = {k: t.get(k) for k in HISTORY_FIELDS}
     rec["mkt_year"] = t.get("mkt_year")
+    rec["mkt_year_week"] = t.get("mkt_year_week")
     return rec
 
 
@@ -269,6 +270,18 @@ def update_history(result):
         except Exception as e:
             print(f"WARNING: could not rebuild earlier weeks from git history - {e}", file=sys.stderr)
             print(f"::warning title=Export history backfill skipped::{e}")
+
+    try:
+        try:
+            from scripts.esr_history import download_rows, merge_public_history
+        except ImportError:
+            from esr_history import download_rows, merge_public_history
+        added = merge_public_history(hist["weeks"], download_rows())
+        meta["agtransport"] = "https://agtransport.usda.gov/Exports/Export-Sales/wnn7-29tu"
+        print(f"AgTransport history: {added} commodity-weeks added")
+    except Exception as e:
+        print(f"WARNING: public export-sales history was not refreshed - {e}", file=sys.stderr)
+        print(f"::warning title=Export history backfill skipped::{e}")
 
     snapped = 0
     for name, data in result["commodities"].items():
