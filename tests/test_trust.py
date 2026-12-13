@@ -74,9 +74,10 @@ def test_exporter_production_is_the_sum_of_the_countries():
     total = 0
     for name in WHEAT_EXPORTERS:
         total += psd["Wheat"][name]["2026"]["pr"]
-    if same_edition(psd["_meta"], wheat, lock):
-        assert total == lock["wheat_exporter_production_2026"]
-        assert lock["wheat_exporter_production_2026"] == 41740 + 133800 + 88000 + 37336 + 32500 + 26500 + 24000
+    assert same_edition(psd["_meta"], wheat, lock)
+    assert total == lock["wheat_exporter_production_2026"]
+    if lock["wasde_number"] == "677" and lock["report_month"] == "November 2026":
+        assert lock["wheat_exporter_production_2026"] == 41740 + 133000 + 88000 + 36500 + 32500 + 26500 + 23000
 
 
 def test_yield_rows_are_not_treated_as_additive():

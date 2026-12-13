@@ -174,8 +174,14 @@ def test_us_corn_shipments_against_wasde():
     from scripts.wasde_lock import same_edition
     wheat = json.loads((ROOT / "data" / "wheat_class.json").read_text())
     lock = json.loads((ROOT / "tests" / "wasde_edition_lock.json").read_text())
-    if same_edition(psd["_meta"], wheat, lock):
-        assert psd["Corn"]["United States"]["2026"]["ex"] == 80650
+    # 83,190 is the November WASDE export forecast used by this worked example.
+    # It is checked against the live file only while the lock is still that edition.
+    if (
+        same_edition(psd["_meta"], wheat, lock)
+        and lock["wasde_number"] == "677"
+        and lock["report_month"] == "November 2026"
+    ):
+        assert psd["Corn"]["United States"]["2026"]["ex"] == 83190
     weekly = []
     for iso in ("2026-11-12", "2026-11-19", "2026-11-26", "2026-12-03"):
         weekly.append(history["weeks"][iso]["CORN - UNMILLED"]["weekly_exports"])
