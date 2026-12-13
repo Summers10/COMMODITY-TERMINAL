@@ -30,6 +30,11 @@ STOCKS_XLSX = "https://ir.eia.gov/wpsr/psw01.2.xlsx"
 CUSHING_XLSX = "https://ir.eia.gov/wpsr/psw02.2.xlsx"
 STOCK_KEYS = ("WCESTUS1", "WGTSTUS1", "WDISTUS1")
 CUSHING_KEY = "W_EPC0_SAX_YCUOK_MBBL"
+# Same weekly series the ethanol panel used. Stocks are in psw01.2;
+# production is in psw01.2 and again in psw02.2. Both stay in published
+# thousand barrels (per day for production), not million barrels.
+ETHANOL_STOCK_KEY = "W_EPOOXE_SAE_NUS_MBBL"
+ETHANOL_PROD_KEY = "W_EPOOXE_YOP_NUS_MBBLD"
 WNGSR = "https://ir.eia.gov/ngs/wngsr.json"
 NG_HIST = "https://www.eia.gov/dnav/ng/xls/NG_STOR_WKLY_S1_W.xls"
 NG_STATS = "https://ir.eia.gov/ngs/ngsstats.xls"
@@ -104,11 +109,12 @@ def petroleum_from_table4(row):
     }
 
 
-def levels_from_sheet(blob, sheet, sourcekeys):
-    """Weekly ending stocks from a WPSR xlsx tab.
+def levels_from_sheet(blob, sheet, sourcekeys, scale=1000.0, decimals=3):
+    """Weekly levels from a WPSR xlsx tab.
 
-    The sheet publishes thousand barrels. The terminal stores million barrels,
-    which is that figure divided by 1,000.
+    Petroleum stocks are published in thousand barrels and stored as million
+    barrels (scale 1000). Fuel ethanol stays in the published thousand barrels
+    or thousand barrels per day (scale 1).
     """
     from openpyxl import load_workbook
     book = load_workbook(io.BytesIO(blob), read_only=True, data_only=True)
@@ -137,7 +143,7 @@ def levels_from_sheet(blob, sheet, sourcekeys):
             for key, col in index.items():
                 val = row[col] if col < len(row) else None
                 if isinstance(val, (int, float)):
-                    out[key].append([iso, round(float(val) / 1000.0, 3)])
+                    out[key].append([iso, round(float(val) / scale, decimals)])
     finally:
         book.close()
     for key, series in out.items():
@@ -159,18 +165,18 @@ def year_ago_point(history, period):
     return best[1], best[2]
 
 
-def published_snapshot(history):
+def published_snapshot(history, decimals=3):
     """Current, previous week, and year-ago levels, all published weekly stocks."""
     period, value = history[-1]
     week_ago = history[-2][1]
-    change = round(value - week_ago, 3)
+    change = round(value - week_ago, decimals)
     _day, year_ago = year_ago_point(history, period)
-    yoy = round(value - year_ago, 3)
+    yoy = round(value - year_ago, decimals)
     yoy_pct = round(yoy / year_ago * 100, 1)
     return {
         "value": value, "week_ago": week_ago, "change": change,
         "year_ago": year_ago, "year_ago_change": yoy, "year_ago_pct": yoy_pct,
-        "avg5": None, "vs_avg5": None, "vs_avg5_pct": None, "decimals": 3,
+        "avg5": None, "vs_avg5": None, "vs_avg5_pct": None, "decimals": decimals,
         "period": period,
     }
 
@@ -318,32 +324,39 @@ def main():
             previous = {s["key"]: s for s in json.load(f).get("series", [])}
     failures = []
     try:
-        stocks = levels_from_sheet(get(STOCKS_XLSX), "Data 1", STOCK_KEYS)
+        stocks_blob = get(STOCKS_XLSX)
+        stocks = levels_from_sheet(stocks_blob, "Data 1", STOCK_KEYS)
+        ethanol_stocks = levels_from_sheet(stocks_blob, "Data 1", (ETHANOL_STOCK_KEY,), scale=1, decimals=0)
+        ethanol_prod = levels_from_sheet(stocks_blob, "Data 2", (ETHANOL_PROD_KEY,), scale=1, decimals=0)
         cushing = levels_from_sheet(get(CUSHING_XLSX), "Data 6", (CUSHING_KEY,))
         hist = {
             "crude_stocks": stocks["WCESTUS1"],
             "gas_stocks": stocks["WGTSTUS1"],
             "dist_stocks": stocks["WDISTUS1"],
             "cushing": cushing[CUSHING_KEY],
+            "ethanol_prod": ethanol_prod[ETHANOL_PROD_KEY],
+            "ethanol_stocks": ethanol_stocks[ETHANOL_STOCK_KEY],
         }
         specs = [
-            ("crude_stocks", "Crude (ex-SPR)", "million barrels", "WPSR psw01.2", STOCKS_XLSX),
-            ("gas_stocks", "Gasoline", "million barrels", "WPSR psw01.2", STOCKS_XLSX),
-            ("dist_stocks", "Distillate", "million barrels", "WPSR psw01.2", STOCKS_XLSX),
-            ("cushing", "Crude (Cushing)", "million barrels", "WPSR psw02.2", CUSHING_XLSX),
+            ("crude_stocks", "Crude (ex-SPR)", "million barrels", "WPSR psw01.2", STOCKS_XLSX, 3),
+            ("gas_stocks", "Gasoline", "million barrels", "WPSR psw01.2", STOCKS_XLSX, 3),
+            ("dist_stocks", "Distillate", "million barrels", "WPSR psw01.2", STOCKS_XLSX, 3),
+            ("cushing", "Crude (Cushing)", "million barrels", "WPSR psw02.2", CUSHING_XLSX, 3),
+            ("ethanol_prod", "Fuel ethanol production (kb/d)", "thousand barrels per day", "WPSR psw01.2", STOCKS_XLSX, 0),
+            ("ethanol_stocks", "Fuel ethanol stocks (kb)", "thousand barrels", "WPSR psw01.2", STOCKS_XLSX, 0),
         ]
         series = []
-        for key, label, unit, table, url in specs:
-            rec = published_snapshot(hist[key])
+        for key, label, unit, table, url, decimals in specs:
+            rec = published_snapshot(hist[key], decimals)
             period_iso = rec.pop("period")
             hist_rows = hist[key][-520:]
             avg5 = same_week_avg5(hist_rows, period_iso)
             if avg5 is None:
                 raise ValueError(f"{key} same-week 5-year average could not be formed")
-            avg5 = round(avg5, 3)
+            avg5 = round(avg5, decimals)
             rec = dict(rec)
             rec["avg5"] = avg5
-            rec["vs_avg5"] = round(rec["value"] - avg5, 3)
+            rec["vs_avg5"] = round(rec["value"] - avg5, decimals)
             rec["vs_avg5_pct"] = round((rec["value"] - avg5) / avg5 * 100, 1)
             rec["avg5_basis"] = "computed from EIA weekly levels"
             series.append({
@@ -403,7 +416,7 @@ def main():
         json.dump({
             "generated_at": now,
             "source": "U.S. Energy Information Administration",
-            "note": "Natural gas 5-year average is the WNGSR published figure. Petroleum 5-year averages are the same-week mean of the five prior years of EIA weekly levels.",
+            "note": "Natural gas 5-year average is the WNGSR published figure. Petroleum and fuel ethanol 5-year averages are the same-week mean of the five prior years of EIA weekly levels.",
             "series": series,
         }, f, indent=1)
         f.write("\n")

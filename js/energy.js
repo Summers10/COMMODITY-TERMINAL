@@ -6,7 +6,7 @@ function renderEnergy(box){
     root.innerHTML = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Stocks</span>${provMark(['Source: EIA','Release: —','Last fetch: —'], null)}</div><p class="legend-line">${na()}</p></div>`;
     return;
   }
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Weekly stocks</span>${provMark(['EIA Weekly Petroleum Status Report Tables 1 and 4, and the Weekly Natural Gas Storage Report.', ...st.parts, 'Natural gas 5-year average and percent are the numbers WNGSR prints. Petroleum 5-year averages are computed from EIA weekly levels.'], st.stale)}</div>`;
+  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Weekly stocks</span>${provMark(['EIA Weekly Petroleum Status Report, psw01.2 and psw02.2, and the Weekly Natural Gas Storage Report.', 'Fuel ethanol production is thousand barrels per day. Fuel ethanol stocks are thousand barrels. Both are the published WPSR series.', ...st.parts, 'Natural gas 5-year average and percent are the numbers WNGSR prints. Petroleum and fuel ethanol 5-year averages are computed from EIA weekly levels.'], st.stale)}</div>`;
   html += `<table class="term-table bal-table">${fitColgroup([1.7,1,0.8,1,0.9,0.8,1])}<thead><tr><th>Item</th><th>Latest</th><th>w/w</th><th>Year ago</th><th title="computed from EIA weekly levels">5-yr avg</th><th>vs 5-yr</th><th>Week</th></tr></thead><tbody>`;
   ENERGY.series.forEach(s=>{
     if(!s || s.ok===false && s.value==null){
@@ -18,7 +18,6 @@ function renderEnergy(box){
     html += `<tr class="jump" data-key="${s.key}"><td>${s.label}</td><td class="latest">${fmt(s.value)}</td><td class="${dir(s.change)}">${s.change==null?na():signed(s.change,d)}</td><td>${fmt(s.year_ago)}</td><td>${s.avg5==null?na():Number(s.avg5).toLocaleString()}</td><td class="${dir(s.vs_avg5_pct)}">${s.vs_avg5_pct==null?na():signed(s.vs_avg5_pct,1)+'%'}</td><td>${s.period||na()}</td></tr>`;
   });
   html += `</tbody></table></div>`;
-  html += ethanolPanel(st);
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title" id="en-title">Level</span>${provMark(['Petroleum 5-yr range and avg are computed from EIA weekly levels. The natural gas band is the WNGSR published average and range when ngsstats.xls matches the table.', 'Lines: level, year ago, 5-yr avg. Band: 5-yr range.'], st.stale)}</div><div id="en-chart"></div></div>`;
   root.innerHTML = html;
   if(!window._enKey){
@@ -112,7 +111,7 @@ function drawEnergy(s){
       ? 'Level / year ago / 5-yr avg / 5-yr range. 5-yr range and avg are the figures WNGSR publishes for each week.'
       : 'Level / year ago / 5-yr avg / 5-yr range. 5-yr range and avg from EIA weekly levels.';
   }
-  const unit = (s.unit||'').toLowerCase().indexOf('bcf')>=0 ? 'Bcf' : 'million bbl';
+  const unit = chartUnit(s.unit);
   drawSeasonalChart(box, {
     rows, unit, label: s.label, decimals: s.decimals||0,
     tipId: 'en-tip', guideId: 'en-guide', probe: true
@@ -210,45 +209,15 @@ function drawSeasonalChart(box, opts){
     }
   }
 }
-function ethanolPanel(st){
-  const e = (typeof PROCESSING!=='undefined' && PROCESSING && PROCESSING.ethanol) || null;
-  if(!e || (!e.production && !e.stocks)) return '';
-  const p = e.production || {};
-  const s = e.stocks || {};
-  const lines = [
-    'EIA Weekly Petroleum Status Report.',
-    'Production is thousand barrels per day. Stocks are thousand barrels.',
-    'Release '+(e.release||'—')+'. Week of '+(p.week||s.week||'—')+'.',
-    'w/w and y/y are the change between published weeks. The 4-week average is the last four published weeks.',
-    e.production_url||''
-  ];
-  const fmt = v => v==null ? na() : Number(v).toLocaleString(undefined,{maximumFractionDigits:0});
-  const chg = v => v==null ? na() : signed(v, 0);
-  function row(label, unit, rec){
-    if(!rec || rec.value==null) return `<tr><td>${escHtml(label)}</td><td colspan="6" title="Not available">${na()}</td></tr>`;
-    return `<tr><td title="${escAttr(unit||'')}">${escHtml(label)}</td>`
-      + `<td class="latest">${fmt(rec.value)}</td>`
-      + `<td class="${dir(rec.wow)}">${chg(rec.wow)}</td>`
-      + `<td title="${escAttr(rec.year_ago_week||'')}">${fmt(rec.year_ago)}</td>`
-      + `<td class="${dir(rec.yoy)}">${chg(rec.yoy)}</td>`
-      + `<td>${fmt(rec.avg4)}</td>`
-      + `<td title="${escAttr(rec.week||'')}">${typeof deskDay==='function'?deskDay(rec.week):(rec.week||na())}</td></tr>`;
-  }
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Fuel ethanol</span>${provMark(lines, st && st.stale)}</div>`;
-  html += `<table class="term-table bal-table">${fitColgroup([1.7,1,0.8,1,0.8,0.8,1.1])}<thead><tr>`;
-  html += `<th>Item</th><th>Latest</th><th>w/w</th><th>Year ago</th><th title="Change from the published week 52 weeks earlier">y/y</th><th title="Average of the last four published weeks">4-wk</th><th>Week</th></tr></thead><tbody>`;
-  html += row('Production', e.production_unit, p);
-  html += row('Stocks', e.stocks_unit, s);
-  html += `</tbody></table></div>`;
-  return html;
+function chartUnit(unit){
+  const u = (unit||'').toLowerCase();
+  if(u.indexOf('bcf')>=0) return 'Bcf';
+  if(u.indexOf('per day')>=0) return 'kb/d';
+  if(u.indexOf('thousand')>=0) return 'kb';
+  return 'million bbl';
 }
 function ensureEnergy(box){
   const go = ()=>renderEnergy(box);
-  const jobs = [];
-  if(!ENERGY) jobs.push(fetch('data/energy.json').then(r=>r.json()).then(d=>{ ENERGY=d; }));
-  if(typeof PROCESSING==='undefined' || !PROCESSING){
-    jobs.push(fetch('data/processing.json').then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{ if(d) PROCESSING=d; }));
-  }
-  if(!jobs.length){ go(); return; }
-  Promise.all(jobs).then(go).catch(go);
+  if(ENERGY){ go(); return; }
+  fetch('data/energy.json').then(r=>r.json()).then(d=>{ ENERGY=d; go(); }).catch(go);
 }
