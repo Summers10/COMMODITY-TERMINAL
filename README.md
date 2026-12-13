@@ -24,7 +24,7 @@ A cell older than its cadence (WASDE and AAFC 45 days, the monthly Cattle on Fee
 
 ## Pages
 
-- Fundamentals opens first. The crop calendar and the monthly seasonal scores are at the top. One supply-and-demand table switches among World, the major exporters, and each origin. Export sales for that commodity, then the weather for its regions, sit underneath. Canola can switch the Canada sheet between USDA and CGC, and the CGC weekly table stays on the page.
+- Fundamentals opens first. The crop calendar and the monthly seasonal scores are at the top. One supply-and-demand table switches among World, the major exporters, and each origin. Export sales for that commodity sit underneath, then the processing table where one is published (soybean crush, soybean oil and meal, corn ethanol, wheat flour), then the weather for its regions. Canola can switch the Canada sheet between USDA and CGC, and the CGC weekly table stays on the page. Canola crush stays on the CGC sheet.
 - CFTC
 - Data is the last tab: the freshness table and the typed seasonal scores.
 
@@ -36,7 +36,8 @@ Add these in the repository Actions secrets if the workflow should refresh that 
 
 | Secret | Used by |
 | --- | --- |
-| `EIA_API_KEY` | Not used. Energy is read from the public WPSR and WNGSR files. |
+| `EIA_API_KEY` | Not used. Energy and fuel ethanol are read from the public WPSR files. |
+| `NASS_API_KEY` | Not used. Crush and flour are read from the published NASS text files. |
 | `FRED_API_KEY` | Not used. |
 
 ## Data
@@ -52,3 +53,4 @@ Each source has its own workflow in `.github/workflows`. A failure in one leaves
 | Fetch EIA energy | 15:45, 20:45, and 22:15 on weekdays; 16:30 Monday and Thursday; 18:30 Saturday. Wednesday petroleum and Thursday gas. | `data/energy.json` |
 | Fetch CGC canola | 22:30 Thursday, 14:30 Friday, 16:30 Saturday, 15:30 Monday; 16:30 on the 20th and 27th for AAFC. | `data/cgc.json`, `data/sd.json`, `data/aafc/` |
 | Fetch cattle | 21:20 weekdays, 16:20 Friday, 18:20 Saturday, 16:30 Monday and Tuesday. | `data/cattle.json` |
+| Fetch crush, ethanol, and flour | 15:45 and 18:30 Wednesday to Friday; 16:30 on the 1st–4th. EIA weekly ethanol, then the NASS month. | `data/processing.json` |

@@ -43,6 +43,7 @@ body.light{
 .tbtn:hover:not(.active){color:var(--amber)}
 #root{max-width:1280px;margin:0 auto;padding:22px}
 .sec-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:16px;font-size:15px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);padding:16px 0 9px;border-bottom:2px solid var(--amber);margin:24px 0 14px}
+.sec-asof{font-size:13px;font-weight:500;letter-spacing:.04em;text-transform:none;color:var(--text3)}
 .sec-score{letter-spacing:.04em;font-variant-numeric:tabular-nums;padding:1px 8px}
 #root > .sec-hdr:first-child{margin-top:0}
 .panel{border-bottom:2px solid var(--amber);margin-bottom:24px;overflow:visible}
@@ -1593,6 +1594,8 @@ function renderCommWeather(comm){
 function appendCommodityTail(root, comm){
   root.insertAdjacentHTML('beforeend', `<div id="comm-exports"></div>`);
   renderCommExports(comm);
+  root.insertAdjacentHTML('beforeend', `<div id="comm-desk"></div>`);
+  if(typeof renderDesk==='function') renderDesk(comm);
   root.insertAdjacentHTML('beforeend', `<div id="comm-weather"></div>`);
   renderCommWeather(comm);
 }
@@ -4030,6 +4033,7 @@ function renderMealInto(root){
 <link rel="stylesheet" href="terminal-tables.css">
 <script src="js/summary.js"></script>
 <script src="js/usda.js"></script>
+<script src="js/desk.js"></script>
 <script src="js/energy.js"></script>
 <script src="js/cattle.js"></script>
 <script>
