@@ -60,6 +60,11 @@ function slaughterBlock(s){
   html += `</tbody></table></div>`;
   return html;
 }
+function cutoutCells(price, change){
+  // AMS prints a daily change, not a week-ago or year-ago price. Those columns stay blank.
+  const daily = change==null ? '' : `<span title="Daily change, AMS boxed beef"> ${signed(change,2)} d/d</span>`;
+  return `<td class="latest">${Number(price).toFixed(2)}${daily}</td><td>${na()}</td><td>${na()}</td>`;
+}
 function priceBlock(C){
   const s = C.steer, c = C.cutout;
   let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cash and wholesale</span></div>`;
@@ -70,8 +75,8 @@ function priceBlock(C){
   } else html += `<tr><td>5-area live FOB steer</td><td colspan="3">${na()}</td></tr>`;
   html += `<tr><td>Feeder cattle index</td><td colspan="3">${na()}</td></tr>`;
   if(c){
-    html += `<tr><td>Choice cutout</td><td class="latest">${c.choice.toFixed(2)}</td><td class="${dir(c.choice_change)}">${signed(c.choice_change,2)} d/d</td><td>${na()}</td></tr>`;
-    html += `<tr><td>Select cutout</td><td class="latest">${c.select.toFixed(2)}</td><td class="${dir(c.select_change)}">${signed(c.select_change,2)} d/d</td><td>${na()}</td></tr>`;
+    html += `<tr><td>Choice cutout</td>${cutoutCells(c.choice, c.choice_change)}</tr>`;
+    html += `<tr><td>Select cutout</td>${cutoutCells(c.select, c.select_change)}</tr>`;
   } else html += `<tr><td>Boxed beef</td><td colspan="3">${na()}</td></tr>`;
   html += `</tbody></table></div>`;
   return html;
