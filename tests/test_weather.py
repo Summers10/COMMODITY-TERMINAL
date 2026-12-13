@@ -1,8 +1,12 @@
 """Parsers for the weather glance. No network."""
 from datetime import date
 
+from datetime import date, timedelta
+from pathlib import Path
+
 from scripts.fetch_weather import (
     REGIONS,
+    build_station,
     parse_enso_status,
     parse_nino_week,
     parse_usdm_csv,
@@ -49,6 +53,36 @@ def test_usdm_d1_is_the_cumulative_percent_and_the_weekly_change():
     assert got["d1_pct"] == 22.5
     assert got["change"] == -2.5
     assert got["week"] == "2026-11-17"
+
+
+def test_station_stores_high_and_low_for_each_window():
+    today = date.today()
+    series = {}
+    for offset, tmax, tmin in ((-1, 20, 8), (1, 24, 11), (8, 5, -2)):
+        series[(today + timedelta(days=offset)).isoformat()] = {"tmax": tmax, "tmin": tmin, "precip": 1}
+    got = build_station(
+        ("Canada", "Test", "Test region", 50.0, -100.0, None),
+        series,
+        {},
+        {"outlook_temp_dep_c": None, "outlook_precip_pct_normal": None},
+    )
+    assert got["temp_7d_hi_c"] == 20
+    assert got["temp_7d_lo_c"] == 8
+    assert got["temp_fc_1_7_hi_c"] == 24
+    assert got["temp_fc_1_7_lo_c"] == 11
+    assert got["temp_fc_8_14_hi_c"] == 5
+    assert got["temp_fc_8_14_lo_c"] == -2
+
+
+def test_page_shows_high_low_and_millimetres_not_the_14_day_column():
+    page = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+    assert "temp_fc_1_7_hi_c" in page
+    assert "temp_7d_hi_c" in page
+    assert "fmtMm(d.precip_90d_mm)" in page
+    assert "fmtMm(d.precip_fc_1_7_mm)" in page
+    assert "cols:['Hi / lo']" not in page
+    assert "Legend and method" not in page
+    assert "outlook_temp_dep_c" in page
 
 
 def test_percent_of_normal_does_not_invent_a_value():
