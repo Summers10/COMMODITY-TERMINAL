@@ -167,7 +167,19 @@
           "error": null,
           "note": "The latest reports do not print a provincial canola yield in bushels per acre."
         }
-      }
+      },
+      "crop_report_weights": [
+        {
+          "name": "Saskatchewan",
+          "yield_bu_ac": 38.3,
+          "pct": 67.3
+        },
+        {
+          "name": "Alberta",
+          "yield_bu_ac": 37.8,
+          "pct": 32.7
+        }
+      ]
     }
   ]
 }
