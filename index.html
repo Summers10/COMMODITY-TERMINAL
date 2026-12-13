@@ -34,8 +34,14 @@ body.light{
 .print-toggle{flex:0 0 auto;margin-left:14px;background:none;border:none;padding:0;color:var(--text3);font:600 13px 'Courier New',Courier,monospace;letter-spacing:.04em;cursor:pointer}
 .print-toggle:hover,.print-toggle[aria-pressed="true"]{color:var(--text2)}
 #page-tabs{flex-wrap:nowrap;max-width:100%}
-#usda-tools{max-width:1280px;margin:0 auto;padding:12px 22px 0;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+/* Commodity row sticks flush under the 48px page bar. It stays in flow, so sticking does not shift layout. */
+#usda-tools{position:sticky;top:48px;z-index:9;background:var(--bg);width:100%;margin:0;padding:0}
+#usda-tools-inner{max-width:1280px;margin:0 auto;padding:12px 22px 0;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
 #comm-toggle{flex-wrap:wrap;max-width:100%}
+#usda-page #root,
+#usda-page .sec-hdr,
+#usda-page .panel{scroll-margin-top:calc(48px + var(--comm-bar, 0px))}
+#cftc-page .panel,#summary-page .panel,#summary-page .sec-hdr{scroll-margin-top:48px}
 #conv-label{font-size:13px;color:var(--text3);letter-spacing:.04em;white-space:nowrap}
 .toggle{display:flex;border:1px solid var(--border2);border-radius:3px;overflow:hidden}
 .tbtn{padding:7px 15px;background:none;border:none;color:var(--text3);cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;transition:all .1s}
@@ -181,12 +187,14 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
   <div id="meta" class="page-stamp"></div>
 </div>
 <div id="usda-tools">
+  <div id="usda-tools-inner">
   <div class="toggle" id="comm-toggle"></div>
   <div class="toggle" id="unit-toggle">
     <button class="tbtn" data-u="mt">MT</button>
     <button class="tbtn" data-u="bu">BU</button>
   </div>
   <div id="conv-label"></div>
+  </div>
 </div>
 <div id="root"></div>
 </div>
@@ -1847,6 +1855,18 @@ function wireUsda(root){
   });
 }
 
+function syncCommBar(){
+  const bar = document.getElementById('usda-tools');
+  if(!bar) return;
+  document.documentElement.style.setProperty('--comm-bar', bar.offsetHeight+'px');
+}
+function scrollToCommodity(){
+  syncCommBar();
+  const root = document.getElementById('root');
+  if(!root) return;
+  void document.documentElement.offsetHeight;
+  root.scrollIntoView({block:'start', behavior:'auto'});
+}
 function initToggles(){
   const ct = document.getElementById('comm-toggle');
   ct.innerHTML = COMMS.map(c=>`<button class="tbtn${c===currentComm?' active':''}" data-c="${c}">${c==='Rapeseed/Canola'?'Canola':c}</button>`).join('');
@@ -1854,7 +1874,9 @@ function initToggles(){
     currentComm = b.dataset.c;
     ct.querySelectorAll('.tbtn').forEach(x=>x.classList.toggle('active', x===b));
     render();
+    scrollToCommodity();
   }));
+  syncCommBar();
 
   const ut = document.getElementById('unit-toggle');
   ut.querySelectorAll('.tbtn').forEach(b=>{
@@ -2138,6 +2160,7 @@ fetch('data/psd_data.json')
     updateUsdaMeta();
     initToggles();
     render();
+    syncCommBar();
     if(typeof loadPaceExtras==='function') loadPaceExtras();
     usdaReady = true;
     if(typeof checkSummaryReady === 'function') checkSummaryReady();
@@ -4123,6 +4146,7 @@ function openPage(page, comm){
     var ct = document.getElementById('comm-toggle');
     if(ct) ct.querySelectorAll('.tbtn').forEach(function(b){ b.classList.toggle('active', b.dataset.c===comm); });
     if(typeof render==='function') render();
+    if(typeof scrollToCommodity==='function') scrollToCommodity();
   }
   document.querySelectorAll('.page-tab').forEach(function(b){
     var on = b.dataset.page===page;
@@ -4137,6 +4161,7 @@ function openPage(page, comm){
   if(page==='cattle' && typeof ensureCattle==='function') ensureCattle();
   if(page==='cftc' && typeof fitCftcTable==='function') fitCftcTable();
 }
+window.addEventListener('resize', function(){ if(typeof syncCommBar==='function') syncCommBar(); });
 setTimeout(function(){
   var q = new URLSearchParams(location.search);
   if(q.get('bal') && q.get('comm')) balancePick[q.get('comm')] = q.get('bal');
