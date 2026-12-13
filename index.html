@@ -1816,8 +1816,27 @@ function usdaProv(asof){
   const s = usdaStatus(typeof currentComm==='undefined' ? 'Wheat' : currentComm);
   return provMark([...lead, 'Source: USDA PSD', ...s.parts, STU_DEF], s.stale);
 }
+function cftcReleaseDate(){
+  const raw = (typeof CFTC_DATA!=='undefined' && CFTC_DATA && CFTC_DATA._meta) ? CFTC_DATA._meta.release_date : null;
+  return parseAnyDate(raw);
+}
+function cftcAsOfText(){
+  const d = (typeof CFTC_DATA!=='undefined' && CFTC_DATA) ? latestCftcDate() : null;
+  return d ? fmtCaDate(d) : '';
+}
+function cftcDash(){
+  return '<span class="na" title="Not available" aria-label="Not available">—</span>';
+}
+function cftcStampHtml(){
+  const rel = (typeof CFTC_DATA!=='undefined' && CFTC_DATA) ? cftcReleaseDate() : null;
+  const asOf = cftcAsOfText();
+  const relHtml = rel ? escHtml(fmtCaDate(rel)) : cftcDash();
+  const asHtml = asOf ? escHtml(asOf) : cftcDash();
+  return 'Source release: '+relHtml+' · Positions as of: '+asHtml;
+}
 function cftcStatus(){
   const asOf = (typeof CFTC_DATA!=='undefined' && CFTC_DATA) ? latestCftcDate() : null;
+  const rel = (typeof CFTC_DATA!=='undefined' && CFTC_DATA) ? cftcReleaseDate() : null;
   const fetched = (typeof CFTC_DATA!=='undefined' && CFTC_DATA && CFTC_DATA._meta) ? CFTC_DATA._meta.fetched_at : null;
   const fetchDate = parseStamp(fetched);
   let stale = null;
@@ -1826,8 +1845,8 @@ function cftcStatus(){
     stale = (asOf ? ageDays(asOf) > STALE_CFTC_ASOF_DAYS : false) || (days!==null && days > STALE_WEEKLY_FETCH_DAYS);
   }
   return {parts:[
-    'Source release: —',
-    'Positions as of: '+(asOf ? fmtCaDate(asOf) : '—'),
+    'Source release: '+(rel ? fmtCaDate(rel) : 'Not available'),
+    'Positions as of: '+(asOf ? fmtCaDate(asOf) : 'Not available'),
     'Last fetch: '+fmtStamp(fetched)
   ], stale};
 }
@@ -2598,9 +2617,10 @@ function normaliseCftc(data){
 }
 const CFTC_PRINT_GROUPS = ['Grains','Oilseeds','Meats'];
 function buildCftcPrint(){
-  const when = latestCftcDate() ? fmtCaDate(latestCftcDate()) : '—';
+  const when = cftcAsOfText();
+  const asof = when ? `As of ${escHtml(when)}` : `As of ${cftcDash()}`;
   let html = `<div class="cftc-print"><div class="cftc-print-title">Commitments of Traders - Managed Money, Aggregated</div>`;
-  html += `<div class="cftc-print-sub">CFTC Disaggregated, futures and options combined. As of ${escHtml(when)}</div>`;
+  html += `<div class="cftc-print-sub">CFTC Disaggregated, futures and options combined. ${asof}</div>`;
   html += `<table class="term-table cftc-print-table">${fitColgroup([2.4,1.15,1.25,1.15,1.15,1.35,1.15])}<thead><tr>`;
   ['Market','Net position','Change in net','Gross long','Gross short','Open interest','OI change'].forEach(label=>{
     html += `<th>${label}</th>`;
@@ -2629,7 +2649,8 @@ function renderCftc(){
   root.innerHTML = '';
   const yrs = CFTC_DATA._meta?.years_history;
   const st = cftcStatus();
-  setMetaLines('cftc-meta', CFTC_DATA._meta?.fetched_at, st.parts.slice(0,2).join(' · '), st.stale);
+  const cftcMeta = document.getElementById('cftc-meta');
+  if(cftcMeta) cftcMeta.innerHTML = cftcStampHtml();
   if(cftcPrint){
     root.insertAdjacentHTML('beforeend', buildCftcPrint());
     return;
