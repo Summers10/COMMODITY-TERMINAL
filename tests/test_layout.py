@@ -121,3 +121,66 @@ def test_balance_sheet_columns_and_table_top_do_not_move():
                 browser.close()
     finally:
         httpd.shutdown()
+
+
+def test_commodity_selector_sticks_under_the_header():
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "position:sticky;top:48px;z-index:9" in page
+    assert "scroll-margin-top:calc(48px + var(--comm-bar, 0px))" in page
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    httpd = _server()
+    try:
+        with sync_playwright() as playwright:
+            browser = _launch(playwright)
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script("sessionStorage.setItem('pw-ok','1')")
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
+                page.wait_for_selector("#comm-toggle .tbtn")
+                header = page.locator("#topbar").bounding_box()
+                assert header["height"] == 48
+                page.evaluate("() => window.scrollTo(0, document.body.scrollHeight)")
+                page.wait_for_timeout(100)
+                stuck = page.evaluate(
+                    """() => {
+                      const bar = document.getElementById('usda-tools');
+                      const head = document.getElementById('topbar');
+                      const hb = head.getBoundingClientRect();
+                      const bb = bar.getBoundingClientRect();
+                      const bg = getComputedStyle(bar).backgroundColor;
+                      return {
+                        headTop: Math.round(hb.top),
+                        headBottom: Math.round(hb.bottom),
+                        barTop: Math.round(bb.top),
+                        z: getComputedStyle(bar).zIndex,
+                        bg,
+                        scroll: document.documentElement.scrollWidth <= document.documentElement.clientWidth
+                      };
+                    }"""
+                )
+                assert stuck["headTop"] == 0
+                assert stuck["barTop"] == stuck["headBottom"]
+                assert stuck["z"] == "9"
+                assert stuck["bg"] not in ("rgba(0, 0, 0, 0)", "transparent")
+                assert stuck["scroll"]
+                page.locator("#comm-toggle").get_by_role("button", name="Canola", exact=True).click()
+                page.wait_for_selector("#canada-source")
+                placed = page.evaluate(
+                    """() => {
+                      const root = document.getElementById('root');
+                      const bar = document.getElementById('usda-tools');
+                      return {
+                        rootTop: Math.round(root.getBoundingClientRect().top),
+                        barBottom: Math.round(bar.getBoundingClientRect().bottom),
+                        active: document.querySelector('#comm-toggle .tbtn.active').textContent.trim()
+                      };
+                    }"""
+                )
+                assert placed["active"] == "Canola"
+                assert abs(placed["rootTop"] - placed["barBottom"]) <= 2
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
