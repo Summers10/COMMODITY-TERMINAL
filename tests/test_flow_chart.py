@@ -68,3 +68,14 @@ process.stdout.write(JSON.stringify({
     assert got["secondCur"] is None
     assert got["pace"] is False
     assert abs(got["yoy"] - 10) < 1e-9
+
+
+def test_demand_panel_is_one_toggle_per_commodity():
+    desk = (ROOT / "js" / "desk.js").read_text(encoding="utf-8")
+    assert "function renderDemand" in desk
+    assert "Ethanol (NASS)" in desk
+    assert "demandRemember(comm, 'item'" in desk and "demandRemember(comm, 'mode'" in desk
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "renderDemand(comm)" in page
+    cgc = (ROOT / "js" / "usda.js").read_text(encoding="utf-8")
+    assert 'panel-title">CGC canola' in cgc
