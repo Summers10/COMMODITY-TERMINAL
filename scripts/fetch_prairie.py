@@ -17,10 +17,11 @@ import pdfplumber
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fetch_processing import get  # noqa: E402
 from prairie_reports import (  # noqa: E402
-    BU_PER_T,
     parse_alberta,
     parse_manitoba,
     parse_saskatchewan,
+    hover_text,
+    sheet_thousand_acres,
     statcan_canola_acres,
     weighted_canola,
 )
@@ -125,36 +126,16 @@ def fetch_manitoba():
     return latest
 
 
-def hover_text(provinces, weighted):
-    bits = []
-    for name in ("Saskatchewan", "Alberta", "Manitoba"):
-        rec = provinces.get(name) or {}
-        if rec.get("yield_bu_ac") is None:
-            bits.append(f"{name}: not available.")
-            continue
-        when = rec.get("report_date") or "undated"
-        bits.append(f"{name} {rec['yield_bu_ac']} bu/acre, report {when}.")
-    weights = []
-    for item in weighted.get("weights") or []:
-        pct = item["weight"] * 100
-        weights.append(f"{item['name']} {item['yield_bu_ac']} bu/acre on {item['area']:,.0f} acres ({pct:.1f}%)")
-    calc = "Calculated. " + "; ".join(weights) + "." if weights else "Calculated yield is not available."
-    year = weighted.get("area_year")
-    area = f" Weights are Statistics Canada table 32-10-0359 harvested canola area, {year}." if year else ""
-    prod = weighted.get("production_1000mt")
-    if prod is None:
-        prod_line = " Implied production is not available."
-    else:
-        who = ", ".join(item["name"] for item in weighted.get("weights") or [])
-        prod_line = (
-            f" Model estimate. Implied production {prod:,.1f} thousand tonnes "
-            f"from {who} only, acres times yield, converted at {BU_PER_T:.4f} bushels per tonne."
-        )
-    return calc + area + " " + " ".join(bits) + prod_line
+def load_sheet_acres():
+    path = os.path.join(ROOT, "data", "sd.json")
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as handle:
+        return sheet_thousand_acres(json.load(handle))
 
 
-def build(provinces, acres_year, acres):
-    weighted = weighted_canola(provinces, acres, acres_year)
+def build(provinces, acres_year, acres, national_thousand_acres=None):
+    weighted = weighted_canola(provinces, acres, acres_year, national_thousand_acres)
     text = hover_text(provinces, weighted)
     return {
         "yield_bu_ac": weighted["yield_bu_ac"],
@@ -190,7 +171,7 @@ def main():
     except Exception as exc:
         errors.append(f"StatCan: {exc}")
         print("  StatCan FAILED", exc, flush=True)
-    canola = build(provinces, acres_year, acres)
+    canola = build(provinces, acres_year, acres, load_sheet_acres())
     payload = {
         "fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "crop": "Canola",

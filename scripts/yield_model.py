@@ -24,6 +24,7 @@ from desk_parse import (  # noqa: E402
 )
 from fetch_processing import esmis_txt, get  # noqa: E402
 from not_released import skip_if_unreleased  # noqa: E402
+from prairie_reports import hover_text, national_production_1000mt  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "yield_model.json")
@@ -381,15 +382,25 @@ def _apply_prairie(row):
         return row
     canola = (json.load(open(path)).get("canola") or {})
     report = canola.get("yield_bu_ac")
+    area = row.get("harvested_area")
+    prod = national_production_1000mt(area, report)
+    note = hover_text(canola.get("provinces") or {}, {
+        "weights": canola.get("weights") or [],
+        "area_year": canola.get("area_year"),
+        "yield_bu_ac": report,
+        "missing": canola.get("missing") or [],
+        "national_thousand_acres": area,
+        "production_1000mt": prod,
+    })
     row["crop_report_yield_bu_ac"] = report
-    row["crop_report_production_1000mt"] = canola.get("production_1000mt")
-    row["crop_report_note"] = canola.get("note")
+    row["crop_report_production_1000mt"] = prod
+    row["crop_report_note"] = note
     row["crop_reports"] = (canola.get("provinces") or {})
     if report is None:
         return row
     row["yield_bu_ac"] = report
     row["yield_basis"] = "crop reports"
-    row["source"] = canola.get("note") or "Crop reports. Observed provincial yields, not the trend."
+    row["source"] = note
     return row
 
 

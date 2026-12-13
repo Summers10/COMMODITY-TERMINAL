@@ -453,3 +453,40 @@ process.stdout.write(JSON.stringify(out));
     assert got["domestic"] == 10501
     assert got["weeks"] == [27, 14, 10, 18]
     assert abs(got["cgc"]["projection"] - live["projection"]) < 1e-4
+
+
+def test_pace_uses_national_crop_report_production():
+    """Crop-report production is the stored national figure, not the acres passed in."""
+    area = 23242.7
+    yld = 38.14
+    factor = 2204.62 / 50
+    prod = round(area * yld / factor, 1)
+    note = (
+        "Model estimate. The yield is the SK/AB area-weighted average. "
+        "Manitoba printed no provincial yield."
+    )
+    model = {"rows": [{
+        "commodity": "Rapeseed/Canola", "country": "Canada", "year": "2026-2027",
+        "yield_bu_ac": yld, "crop_report_yield_bu_ac": yld,
+        "crop_report_production_1000mt": prod, "production_1000mt": 22537.5,
+        "crop_report_note": note,
+    }]}
+    got = pace_yield_production(model, "Rapeseed/Canola", "Canada", "2026-2027", 19670.1, factor)
+    assert got["production"] == prod
+    assert got["basis"] == "crop reports"
+    assert "Model estimate" in got["note"]
+    script = r"""
+const api = require('./js/pace.js');
+const model = {rows:[{
+  commodity:'Rapeseed/Canola', country:'Canada', year:'2026-2027',
+  yield_bu_ac:38.14, crop_report_yield_bu_ac:38.14,
+  crop_report_production_1000mt:%s, production_1000mt:22537.5,
+  crop_report_note:%s
+}]};
+const got = api.paceYieldProduction(model, 'Rapeseed/Canola', 'Canada', '2026-2027', 19670.1, %s, 'yield_bu_ac');
+process.stdout.write(JSON.stringify(got));
+""" % (prod, json.dumps(note), factor)
+    proc = subprocess.run(["node", "-e", script], cwd=ROOT, check=True, capture_output=True, text=True)
+    js = json.loads(proc.stdout)
+    assert js["production"] == prod
+    assert js["basis"] == "crop reports"

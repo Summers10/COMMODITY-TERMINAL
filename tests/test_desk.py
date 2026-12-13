@@ -313,17 +313,82 @@ def test_prairie_reports_read_the_printed_canola_yield():
     year, acres = statcan_canola_acres((root / "statcan_canola_area.csv").read_text())
     assert year == 2026
     assert acres["Saskatchewan"] == 13240600
-    got = weighted_canola(
-        {"Saskatchewan": sk, "Alberta": ab, "Manitoba": mb},
-        acres,
-        year,
-    )
+    provinces = {"Saskatchewan": sk, "Alberta": ab, "Manitoba": mb}
+    got = weighted_canola(provinces, acres, year)
     denom = 13240600 + 6429500
     exact = (38.3 * 13240600 + 37.8 * 6429500) / denom
     assert got["yield_bu_ac"] == round(exact, 2)
     assert got["missing"] == ["Manitoba"]
+    assert got["production_1000mt"] is None
+    national = 23242.7
+    canada = weighted_canola(provinces, acres, year, national)
+    assert canada["production_1000mt"] == round(national * canada["yield_bu_ac"] / BU_PER_T, 1)
     bushels = 38.3 * 13240600 + 37.8 * 6429500
-    assert abs(got["production_1000mt"] - bushels / BU_PER_T / 1000) < 0.05
+    provincial = bushels / BU_PER_T / 1000
+    assert abs(canada["production_1000mt"] - provincial) > 1000
+
+
+def test_crop_report_production_uses_the_national_area():
+    import json
+    from scripts.pace import pace_yield_production
+    from scripts.prairie_reports import (
+        BU_PER_T,
+        hover_text,
+        national_production_1000mt,
+        sheet_thousand_acres,
+    )
+    root = Path(__file__).resolve().parents[1]
+    sd = json.loads((root / "data" / "sd.json").read_text(encoding="utf-8"))
+    area = sheet_thousand_acres(sd)
+    assert area == 23242.7
+    yld = 38.14
+    prod = national_production_1000mt(area, yld)
+    assert prod == round(area * yld / BU_PER_T, 1)
+    assert abs(prod - 17013.1) > 2000
+    note = hover_text(
+        {},
+        {
+            "weights": [],
+            "yield_bu_ac": yld,
+            "missing": ["Manitoba"],
+            "national_thousand_acres": area,
+            "production_1000mt": prod,
+        },
+    )
+    assert "Model estimate" in note
+    assert "SK/AB area-weighted average" in note
+    assert "Manitoba printed no provincial yield" in note
+    assert "Saskatchewan, Alberta only" not in note
+    model = {"rows": [{
+        "commodity": "Rapeseed/Canola",
+        "country": "Canada",
+        "year": "2026-2027",
+        "yield_bu_ac": yld,
+        "yield_basis": "crop reports",
+        "crop_report_yield_bu_ac": yld,
+        "crop_report_production_1000mt": prod,
+        "production_1000mt": 22537.5,
+        "crop_report_note": note,
+    }]}
+    # Provincial acres must not replace the stored national production.
+    paced = pace_yield_production(
+        model, "Rapeseed/Canola", "Canada", "2026-2027", 19670.1, BU_PER_T,
+    )
+    assert paced["production"] == prod
+    assert paced["production"] != round(19670.1 * yld / BU_PER_T, 1)
+    assert "Model estimate" in paced["note"]
+    stored = json.loads((root / "data" / "yield_model.json").read_text(encoding="utf-8"))
+    row = next(
+        item for item in stored["rows"]
+        if item.get("commodity") == "Rapeseed/Canola" and item.get("country") == "Canada"
+    )
+    assert row["crop_report_production_1000mt"] == national_production_1000mt(
+        row["harvested_area"], row["crop_report_yield_bu_ac"],
+    )
+    assert row["harvested_area"] == area
+    assert "Model estimate" in row["crop_report_note"]
+    assert "SK/AB area-weighted average" in row["crop_report_note"]
+    assert "Manitoba printed no provincial yield" in row["crop_report_note"]
 
 
 def test_canola_uses_printed_bushels_and_converts_tonnes():

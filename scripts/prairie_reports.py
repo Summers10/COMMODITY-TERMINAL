@@ -16,6 +16,8 @@ from datetime import datetime
 LB_PER_T = 2204.62
 LB_PER_BU = 50
 BU_PER_T = LB_PER_T / LB_PER_BU
+# Same hectares-to-acres factor as the Canada yield row (scripts/yield_model.py).
+SHEET_ACRES_PER_HA = 2.47105
 
 MONTHS = {
     "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
@@ -174,8 +176,36 @@ def statcan_canola_acres(csv_bytes_or_text):
     return year, acres
 
 
-def weighted_canola(provinces, acres, year):
-    """Weight provincial yields by StatCan harvested area. Missing yields drop out."""
+def national_production_1000mt(thousand_acres, yield_bu):
+    """Canada production from the sheet's harvested area, not the provinces that printed a yield.
+
+    thousand_acres is the national harvested area already on the Canada sheet.
+    Yield is bushels per acre. The result is thousand tonnes at BU_PER_T.
+    """
+    if thousand_acres is None or yield_bu is None:
+        return None
+    return round(float(thousand_acres) * float(yield_bu) / BU_PER_T, 1)
+
+
+def sheet_thousand_acres(sd):
+    """National harvested area, thousand acres, the same figure the Canada sheet shows."""
+    crop = ((sd or {}).get("crops") or {}).get("canola") or {}
+    rec = (crop.get("years") or {}).get(crop.get("forecast_year")) or {}
+    if not isinstance(rec, dict):
+        return None
+    if rec.get("src") == "StatsCan" and rec.get("ac_harv") is not None:
+        return round(float(rec["ac_harv"]), 1)
+    if rec.get("ha_harv") is not None:
+        return round(float(rec["ha_harv"]) * SHEET_ACRES_PER_HA, 1)
+    return None
+
+
+def weighted_canola(provinces, acres, year, national_thousand_acres=None):
+    """Weight provincial yields by StatCan harvested area. Missing yields drop out.
+
+    production_1000mt is the national harvested area times that yield.
+    Provincial acres are the weights only.
+    """
     parts = []
     for name in ("Saskatchewan", "Alberta", "Manitoba"):
         rec = provinces.get(name) or {}
@@ -185,20 +215,52 @@ def weighted_canola(provinces, acres, year):
             "area": (acres or {}).get(name),
         })
     yield_bu, detail = area_weight(parts)
-    bushels = None
-    if detail:
-        bushels = sum(item["yield_bu_ac"] * item["area"] for item in detail)
-    production = None if bushels is None else bushels / BU_PER_T / 1000.0
+    rounded = None if yield_bu is None else round(yield_bu, 2)
     missing = [name for name in ("Saskatchewan", "Alberta", "Manitoba")
                if (provinces.get(name) or {}).get("yield_bu_ac") is None]
     return {
-        "yield_bu_ac": None if yield_bu is None else round(yield_bu, 2),
+        "yield_bu_ac": rounded,
         "calculated": True,
         "weights": detail,
         "area_year": year,
-        "production_1000mt": None if production is None else round(production, 1),
+        "national_thousand_acres": national_thousand_acres,
+        "production_1000mt": national_production_1000mt(national_thousand_acres, rounded),
         "missing": missing,
     }
+
+
+def hover_text(provinces, weighted):
+    """Method for the yield hover. Production uses the national sheet area."""
+    bits = []
+    for name in ("Saskatchewan", "Alberta", "Manitoba"):
+        rec = provinces.get(name) or {}
+        if rec.get("yield_bu_ac") is None:
+            bits.append(f"{name}: not available.")
+            continue
+        when = rec.get("report_date") or "undated"
+        bits.append(f"{name} {rec['yield_bu_ac']} bu/acre, report {when}.")
+    weights = []
+    for item in weighted.get("weights") or []:
+        pct = item["weight"] * 100
+        weights.append(f"{item['name']} {item['yield_bu_ac']} bu/acre on {item['area']:,.0f} acres ({pct:.1f}%)")
+    calc = "Calculated. " + "; ".join(weights) + "." if weights else "Calculated yield is not available."
+    year = weighted.get("area_year")
+    area = f" Weights are Statistics Canada table 32-10-0359 harvested canola area, {year}." if year else ""
+    national = weighted.get("national_thousand_acres")
+    yld = weighted.get("yield_bu_ac")
+    prod = weighted.get("production_1000mt")
+    if prod is None or national is None or yld is None:
+        prod_line = " Implied Canada production is not available."
+    else:
+        missing_mb = "Manitoba" in (weighted.get("missing") or [])
+        mb = " Manitoba printed no provincial yield." if missing_mb else ""
+        prod_line = (
+            f" Model estimate. Implied production {prod:,.1f} thousand tonnes is "
+            f"{float(national):,.1f} thousand acres, the national harvested area on the sheet, "
+            f"times {yld} bu/acre, converted at {BU_PER_T:.4f} bushels per tonne. "
+            f"The yield is the SK/AB area-weighted average.{mb}"
+        )
+    return calc + area + " " + " ".join(bits) + prod_line
 
 
 def production_1000mt(acres, yield_bu):

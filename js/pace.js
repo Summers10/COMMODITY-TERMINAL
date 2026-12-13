@@ -75,10 +75,12 @@
     const yld = num(found[yieldKey||'yield_bu_ac']);
     if(yld==null) return null;
     const basis = found.yield_basis || '';
-    const note = basis==='crop reports'
-      ? ('Crop reports. Observed provincial yields, not the trend. '+(found.source||''))
-      : (found.source || 'Trend yield. No crop-report yield was available.');
-    return {yield_per_ac:yld, production:modelProduction(area1000Ac, yld, perUnit), note:note, basis:basis};
+    const stored = basis==='crop reports' ? num(found.crop_report_production_1000mt) : null;
+    const production = stored!=null ? stored : modelProduction(area1000Ac, yld, perUnit);
+    const note = found.source || (basis==='crop reports'
+      ? 'Model estimate.'
+      : 'Trend yield. No crop-report yield was available.');
+    return {yield_per_ac:yld, production:production, note:note, basis:basis};
   }
   function paceBalance(bs, pr, im, dc, ex, supply){
     const parts = {bs:num(bs), pr:num(pr), im:num(im), dc:num(dc), ex:num(ex)};
@@ -296,7 +298,7 @@
     }
     if(!found) return null;
     const out = {source: found.source||'', as_of: found.as_of||found.asOf||''};
-    ['yield_bu_ac','yield_lb_ac','production_1000mt'].forEach(key=>{
+    ['yield_bu_ac','yield_lb_ac','production_1000mt','crop_report_production_1000mt'].forEach(key=>{
       const n = num(found[key]);
       if(n!=null) out[key] = n;
     });
