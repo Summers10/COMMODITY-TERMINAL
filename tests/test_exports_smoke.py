@@ -16,7 +16,8 @@ def test_export_views_fall_back_and_report_a_draw_error():
     desk = (ROOT / "js" / "desk.js").read_text(encoding="utf-8")
     assert 'id="exports-page"' not in page and 'data-page="exports"' not in page
     assert "if(page==='exports') page = 'usda'" in page
-    assert "buildCommodityExportSummary" in page
+    assert "buildCommodityExportSummary" not in page
+    assert 'data-slice="summary"' not in desk
     assert "function demandSlice" in desk
     assert "function refreshExportViews" in page
     assert "function ensureExportHistory" in page
@@ -165,7 +166,7 @@ def test_exports_tables_render_corn_and_soybean_rows():
 
                 page.evaluate(
                     """() => {
-                      localStorage.setItem('demand-slice:Soybeans', 'destinations');
+                      localStorage.setItem('demand-slice:Soybeans', 'summary');
                       localStorage.setItem('demand-slice:Wheat', 'not-a-view');
                       localStorage.setItem('demand-item:Soybeans', 'exports');
                       localStorage.setItem('demand-mode:Soybeans', 'table');
@@ -174,30 +175,30 @@ def test_exports_tables_render_corn_and_soybean_rows():
                 page.locator("#comm-toggle").get_by_role("button", name="Soybeans", exact=True).click()
                 page.wait_for_function(
                     """() => {
-                      const view = document.querySelector('#comm-exports .demand-view[data-item="exports"][data-slice="destinations"]:not(.is-off)');
+                      const view = document.querySelector('#comm-exports .demand-view[data-slice="weeks"][data-mode="table"]:not(.is-off)');
                       if(!view) return false;
-                      const text = (view.innerText || '').replace(/,/g, '');
-                      return view.querySelectorAll('tbody tr').length >= 3 && /\\d{4,}/.test(text)
-                        && localStorage.getItem('demand-slice:Soybeans')==='destinations';
+                      const text = view.innerText || '';
+                      const headers = [...view.querySelectorAll('thead th')].map(th => th.textContent.replace(/\\s+/g, ' ').trim());
+                      return localStorage.getItem('demand-slice:Soybeans')==='weeks'
+                        && view.querySelectorAll('table').length === 1
+                        && headers[0].startsWith('Week Ending')
+                        && headers.slice(1).join('|') === 'Net Sales (Wk)|Outstanding Sales|Accum. Exports (YTD)|Total Commitment|Accum. Exports YoY|Total Commitment YoY'
+                        && !/metric tons|year ago|ly cumulative/i.test(text)
+                        && view.querySelectorAll('tbody tr').length >= 8;
                     }""",
                     timeout=20000,
                 )
-                page.locator("#comm-exports .demand-slice").get_by_role("button", name="Week over week", exact=True).click()
+                page.locator("#comm-exports .demand-slice").get_by_role("button", name="Destinations", exact=True).click()
                 page.wait_for_function(
                     """() => {
-                      const view = document.querySelector('#comm-exports .demand-view[data-slice="weeks"][data-mode="table"]:not(.is-off)');
+                      const view = document.querySelector('#comm-exports .demand-view[data-item="exports"][data-slice="destinations"]:not(.is-off)');
                       if(!view) return false;
                       const text = (view.innerText || '').replace(/,/g, '');
-                      return /net sales/i.test(text) && view.querySelectorAll('tbody tr').length >= 8 && /\\d{5,}/.test(text);
-                    }"""
+                      return view.querySelectorAll('tbody tr').length >= 3 && /\\d{4,}/.test(text);
+                    }""",
+                    timeout=20000,
                 )
-                page.locator("#comm-exports .demand-slice").get_by_role("button", name="Summary", exact=True).click()
-                page.wait_for_function(
-                    """() => {
-                      const view = document.querySelector('#comm-exports .demand-view[data-slice="summary"]:not(.is-off)');
-                      return !!view && /SOYBEANS/.test(view.innerText || '') && /\\d{5,}/.test((view.innerText || '').replace(/,/g, ''));
-                    }"""
-                )
+                assert page.locator("#comm-exports .demand-slice").get_by_role("button", name="Summary").count() == 0
                 page.locator("#comm-toggle").get_by_role("button", name="Wheat", exact=True).click()
                 page.wait_for_function(
                     """() => {

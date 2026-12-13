@@ -3767,35 +3767,6 @@ function buildExportsSummaryTable(){
   return html;
 }
 
-function buildCommodityExportSummary(commName){
-  const comm = (EXPORTS_DATA.commodities || {})[commName];
-  const t = comm && comm.total;
-  const cols = [
-    {label:'Net Sales (Wk)'},
-    {label:'Outstanding Sales'},
-    {label:'Accum. Exports (YTD)'},
-    {label:'Total Commitment'},
-    {label:'Accum. Exports YoY'},
-    {label:'Total Commitment YoY'},
-  ];
-  let html = `<table class="term-table exp-table">${fitColgroup([2.2,1,1,1.15,1.15,1,1])}<thead><tr><th>Commodity</th>`;
-  cols.forEach(c=>{ html += `<th>${c.label}</th>`; });
-  html += `</tr></thead><tbody>`;
-  if(!t){
-    html += `<tr><td colspan="${cols.length+1}">${na()}</td></tr></tbody></table>`;
-    return html;
-  }
-  html += `<tr class="exp-latest"><td>${escHtml(commName)}</td>`;
-  html += `<td class="${t.net_sales>=0?'cftc-up':'cftc-dn'}">${expFmt(t.net_sales)}</td>`;
-  html += `<td>${expFmt(t.outstanding_sales)}</td>`;
-  html += `<td>${expFmt(t.accumulated_exports)}</td>`;
-  html += `<td>${expFmt(t.total_commitment)}</td>`;
-  html += `<td class="${t.yoy_accum_exports_pct>=0?'cftc-up':'cftc-dn'}">${expSignedPct(t.yoy_accum_exports_pct)}</td>`;
-  html += `<td class="${t.yoy_total_commitment_pct>=0?'cftc-up':'cftc-dn'}">${expSignedPct(t.yoy_total_commitment_pct)}</td>`;
-  html += `</tr></tbody></table>`;
-  return html;
-}
-
 // Week over Week: one row per weekly report for the selected commodity, same columns as the summary table above,
 // so you can see how exports have developed through the marketing year. Rows come from the history kept by
 // fetch_exports.py (rebuilt from earlier saved runs, then one new week at a time).
