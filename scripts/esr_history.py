@@ -17,6 +17,7 @@ import re
 import urllib.parse
 import urllib.request
 from collections import defaultdict
+from datetime import date, timedelta
 
 try:
     from scripts.pace import esr_week
@@ -363,3 +364,150 @@ def merge_public_history(weeks, rows):
             dest[name] = rec
             added += 1
     return added
+
+
+# The AgTransport backfill is wheat, corn, and soybeans from June 2020.
+# These commodities are on the same FAS report but were never copied into
+# that window, so the year-ago column has nothing to match.
+BACKFILL_NAMES = (
+    "ALL UPLAND COTTON",
+    "COTTON - AMERICAN PIMA - RAW, EXTRA LONG STAPLE",
+    "COTTON - UPLAND RAW, 1 1/16 INCHES AND OVER",
+    "COTTON - UPLAND RAW, 1 INCH UP TO 1 1/16 INCHES",
+    "COTTON - UPLAND - RAW, UNDER 1 INCH",
+    "SOYBEAN CAKE AND MEAL",
+    "SOYBEAN OIL",
+    "COTTONSEED",
+    "COTTONSEED CAKE AND MEAL",
+    "COTTONSEED OIL",
+)
+
+
+def year_token(label):
+    years = re.findall(r"\d{4}", str(label or ""))
+    if len(years) < 2:
+        return None
+    return years[0] + "/" + years[1]
+
+
+def _history_start(weeks, name):
+    dates = [key[:10] for key, comms in weeks.items() if isinstance(comms.get(name), dict)]
+    return min(dates) if dates else None
+
+
+def _record_from_historical(row):
+    """One published national week. A missing FAS figure stays null."""
+    acc = _whole(row.get("accumulatedExport"))
+    outs = _whole(row.get("outstandingSales"))
+    week = row.get("weekNumber")
+    return {
+        "net_sales": _whole(row.get("netSales")),
+        "weekly_exports": _whole(row.get("weeklyExport")),
+        "outstanding_sales": outs,
+        "accumulated_exports": acc,
+        "total_commitment": None if acc is None or outs is None else acc + outs,
+        "yoy_accum_exports_pct": None,
+        "yoy_total_commitment_pct": None,
+        "mkt_year": row.get("myDefinition"),
+        "mkt_year_week": int(week) if week is not None else None,
+    }
+
+
+def _yoy_from_prior(rec, by_week):
+    week = rec.get("mkt_year_week")
+    label = rec.get("mkt_year")
+    if week is None or not label:
+        return
+    prior = by_week.get((shift_marketing_year(label), int(week)))
+    if not prior:
+        return
+    prev_acc = _whole(prior.get("accumulatedExport"))
+    prev_out = _whole(prior.get("outstandingSales"))
+    prev_tot = None if prev_acc is None or prev_out is None else prev_acc + prev_out
+    if rec.get("accumulated_exports") is not None and prev_acc not in (None, 0):
+        rec["yoy_accum_exports_pct"] = (float(rec["accumulated_exports"]) - float(prev_acc)) / abs(float(prev_acc)) * 100
+    if rec.get("total_commitment") is not None and prev_tot not in (None, 0):
+        rec["yoy_total_commitment_pct"] = (float(rec["total_commitment"]) - float(prev_tot)) / abs(float(prev_tot)) * 100
+
+
+def _stored(weeks, day, token, name, label):
+    plain = weeks.get(day, {}).get(name)
+    if isinstance(plain, dict) and plain.get("mkt_year") == label:
+        return plain
+    if not token:
+        return None
+    hashed = weeks.get(f"{day}#{token}", {}).get(name)
+    if isinstance(hashed, dict) and hashed.get("mkt_year") == label:
+        return hashed
+    return None
+
+
+def backfill_published_weeks(weeks, names=BACKFILL_NAMES, start=None, end=None, rows_by_name=None):
+    """Copy published weeks that the grain backfill never stored.
+
+    The window matches corn and soybeans: from June 2020 through the latest
+    week already on file. A week that already has net sales and weekly exports
+    is left alone. A figure the historical report does not contain stays null.
+    """
+    start = start or START[:10]
+    if end is None:
+        dated = [key[:10] for key in weeks if len(key) >= 10]
+        end = max(dated) if dated else start
+    opened = date.fromisoformat(start) + timedelta(days=14)
+    pending = []
+    for name in names:
+        first = _history_start(weeks, name)
+        if first is None or date.fromisoformat(first) > opened:
+            pending.append(name)
+    if not pending:
+        return []
+    if rows_by_name is None:
+        ids = commodity_ids()
+        rows_by_name = {}
+        for name in pending:
+            if name not in ids:
+                continue
+            rows_by_name[name] = download_historical(ids[name])
+    notes = []
+    for name in pending:
+        rows = rows_by_name.get(name)
+        if not rows:
+            notes.append(f"{name}: not in the FAS weekly historical report")
+            continue
+        _by_date, by_week = _index_historical(rows)
+        added = 0
+        empty = []
+        last = ""
+        for row in rows:
+            day = str(row.get("weekEndingDate") or "")[:10]
+            label = row.get("myDefinition")
+            if day:
+                last = max(last, day)
+            if not day or not label or day < start or day > end:
+                continue
+            if row.get("weeklyExport") is None or row.get("netSales") is None:
+                empty.append(day)
+            token = year_token(label)
+            existing = _stored(weeks, day, token, name, label)
+            rec = _record_from_historical(row)
+            _yoy_from_prior(rec, by_week)
+            if existing is not None:
+                if not _blank(existing):
+                    continue
+                for field, value in rec.items():
+                    if existing.get(field) is None and value is not None:
+                        existing[field] = value
+                added += 1
+                continue
+            plain = weeks.get(day, {}).get(name)
+            if plain is None:
+                weeks.setdefault(day, {})[name] = rec
+            else:
+                weeks.setdefault(f"{day}#{token}", {})[name] = rec
+            added += 1
+        notes.append(f"{name}: {added} published weeks, history ends {last or '—'}")
+        if empty:
+            notes.append(f"{name}: FAS left net sales or weekly exports empty on {', '.join(empty[:8])}")
+        if last and last < end:
+            notes.append(f"{name}: no published week after {last}")
+    return notes

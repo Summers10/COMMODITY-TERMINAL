@@ -1,9 +1,10 @@
 """The public AgTransport file is the FAS report, summed to a national total."""
 import json
+import re
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
-from scripts.esr_history import merge_public_history, repair_partial_weeks, rows_to_weeks
+from scripts.esr_history import backfill_published_weeks, merge_public_history, repair_partial_weeks, rows_to_weeks
 from scripts.pace import build_series_pace, fas_shares
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -235,3 +236,132 @@ def test_current_and_prior_years_publish_weekly_exports_and_net_sales():
     assert hist["weeks"]["2026-10-01"]["SOYBEAN OIL"]["mkt_year"] == "Oct 2026/Sep 2027"
     assert hist["weeks"]["2026-09-03"]["ALL UPLAND COTTON"]["weekly_exports"] == 177774
     assert hist["weeks"]["2026-09-24"]["WHEAT - DURUM"]["weekly_exports"] == 0
+
+
+def test_backfill_copies_published_weeks_and_leaves_gaps_and_complete_rows():
+    weeks = {
+        "2026-09-03": {
+            "SOYBEAN OIL": {
+                "net_sales": 83,
+                "weekly_exports": 798,
+                "outstanding_sales": 1,
+                "accumulated_exports": 361143,
+                "total_commitment": 361144,
+                "mkt_year": "Oct 2025/Sep 2026",
+                "mkt_year_week": 49,
+                "yoy_accum_exports_pct": -66.2,
+                "yoy_total_commitment_pct": -65.7,
+            }
+        }
+    }
+    rows = [
+        {
+            "weekEndingDate": "2019-06-06T00:00:00",
+            "myDefinition": "Oct 2018/Sep 2019",
+            "weekNumber": 36,
+            "weeklyExport": 4,
+            "netSales": 2,
+            "outstandingSales": 10,
+            "accumulatedExport": 50,
+        },
+        {
+            "weekEndingDate": "2020-06-04T00:00:00",
+            "myDefinition": "Oct 2019/Sep 2020",
+            "weekNumber": 36,
+            "weeklyExport": 10,
+            "netSales": 5,
+            "outstandingSales": 20,
+            "accumulatedExport": 100,
+        },
+        {
+            "weekEndingDate": "2025-10-02T00:00:00",
+            "myDefinition": "Oct 2024/Sep 2025",
+            "weekNumber": 53,
+            "weeklyExport": None,
+            "netSales": 0,
+            "outstandingSales": 0,
+            "accumulatedExport": 50,
+        },
+        {
+            "weekEndingDate": "2026-09-03T00:00:00",
+            "myDefinition": "Oct 2025/Sep 2026",
+            "weekNumber": 49,
+            "weeklyExport": 1,
+            "netSales": 1,
+            "outstandingSales": 1,
+            "accumulatedExport": 1,
+        },
+    ]
+    notes = backfill_published_weeks(
+        weeks, ("SOYBEAN OIL",), start="2020-06-01", end="2026-12-03",
+        rows_by_name={"SOYBEAN OIL": rows},
+    )
+    added = weeks["2020-06-04"]["SOYBEAN OIL"]
+    assert added["weekly_exports"] == 10
+    assert added["accumulated_exports"] == 100
+    assert added["total_commitment"] == 120
+    assert added["yoy_accum_exports_pct"] == 100
+    assert "2019-06-06" not in weeks
+    gap = weeks["2025-10-02"]["SOYBEAN OIL"]
+    assert gap["weekly_exports"] is None
+    assert gap["net_sales"] == 0
+    assert gap["accumulated_exports"] == 50
+    assert weeks["2026-09-03"]["SOYBEAN OIL"]["weekly_exports"] == 798
+    assert any("no published week after" in note for note in notes)
+    again = backfill_published_weeks(
+        weeks, ("SOYBEAN OIL",), start="2020-06-01", end="2026-12-03",
+        rows_by_name={"SOYBEAN OIL": rows},
+    )
+    assert again == []
+
+
+def _week_number(key, rec):
+    stored = rec.get("mkt_year_week")
+    if stored is not None:
+        return int(stored)
+    from scripts.pace import esr_week
+    number = esr_week(key[:10], rec.get("mkt_year"))
+    return None if number is None else int(number)
+
+
+def test_cotton_meal_and_oil_cover_the_prior_marketing_year():
+    """A missing prior year is what leaves the year-ago column as a dash."""
+    hist = json.loads((ROOT / "data" / "export_sales_history.json").read_text())
+    weeks = hist["weeks"]
+    covered = ("ALL UPLAND COTTON", "SOYBEAN CAKE AND MEAL", "SOYBEAN OIL")
+    for name in covered:
+        by_year = {}
+        latest = None
+        for key, comms in weeks.items():
+            rec = comms.get(name)
+            if not isinstance(rec, dict) or not rec.get("mkt_year"):
+                continue
+            by_year.setdefault(rec["mkt_year"], []).append((key, rec))
+            if latest is None or key[:10] > latest[0]:
+                latest = (key[:10], rec["mkt_year"])
+        current = latest[1]
+        prior = re.sub(r"\d{4}", lambda match: str(int(match.group(0)) - 1), current)
+        assert prior in by_year, name
+        prior_weeks = {}
+        for key, rec in by_year[prior]:
+            number = _week_number(key, rec)
+            if number is not None:
+                prior_weeks[number] = rec
+        assert min(prior_weeks) <= 1, name
+        assert len(prior_weeks) >= 50, (name, len(prior_weeks))
+        missing = []
+        for key, rec in by_year[current]:
+            number = _week_number(key, rec)
+            if number is None or number > max(prior_weeks):
+                continue
+            prev = prior_weeks.get(number)
+            if prev is None:
+                missing.append(f"{name} week {number} has no year-ago")
+                continue
+            for field in ("weekly_exports", "net_sales", "accumulated_exports"):
+                if prev.get(field) is None:
+                    missing.append(f"{name} week {number} year-ago {field}")
+        assert missing == []
+    # Cottonseed oil's published history stops in October 2025.
+    oil = weeks["2026-09-03"]["COTTONSEED OIL"]
+    assert oil["weekly_exports"] is None
