@@ -546,7 +546,7 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
   // prior-WASDE cells for one row; a total is only compared when every component exists in BOTH vintages
   function priorCellsFor(row, latestRec, mode){
     if(mode==='blank') return `<td class="grp-l">${na()}</td><td>${na()}</td>`;
-    if(mode==='pace') return balancePaceCells(comm, row, latestRec, pacePack, valFromYd);
+    if(mode==='pace') return balancePaceCells(comm, row, latestRec, pacePack, valFromYd, row.type==='stu_pctile' ? displayVal(row, latestYear) : null);
     const priorRec = latestRec && latestRec._p ? latestRec._p : null;
     const blank = `<td class="grp-l prior">${na()}</td><td class="prior">${na()}</td>`;
     if(row.type==='stu_pctile' || !priorRec) return blank;
@@ -1493,7 +1493,7 @@ function statcanBalanceHtml(){
     const curL = canadaLine(Y[fc], row), pvL = canadaLine(P, row);
     const cur = canadaShown(curL.v, row), pv = canadaShown(pvL.v, row);
     if(paceOn){
-      body += (typeof canadaPacePair==='function' ? canadaPacePair(row, canPack, cur) : `<td class="grp-l">${na()}</td><td>${na()}</td>`)+`</tr>`;
+      body += (typeof canadaPacePair==='function' ? canadaPacePair(row, canPack, curL.v) : `<td class="grp-l">${na()}</td><td>${na()}</td>`)+`</tr>`;
       return;
     }
     const chg = (cur!=null && pv!=null) ? cur-pv : null;

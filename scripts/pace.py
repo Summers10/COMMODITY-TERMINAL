@@ -121,6 +121,32 @@ def canola_domestic(dom, fi, crush):
     return dom_n - fi_n + crush_n
 
 
+def pace_domestic(published, component, pace):
+    """Swap one component inside domestic use. A missing pace keeps the published total."""
+    published_n = _num(published)
+    if published_n is None:
+        return None
+    component_n, pace_n = _num(component), _num(pace)
+    if component_n is None or pace_n is None:
+        return published_n
+    return published_n - component_n + pace_n
+
+
+def pace_balance(bs, pr, im, dc, ex, supply=None):
+    """Ending stocks are supply minus total use. Production is never a pace input."""
+    parts = {"bs": _num(bs), "pr": _num(pr), "im": _num(im), "dc": _num(dc), "ex": _num(ex)}
+    if any(v is None for v in parts.values()):
+        return None
+    summed = parts["bs"] + parts["pr"] + parts["im"]
+    supply_n = _num(supply)
+    supply_v = summed if supply_n is None else supply_n
+    use = parts["dc"] + parts["ex"]
+    if not use:
+        return {"supply": supply_v, "use": use, "end": None, "stu": None}
+    end = supply_v - use
+    return {"supply": supply_v, "use": use, "end": end, "stu": end / use * 100.0}
+
+
 def first_thursday(year, month):
     first = date(int(year), int(month), 1)
     offset = (calendar.THURSDAY - first.weekday()) % 7
@@ -477,13 +503,17 @@ def nass_use_pace(model, commodity):
     if implied is None or row.get("unit") != "million bu":
         return None
     seasons = pace.get("share_years")
-    note = spec[1] + ". This is not all of domestic use, so ending stocks stay on the published domestic-use figure."
+    per = _BU_PER_MT[commodity]
+    forecast = _num(pace.get("forecast"))
+    note = spec[1] + ". This replaces only that component inside domestic use, not all of domestic use."
     if isinstance(seasons, list) and len(seasons) != 5:
         note += f" The average uses {len(seasons)} seasons."
     return {
-        "value_1000mt": implied * 1000.0 / _BU_PER_MT[commodity],
+        "value_1000mt": implied * 1000.0 / per,
+        "forecast_1000mt": None if forecast is None else forecast * 1000.0 / per,
         "million_bu": implied,
         "replaces_domestic": False,
+        "label": spec[1],
         "source": block.get("source") or "",
         "as_of": block.get("release") or "",
         "note": note,

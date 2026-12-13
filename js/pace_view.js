@@ -119,33 +119,38 @@ function modelProduction(comm, model){
   if(comm==='Cotton' || comm==='Coffee') return null;
   return model.production_1000mt;
 }
+function thousandNote(v){
+  if(v==null || isNaN(v)) return '';
+  return Math.round(v).toLocaleString()+' thousand tonnes';
+}
 function usPacePack(comm, country, year){
   const rec = DATA && DATA[comm] && DATA[comm][country] && DATA[comm][country][year];
   if(!rec) return null;
-  const model = (typeof yieldLookup==='function') ? yieldLookup(YIELD_MODEL, comm, country, year) : null;
-  const note = modelNote(model);
+  const bs = getRaw(rec,'bs'), pr = getRaw(rec,'pr'), im = getRaw(rec,'im');
+  const dcPub = getRaw(rec,'dc'), exPub = getRaw(rec,'ex');
   const name = FAS_BALANCE[comm];
   const exp = name ? seriesProjection1000(name, wasdeForecast1000(name)) : null;
-  const explicit = (typeof processingLookup==='function') ? processingLookup(PROCESSING, comm, country, year) : null;
-  const nass = (!explicit && typeof nassUsePace==='function') ? nassUsePace(PROCESSING, comm) : null;
-  const proc = explicit || nass;
-  const pr = modelProduction(comm, model);
-  const ex = exp && exp.v!=null ? exp.v : null;
-  const ended = paceEnding({
-    bs:getRaw(rec,'bs'), pr:pr, im:getRaw(rec,'im'),
-    dc: domesticForEnding(getRaw(rec,'dc'), explicit), ex:ex
-  });
-  const endNote = 'Beginning stocks, imports and domestic use stay at the published estimates where no pace figure replaces them. Production is the yield model and exports are the seasonal projection.';
-  const yld = modelYield(comm, model);
+  const exSub = !!(exp && exp.v!=null && !exp.early);
+  const ex = exSub ? exp.v : exPub;
+  const nass = (typeof nassUsePace==='function') ? nassUsePace(PROCESSING, comm) : null;
+  const dcSub = !!(nass && nass.forecast_1000mt!=null && nass.value_1000mt!=null && dcPub!=null);
+  const dc = dcSub ? paceDomestic(dcPub, nass.forecast_1000mt, nass.value_1000mt) : dcPub;
+  const ended = paceBalance(bs, pr, im, dc, ex);
+  const substituted = exSub || dcSub;
+  const bits = [];
+  if(exSub) bits.push('exports are the seasonal projection of FAS shipments');
+  if(dcSub) bits.push('domestic use keeps the published total, with '+nass.label+' replaced by its pace');
+  if(!bits.length) bits.push('no pace figure replaced a published line');
+  const flow = bits[0].charAt(0).toUpperCase()+bits.join(', and ').slice(1)+'. Ending stocks are supply minus total use.';
+  const dcNote = dcSub
+    ? 'Published domestic use minus the WASDE '+nass.label.toLowerCase()+' ('+thousandNote(nass.forecast_1000mt)+'), plus the pace ('+thousandNote(nass.value_1000mt)+'). '+(nass.note||'')
+    : '';
   return {
-    yield: yld==null ? null : {v:yld, kind:'model', note:note||'Yield model.'},
-    pr: pr==null ? null : {v:pr, kind:'model', note:note||'Yield model.'},
-    ex: exp,
-    dc: proc ? {v:proc.value_1000mt, kind:'calculated', note:[proc.source, proc.as_of, proc.note].filter(Boolean).join('. ').replace(/\.\./g, '.')||'Processing pace.'} : null,
-    supply: ended ? {v:ended.supply, kind:'calculated', note:endNote} : null,
-    use: ended ? {v:ended.use, kind:'calculated', note:endNote} : null,
-    es: ended && ended.end!=null ? {v:ended.end, kind:'calculated', note:endNote} : null,
-    stu: ended && ended.stu!=null ? {v:ended.stu, kind:'calculated', note:endNote} : null
+    ex: exSub ? {v:ex, implied:true, note:'Seasonal projection of FAS shipments replaced the published export estimate.'} : null,
+    dc: dcSub ? {v:dc, implied:true, note:dcNote} : null,
+    use: substituted && ended ? {v:ended.use, implied:true, note:flow} : null,
+    es: substituted && ended && ended.end!=null ? {v:ended.end, implied:true, note:flow} : null,
+    stu: substituted && ended && ended.stu!=null ? {v:ended.stu, implied:true, note:flow} : null
   };
 }
 function paceItemForRow(comm, row, pack){
@@ -163,22 +168,31 @@ function paceItemForRow(comm, row, pack){
   }
   return null;
 }
-function balancePaceCells(comm, row, latestRec, pacePack, valFromYd){
+function balanceEstimateCells(row, published){
+  let text = na();
+  if(published!=null){
+    if(row.type==='stu_pctile' && typeof ordinal==='function') text = ordinal(published);
+    else if(row.type==='stu') text = fmtStu(published);
+    else if(row.yield) text = fmt2(published);
+    else text = fmt(published);
+  }
+  const dec = (row.type==='stu' || row.yield) ? 1 : 0;
+  const cText = published==null || row.type==='stu_pctile' ? (published==null ? na() : '0') : fmtChg(0, dec);
+  return `<td class="grp-l">${text}</td><td>${cText}</td>`;
+}
+function balancePaceCells(comm, row, latestRec, pacePack, valFromYd, publishedOverride){
+  const published = row.type==='stu_pctile' ? publishedOverride : valFromYd(row, latestRec);
   const item = paceItemForRow(comm, row, pacePack);
-  if(!item) return paceBlankPair(false);
-  if(item.early) return paceBlankPair(true);
-  if(item.v==null) return paceBlankPair(false);
+  if(row.type==='stu_pctile' || !item || !item.implied || item.v==null) return balanceEstimateCells(row, published);
   const shown = row.type==='stu' ? item.v : (row.yield ? item.v : convertVal(item.v, currentUnit, comm));
-  const published = valFromYd(row, latestRec);
   const dec = (row.type==='stu' || row.yield) ? 1 : 0;
   const roundShown = v => v==null ? null : (dec ? Number(v.toFixed(dec)) : Math.round(v));
   const delta = (shown!=null && published!=null) ? roundShown(shown)-roundShown(published) : null;
   const text = row.type==='stu' ? fmtStu(shown) : (row.yield ? fmt2(shown) : fmt(shown));
-  const word = item.kind==='model' ? 'Model' : 'Calculated';
   const bit = item.note ? (/\.$/.test(item.note) ? item.note+' ' : item.note+'. ') : '';
-  const title = word+'. '+bit+paceDiffPhrase(delta, dec, row.type==='stu');
+  const title = 'Pace-implied. '+bit+paceDiffPhrase(delta, dec, row.type==='stu');
   const cText = delta==null ? na() : fmtChg(delta, dec)+(row.type==='stu' && Number(delta.toFixed(1))!==0 ? 'pp' : '');
-  return `<td class="grp-l" title="${escAttr(title)}">${text}</td><td class="${chgClass(delta, dec)}" title="Calculated. Pace minus the published estimate.">${cText}</td>`;
+  return `<td class="grp-l" title="${escAttr(title)}">${text}</td><td class="${chgClass(delta, dec)}" title="Pace-implied. Pace minus the published estimate.">${cText}</td>`;
 }
 function paceHead(forecastName, basis){
   const cols = [
@@ -326,30 +340,32 @@ function canadaPacePack(){
   if(!rec) return null;
   const expM = cgcPaceRow(CGC, 'exp_cy', 'exp_wk', rec.exp);
   const crushM = cgcPaceRow(CGC, 'dom_cy', 'dom_wk', rec.fi);
-  const expItem = projItem(expM, 'Seasonal projection of CGC exports.');
-  const crushItem = projItem(crushM, 'Seasonal projection of CGC domestic disappearance, used as the crush measure.');
-  const year = crop.forecast_year;
-  const model = yieldLookup(YIELD_MODEL, 'Rapeseed/Canola', 'Canada', year) || yieldLookup(YIELD_MODEL, 'Canola', 'Canada', year);
-  const note = modelNote(model);
-  const beg = canadaLine(rec, {k:'beg'}).v;
-  const imp = canadaPublished(rec, 'imp');
-  const pr = model && model.production_1000mt!=null ? model.production_1000mt : null;
+  const expItem = projItem(expM, 'Seasonal projection of CGC exports replaced the AAFC export estimate.');
+  const crushItem = projItem(crushM, 'Seasonal projection of CGC domestic disappearance replaced AAFC food and industrial use. This is the crush measure.');
+  const expPub = canadaPublished(rec, 'exp');
   const domPub = canadaPublished(rec, 'dom');
   const fi = canadaPublished(rec, 'fi');
-  const crush = crushItem && crushItem.v!=null ? crushItem.v : null;
-  const dom = canolaDomestic(domPub, fi, crush);
-  const exp = expItem && expItem.v!=null ? expItem.v : null;
-  const domItem = dom==null ? null : {v:dom, kind:'calculated', note:'Published domestic use, with food and industrial replaced by the crush pace.'};
-  const useItem = (exp!=null && dom!=null) ? {v:exp+dom, kind:'calculated', note:'Pace exports plus pace domestic use.'} : null;
-  const ended = paceEnding({bs:beg, pr:pr, im:imp, dc:dom, ex:exp});
-  const endNote = 'Beginning stocks and imports stay at the published figures. Production is the yield model. Domestic use replaces food and industrial with the crush pace. Exports are the seasonal projection.';
+  const expSub = !!(expItem && expItem.v!=null);
+  const crushSub = !!(crushItem && crushItem.v!=null);
+  const exp = expSub ? expItem.v : expPub;
+  const dom = crushSub ? paceDomestic(domPub, fi, crushItem.v) : domPub;
+  const supply = rec.supply!=null ? Number(rec.supply) : null;
+  const beg = typeof canadaLine==='function' ? canadaLine(rec, {k:'beg'}).v : null;
+  const prod = canadaPublished(rec, 'prod');
+  const imp = canadaPublished(rec, 'imp');
+  const ended = paceBalance(beg, prod, imp, dom, exp, supply);
+  const substituted = expSub || crushSub;
+  const bits = [];
+  if(expSub) bits.push('exports are the CGC seasonal projection');
+  if(crushSub) bits.push('food and industrial use is the CGC crush pace');
+  const flow = (bits.join(', and ').replace(/^./, s=>s.toUpperCase())||'No pace figure replaced a published line')+'. Ending stocks are published supply minus total use.';
   return {
-    exp: expItem, ind: crushItem, dom: domItem, total_use: useItem,
-    prod: pr==null ? null : {v:pr, kind:'model', note:note||'Yield model.'},
-    yield: (model && model.yield_bu_ac!=null) ? {v:model.yield_bu_ac, kind:'model', note:note||'Yield model.'} : null,
-    supply: ended ? {v:ended.supply, kind:'calculated', note:endNote} : null,
-    end: ended && ended.end!=null ? {v:ended.end, kind:'calculated', note:endNote} : null,
-    su: ended && ended.stu!=null ? {v:ended.stu, kind:'calculated', note:endNote} : null
+    exp: expSub ? Object.assign({implied:true}, expItem) : null,
+    ind: crushSub ? Object.assign({implied:true}, crushItem) : null,
+    dom: crushSub && dom!=null ? {v:dom, implied:true, note:'Published domestic use, with food and industrial replaced by the crush pace.'} : null,
+    total_use: substituted && ended ? {v:ended.use, implied:true, note:flow} : null,
+    end: substituted && ended && ended.end!=null ? {v:ended.end, implied:true, note:flow} : null,
+    su: substituted && ended && ended.stu!=null ? {v:ended.stu, implied:true, note:flow} : null
   };
 }
 function canadaPaceItem(row, pack){
@@ -362,52 +378,52 @@ function canadaPaceItem(row, pack){
 }
 function canadaPacePair(row, pack, published){
   const item = canadaPaceItem(row, pack);
-  if(!item) return paceBlankPair(false);
-  if(item.early) return paceBlankPair(true);
-  if(item.v==null) return paceBlankPair(false);
+  if(!item || !item.implied || item.v==null){
+    const text = typeof canadaText==='function' ? canadaText(published, row) : na();
+    const chg = published==null ? na() : canadaChgText(0, row);
+    return `<td class="grp-l">${text}</td><td>${chg}</td>`;
+  }
   const shown = canadaShown(item.v, row);
-  const delta = (shown!=null && published!=null) ? shown-published : null;
+  const base = canadaShown(published, row);
+  const delta = (shown!=null && base!=null) ? shown-base : null;
   const dec = (row.pct || row.kind==='yield' || (row.vol && currentUnit!=='bu')) ? 1 : 0;
-  const word = item.kind==='model' ? 'Model' : 'Calculated';
   const bit = item.note ? (/\.$/.test(item.note) ? item.note+' ' : item.note+'. ') : '';
-  const title = word+'. '+bit+paceDiffPhrase(delta, dec, !!row.pct);
-  return `<td class="grp-l" title="${escAttr(title)}">${canadaText(item.v, row)}</td><td class="${chgClass(delta, dec)}" title="Calculated. Pace minus the published estimate.">${canadaChgText(delta, row)}</td>`;
+  const title = 'Pace-implied. '+bit+paceDiffPhrase(delta, dec, !!row.pct);
+  return `<td class="grp-l" title="${escAttr(title)}">${canadaText(item.v, row)}</td><td class="${chgClass(delta, dec)}" title="Pace-implied. Pace minus the published estimate.">${canadaChgText(delta, row)}</td>`;
 }
 function wheatClassPacePack(className, year){
   const fas = CLASS_FAS[className];
   const proj = fas ? seriesProjection1000(fas, wasdeForecast1000(fas)) : null;
-  const model = yieldLookup(YIELD_MODEL, className, 'United States', year);
   const toMb = v => v==null ? null : v * BU_PER_MT.Wheat / 1000;
   const series = WHEAT_CLASS && WHEAT_CLASS.series && WHEAT_CLASS.series[className] && WHEAT_CLASS.series[className][year];
   if(!series) return null;
-  const pr = toMb(model && model.production_1000mt);
-  const ex = proj && proj.v!=null ? toMb(proj.v) : null;
-  const ended = paceEnding({bs:series.bs, pr:pr, im:series.im, dc:series.dc, ex:ex});
-  const endNote = 'Beginning stocks, imports and domestic use stay at the published estimates. Production is the yield model and exports are the seasonal projection.';
-  const note = modelNote(model);
+  const exSub = !!(proj && proj.v!=null && !proj.early);
+  const ex = exSub ? toMb(proj.v) : series.ex;
+  const ended = paceBalance(series.bs, series.pr, series.im, series.dc, ex, series.ts);
+  const note = 'Seasonal projection of FAS shipments replaced the published export estimate. Domestic use stays at the published estimate. Ending stocks are supply minus total use.';
   return {
-    pr: pr==null ? null : {v:pr, kind:'model', note:note||'Yield model.'},
-    ex: proj && proj.early ? {early:true} : (ex==null ? null : {v:ex, kind:'calculated', note:'Seasonal projection of FAS shipments against the WASDE class export forecast.'}),
-    ts: ended ? {v:ended.supply, kind:'calculated', note:endNote} : null,
-    use: ended ? {v:ended.use, kind:'calculated', note:endNote} : null,
-    es: ended && ended.end!=null ? {v:ended.end, kind:'calculated', note:endNote} : null,
-    stu: ended && ended.stu!=null ? {v:ended.stu, kind:'calculated', note:endNote} : null
+    ex: exSub ? {v:ex, implied:true, note:'Seasonal projection of FAS shipments replaced the published export estimate.'} : null,
+    use: exSub && ended ? {v:ended.use, implied:true, note:note} : null,
+    es: exSub && ended && ended.end!=null ? {v:ended.end, implied:true, note:note} : null,
+    stu: exSub && ended && ended.stu!=null ? {v:ended.stu, implied:true, note:note} : null
   };
+}
+function wheatClassEstimatePair(row, published){
+  const text = published==null ? na() : (row.k==='stu' ? fmtStu(published) : Number(published).toLocaleString(undefined,{maximumFractionDigits:3}));
+  const chg = published==null ? na() : (row.k==='stu' ? '0' : '0');
+  return `<td class="grp-l">${text}</td><td>${chg}</td>`;
 }
 function wheatClassPacePair(row, pack, published, show){
   const item = pack && pack[row.k];
-  if(!item) return paceBlankPair(false);
-  if(item.early) return paceBlankPair(true);
-  if(item.v==null) return paceBlankPair(false);
+  if(!item || !item.implied || item.v==null) return wheatClassEstimatePair(row, published);
   const shown = row.k==='stu' ? item.v : show(item.v);
   const text = row.k==='stu' ? (shown==null?na():Number(shown).toFixed(1)+'%') : (shown==null?na():Number(shown).toLocaleString(undefined,{maximumFractionDigits:3}));
   const delta = (shown!=null && published!=null) ? shown-published : null;
   const dec = row.k==='stu' ? 1 : 0;
-  const word = item.kind==='model' ? 'Model' : 'Calculated';
   const bit = item.note ? (/\.$/.test(item.note) ? item.note+' ' : item.note+'. ') : '';
-  const title = word+'. '+bit+paceDiffPhrase(delta, dec, row.k==='stu');
+  const title = 'Pace-implied. '+bit+paceDiffPhrase(delta, dec, row.k==='stu');
   const cText = delta==null ? na() : (row.k==='stu' ? ((paceRound(delta,1)===0?'0.0':(delta>0?'+':'')+paceRound(delta,1).toFixed(1))+'pp') : fmtChg(delta, 0));
-  return `<td class="grp-l" title="${escAttr(title)}">${text}</td><td class="${chgClass(delta, dec)}" title="Calculated. Pace minus the published estimate.">${cText}</td>`;
+  return `<td class="grp-l" title="${escAttr(title)}">${text}</td><td class="${chgClass(delta, dec)}" title="Pace-implied. Pace minus the published estimate.">${cText}</td>`;
 }
 function loadPaceExtras(){
   const grab = url => fetch(url).then(r=>r.ok?r.json():null).catch(()=>null);
