@@ -369,11 +369,16 @@ function deskPctLevel(v){
   return n.toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1})+'%';
 }
 
-function renderProgress(comm){
+function cropConditionsBundle(comm){
   const crops = {Corn:['Corn'], Soybeans:['Soybeans'], Wheat:['Wheat','Soft wheat'], Cotton:['Cotton'], 'Rapeseed/Canola':['Rapeseed','Canola']}[comm];
-  if(!crops) return '';
+  if(!crops){
+    return {covered:false, ready:true, rows:[], lines:[], asof:'', reason:'Crop conditions cover corn, soybeans, wheat, canola, and cotton.'};
+  }
   if(!CROP_PROGRESS || !CROP_PROGRESS.origins){
-    return processingState==='ready' ? '' : `<div class="sec-hdr"><span>Crop progress</span></div><p class="legend-line">${processingState==='failed'?na():'Loading…'}</p>`;
+    if(processingState==='ready' || processingState==='failed'){
+      return {covered:true, ready:true, rows:[], lines:[], asof:'', reason:'Not available. No weekly crop-conditions row is published for this crop.'};
+    }
+    return {covered:true, ready:false, rows:[], lines:[], asof:'', reason:''};
   }
   const rows = [];
   CROP_PROGRESS.origins.forEach(origin=>{
@@ -382,25 +387,12 @@ function renderProgress(comm){
       rows.push(Object.assign({source: origin.source, release: origin.release, season_over: origin.season_over, url: origin.url}, row));
     });
   });
-  if(!rows.length) return '';
+  if(!rows.length){
+    return {covered:true, ready:true, rows:[], lines:[], asof:'', reason:'Not available. No weekly crop-conditions row is published for this crop.'};
+  }
   const weeks = rows.map(r=>r.week).filter(Boolean).sort();
   const asof = weeks.length ? deskDay(weeks[weeks.length-1]) : '';
-  const over = rows.length>0 && rows.every(r=>r.season_over);
   const nassOver = rows.some(r=>r.origin==='United States' && r.season_over);
-  let html = `<div class="sec-hdr"><span>Crop progress</span><span class="sec-asof">${over?'Last report ':''}${escHtml(asof)}</span></div>`;
-  const weights = [1.5, 2.2, 1.15, 1, 1, 1, 0.9];
-  let table = `<table class="term-table bal-table">${fitColgroup(weights)}<thead><tr>`;
-  table += `<th style="text-align:left">Origin</th><th style="text-align:left">Item</th><th>Week</th><th>Latest</th><th title="Previous published week">Wk ago</th><th>Year ago</th><th title="Printed five-year average, where the report publishes one">5-yr</th></tr></thead><tbody>`;
-  rows.forEach(row=>{
-    const tip = [row.source, row.note, row.scope, row.avg_note].filter(Boolean).join(' ');
-    table += `<tr><td style="text-align:left">${escHtml(row.origin)}</td><td style="text-align:left" title="${escAttr(tip)}">${escHtml(row.crop+' '+row.item)}</td>`;
-    table += `<td title="${escAttr(row.week||'')}">${escHtml(deskDay(row.week))}</td>`;
-    table += `<td class="latest">${deskPctLevel(row.current)}</td>`;
-    table += `<td>${deskPctLevel(row.prev_week)}</td>`;
-    table += `<td>${deskPctLevel(row.last_year)}</td>`;
-    table += `<td title="${escAttr(row.avg_note||'')}">${deskPctLevel(row.avg5)}</td></tr>`;
-  });
-  table += `</tbody></table>`;
   const lines = [];
   const seen = {};
   rows.forEach(row=>{
@@ -411,8 +403,33 @@ function renderProgress(comm){
   lines.push('A dash is a comparison the report did not print.');
   lines.push('United States good to excellent is the published good column plus the published excellent column.');
   if(nassOver) lines.push('The NASS weekly season has ended. A United States row is the last report that still published that item, with its week.');
-  html += deskPanel('Conditions and progress', asof, lines, table, false);
-  return html;
+  return {covered:true, ready:true, rows:rows, lines:lines, asof:asof, reason:''};
+}
+function cropConditionsTable(bundle){
+  const rows = bundle.rows || [];
+  const weights = [1.5, 2.2, 1.15, 1, 1, 1, 0.9];
+  let table = `<table class="term-table bal-table cond-table">${fitColgroup(weights)}<thead><tr>`;
+  table += `<th style="text-align:left">Origin</th><th style="text-align:left">Item</th><th>Week</th><th>Latest</th><th title="Previous published week">Wk ago</th><th>Year ago</th><th title="Printed five-year average, where the report publishes one">5-yr</th></tr></thead><tbody>`;
+  rows.forEach(row=>{
+    const tip = [row.source, row.note, row.scope, row.avg_note].filter(Boolean).join(' ');
+    const cell = (v, cls, title)=>{
+      const missing = v===null || v===undefined || v==='' || (typeof v==='number' && isNaN(v));
+      const tipText = missing ? (title || 'Not available') : (title || '');
+      return `<td class="${cls||''}"${tipText?` title="${escAttr(tipText)}"`:''}>${deskPctLevel(v)}</td>`;
+    };
+    table += `<tr><td style="text-align:left">${escHtml(row.origin)}</td><td style="text-align:left" title="${escAttr(tip)}">${escHtml(row.crop+' '+row.item)}</td>`;
+    table += `<td title="${escAttr(row.week||'Not available')}">${row.week?escHtml(deskDay(row.week)):na()}</td>`;
+    table += cell(row.current, 'latest', '');
+    table += cell(row.prev_week, '', '');
+    table += cell(row.last_year, '', '');
+    table += cell(row.avg5, '', row.avg_note||'');
+    table += `</tr>`;
+  });
+  table += `</tbody></table>`;
+  return table;
+}
+function renderProgress(){
+  return '';
 }
 
 function palmPoint(series, period){

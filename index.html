@@ -1648,20 +1648,47 @@ function renderCommExports(comm){
   box.querySelectorAll('.exp-series-btn').forEach(b=>b.addEventListener('click', ()=>{ commExportPick[comm] = b.dataset.series; renderCommExports(comm); }));
   if(typeof ensureExportHistory==='function') ensureExportHistory();
 }
+function wxStoredView(comm){
+  try{ return localStorage.getItem('wx-cond:'+comm)==='conditions' ? 'conditions' : 'weather'; }
+  catch(e){ return 'weather'; }
+}
 function renderCommWeather(comm){
   const box = document.getElementById('comm-weather');
   if(!box) return;
   const names = WX_FOR[comm];
-  if(!names || !names.length){ box.innerHTML = ''; return; }
-  if(!WEATHER_DATA){
-    box.innerHTML = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Weather</span></div><p class="legend-line">${typeof weatherState!=='undefined' && weatherState==='failed' ? na() : 'Loading…'}</p></div>`;
-    if(typeof ensureWeather==='function') ensureWeather();
-    return;
-  }
-  const note = (typeof weatherContextLines==='function') ? weatherContextLines() : '';
-  const wxAsOf = (typeof weatherAsOf==='function') ? weatherAsOf() : '';
-  const wxProv = (typeof weatherProv==='function') ? weatherProv(wxAsOf) : provMark(['Source: Open-Meteo'], null, wxAsOf);
-  box.innerHTML = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Weather</span>${wxProv}</div><div class="tbl-wrap">${buildWeatherTable(names)}</div>${note}</div>`;
+  const hasWeather = !!(names && names.length);
+  const bundle = (typeof cropConditionsBundle==='function') ? cropConditionsBundle(comm) : {covered:false, ready:true, rows:[], lines:[], asof:'', reason:'Crop conditions cover corn, soybeans, wheat, canola, and cotton.'};
+  if(!hasWeather && !bundle.covered){ box.innerHTML = ''; return; }
+  if(bundle.covered && !bundle.ready && typeof processingState!=='undefined' && processingState==='idle' && typeof deskLoad==='function') deskLoad();
+  const condOn = !!(bundle.covered && (bundle.rows.length || !bundle.ready));
+  let view = wxStoredView(comm);
+  if(!condOn && view==='conditions') view = 'weather';
+  let weatherInner = `<p class="legend-line">${na()}</p>`;
+  if(hasWeather && !WEATHER_DATA) weatherInner = `<p class="legend-line">${weatherState==='failed' ? na() : 'Loading…'}</p>`;
+  else if(hasWeather) weatherInner = `<div class="tbl-wrap">${buildWeatherTable(names)}</div>`;
+  let condInner = '';
+  if(condOn && bundle.rows.length && typeof cropConditionsTable==='function') condInner = `<div class="tbl-wrap">${cropConditionsTable(bundle)}</div>`;
+  else if(condOn) condInner = `<p class="legend-line">${processingState==='failed' ? na() : 'Loading…'}</p>`;
+  const wxAsOf = (hasWeather && WEATHER_DATA && typeof weatherAsOf==='function') ? weatherAsOf() : '';
+  const wxProv = (hasWeather && WEATHER_DATA && typeof weatherProv==='function') ? weatherProv(wxAsOf) : '';
+  const condProv = (bundle.rows.length && typeof provMark==='function') ? provMark(bundle.lines, false, bundle.asof) : '';
+  const dis = condOn ? '' : ` disabled title="${escAttr(bundle.reason||'Not available.')}"`;
+  const off = (name)=> view===name ? '' : ' is-off';
+  box.innerHTML = `<div class="panel bal-panel wx-cond"><div class="panel-hdr"><span class="toggle" id="wx-cond-toggle"><button type="button" class="tbtn${view==='weather'?' active':''}" data-view="weather">Weather</button><button type="button" class="tbtn${view==='conditions'?' active':''}" data-view="conditions"${dis}>Crop conditions</button></span><span class="hdr-end"><span class="wx-meta${off('weather')}" data-view="weather">${wxProv}</span><span class="wx-meta${off('conditions')}" data-view="conditions">${condProv}</span></span></div><div class="wx-cond-stack"><div class="wx-cond-view${off('weather')}" data-view="weather" aria-hidden="${view!=='weather'}">${weatherInner}</div>${condOn?`<div class="wx-cond-view${off('conditions')}" data-view="conditions" aria-hidden="${view!=='conditions'}">${condInner}</div>`:''}</div></div>`;
+  box.querySelectorAll('#wx-cond-toggle .tbtn').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      if(b.disabled || b.classList.contains('active')) return;
+      const next = b.dataset.view;
+      box.querySelectorAll('#wx-cond-toggle .tbtn').forEach(x=>x.classList.toggle('active', x===b));
+      box.querySelectorAll('.wx-cond-view,.wx-meta').forEach(el=>{
+        const show = el.dataset.view===next;
+        el.classList.toggle('is-off', !show);
+        if(el.classList.contains('wx-cond-view')) el.setAttribute('aria-hidden', show ? 'false' : 'true');
+      });
+      try{ localStorage.setItem('wx-cond:'+comm, next); }catch(e){}
+    });
+  });
+  if(hasWeather && !WEATHER_DATA && weatherState==='idle' && typeof ensureWeather==='function') ensureWeather();
 }
 function appendCommodityTail(root, comm){
   root.insertAdjacentHTML('beforeend', `<div id="comm-exports"></div>`);
@@ -2222,7 +2249,13 @@ fetch('data/psd_data.json')
 .cftc-print-table th:first-child,.cftc-print-table td:first-child{text-align:left}
 .cftc-print-sec td{font-weight:800;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding-top:8px;border-bottom:none}
 .cal-table{border:1px solid var(--border2);background:var(--bg)}
-#comm-weather,#comm-weather .panel,#comm-weather .tbl-wrap,#comm-weather .weather-table{width:100%;max-width:100%}
+#comm-weather,#comm-weather .panel,#comm-weather .tbl-wrap,#comm-weather .weather-table,#comm-weather .cond-table{width:100%;max-width:100%}
+.wx-cond-stack{display:grid;min-width:0}
+.wx-cond-stack>.wx-cond-view{grid-area:1/1;min-width:0}
+.wx-cond-view.is-off{visibility:hidden}
+.wx-meta.is-off{display:none}
+#wx-cond-toggle .tbtn:disabled{opacity:.4;cursor:default;color:var(--text3)}
+#wx-cond-toggle .tbtn:disabled:hover{color:var(--text3)}
 .weather-table{border:1px solid var(--border2);background:var(--bg);width:100%;table-layout:fixed}
 .weather-table th{background:var(--th-bg);padding:4px 3px;text-align:right;letter-spacing:.02em;color:var(--text);border-bottom:2px solid var(--border2);white-space:normal;overflow-wrap:anywhere}
 .weather-table th:first-child{text-align:left}
