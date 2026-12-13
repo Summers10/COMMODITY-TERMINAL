@@ -147,6 +147,7 @@ if(sessionStorage.getItem('pw-ok') === '1') document.getElementById('pw-gate').s
 </div>
 <div id="page-tabs" style="display:flex;align-items:center;border-bottom:2px solid #f5a623;background:#000">
   <button class="page-tab active" data-page="usda" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#f5a623;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">FUNDAMENTALS</button>
+  <button class="page-tab" data-page="exports" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">EXPORTS</button>
   <button class="page-tab" data-page="cftc" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">CFTC REPORT</button>
   <button class="page-tab" data-page="summary" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">DATA</button>
   <div style="margin-left:auto;padding-right:16px;display:flex;border:1px solid #1e1e1e;border-radius:3px;overflow:hidden">
@@ -176,16 +177,27 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
   btn.addEventListener('click', function(){
     document.querySelectorAll('.page-tab').forEach(function(b){ b.classList.remove('active'); b.style.color = '#6a5a4a'; });
     btn.classList.add('active'); btn.style.color = '#f5a623';
-    ['summary','usda','cftc','seasonals','energy','cattle'].forEach(function(p){
+    ['summary','usda','cftc','exports','seasonals','energy','cattle'].forEach(function(p){
       var el = document.getElementById(p+'-page');
       if(el) el.style.display = btn.dataset.page === p ? '' : 'none';
     });
+    if(btn.dataset.page === 'exports'){
+      if(typeof ensureExportHistory === 'function') ensureExportHistory();
+      if(typeof renderExports === 'function') renderExports();
+    }
     if(btn.dataset.page === 'cftc' && typeof fitCftcTable === 'function') fitCftcTable();
     if(btn.dataset.page === 'energy' && typeof ensureEnergy === 'function') ensureEnergy();
     if(btn.dataset.page === 'cattle' && typeof ensureCattle === 'function') ensureCattle();
   });
 });
 </script>
+<div id="exports-page" style="display:none">
+<div class="page-topbar">
+  <h1>Exports</h1>
+  <div id="exports-meta" class="page-stamp"></div>
+</div>
+<div id="exports-root" style="max-width:1300px;margin:0 auto;padding:22px"></div>
+</div>
 <div id="summary-page" style="display:none">
 <div id="summary-topbar" class="page-topbar">
   <h1>Data</h1>
@@ -3843,70 +3855,98 @@ function buildExportsCountryTable(commName){
 
 function renderExports(){
   const root = document.getElementById('exports-root');
-  root.innerHTML = '';
-  const st = exportsStatus();
-  setMetaLines('exports-meta', EXPORTS_DATA._meta?.fetched_at, st.parts.slice(0,2).join(' · '), st.stale);
+  if(!root || !EXPORTS_DATA) return;
+  try{
+    root.innerHTML = '';
+    const st = exportsStatus();
+    setMetaLines('exports-meta', EXPORTS_DATA._meta?.fetched_at, st.parts.slice(0,2).join(' · '), st.stale);
 
-  const commodities = Object.keys(EXPORTS_DATA.commodities || {});
-  if(!exportsCommodity || !commodities.includes(exportsCommodity)){
-    exportsCommodity = commodities[0];
+    const commodities = Object.keys(EXPORTS_DATA.commodities || {});
+    if(!exportsCommodity || !commodities.includes(exportsCommodity)){
+      exportsCommodity = commodities[0];
+    }
+
+    const expNote = [...st.parts, 'Metric tons (cotton: running bales). Current marketing year.', 'Net sales are new sales this week, net of cancellations. Outstanding is sold and not yet shipped. Accumulated exports are shipped year to date. Total commitment is accumulated plus outstanding.'];
+    root.insertAdjacentHTML('beforeend', `<div class="panel"><div class="panel-hdr"><span class="panel-title">Commodity summary</span>${provMark(expNote, st.stale)}</div>${buildExportsSummaryTable()}</div>`);
+    root.insertAdjacentHTML('beforeend', `<div id="exports-detail"></div>`);
+
+    // click a commodity in the summary to switch the detail below (no re-render of the page, so nothing jumps)
+    root.querySelectorAll('.exp-table tr.exp-click').forEach(tr=>{
+      tr.addEventListener('click', ()=>{ exportsCommodity = tr.dataset.c; renderExportsDetail(); });
+    });
+    renderExportsDetail();
+  }catch(e){
+    root.innerHTML = `<div id="exports-err">Exports could not be drawn. ${escHtml(e && e.message ? e.message : e)}</div>`;
   }
-
-  const expNote = [...st.parts, 'Metric tons (cotton: running bales). Current marketing year.', 'Net sales are new sales this week, net of cancellations. Outstanding is sold and not yet shipped. Accumulated exports are shipped year to date. Total commitment is accumulated plus outstanding.'];
-  root.insertAdjacentHTML('beforeend', `<div class="panel"><div class="panel-hdr"><span class="panel-title">Commodity summary</span>${provMark(expNote, st.stale)}</div>${buildExportsSummaryTable()}</div>`);
-  root.insertAdjacentHTML('beforeend', `<div id="exports-detail"></div>`);
-
-  // click a commodity in the summary to switch the detail below (no re-render of the page, so nothing jumps)
-  root.querySelectorAll('.exp-table tr.exp-click').forEach(tr=>{
-    tr.addEventListener('click', ()=>{ exportsCommodity = tr.dataset.c; renderExportsDetail(); });
-  });
-  renderExportsDetail();
 }
 
 // The lower section: country breakdown or week-over-week for the commodity selected in the summary table.
 function renderExportsDetail(){
   const box = document.getElementById('exports-detail');
   if(!box || !EXPORTS_DATA) return;
-  document.querySelectorAll('#exports-root tr.exp-click').forEach(tr=>tr.classList.toggle('exp-sel', tr.dataset.c === exportsCommodity));
-  const title = exportsView === 'wow'
-    ? `Week over Week — ${exportsCommodity}`
-    : `By Country — ${exportsCommodity} — Largest to Smallest`;
-  const st = exportsStatus();
-  const wow = exportsView==='wow';
-  const flowId = 'exp:'+exportsCommodity;
-  if(wow && typeof registerFlow==='function') registerFlow(flowId, exportFlowSpec(exportsCommodity));
-  const toggle = wow && typeof flowToggleHtml==='function' ? flowToggleHtml(flowId) : '';
-  let html = `<div class="panel" style="margin-top:22px"${wow?` data-flow="${escAttr(flowId)}"`:''}><div class="panel-hdr"><span class="panel-title">${title}</span><span class="hdr-end">${toggle}${provMark(st.parts, st.stale)}</span></div>`;
-  html += `<div class="toggle" style="display:inline-flex;margin:14px 0"><button class="tbtn exp-view-btn${exportsView==='country'?' active':''}" data-v="country">Country Breakdown</button><button class="tbtn exp-view-btn${exportsView==='wow'?' active':''}" data-v="wow">Week over Week</button></div>`;
-  const table = wow ? buildExportsWowTable(exportsCommodity) : buildExportsCountryTable(exportsCommodity);
-  html += wow ? `<div class="flow-body"><div class="flow-table">${table}</div></div>` : table;
-  html += `</div>`;
-  box.innerHTML = html;
-  box.querySelectorAll('.exp-view-btn').forEach(b=>b.addEventListener('click', ()=>{ exportsView = b.dataset.v; renderExportsDetail(); }));
-  if(wow && typeof bindFlowPanels==='function') bindFlowPanels(box);
+  try{
+    document.querySelectorAll('#exports-root tr.exp-click').forEach(tr=>tr.classList.toggle('exp-sel', tr.dataset.c === exportsCommodity));
+    const title = exportsView === 'wow'
+      ? `Week over Week — ${exportsCommodity}`
+      : `By Country — ${exportsCommodity} — Largest to Smallest`;
+    const st = exportsStatus();
+    const wow = exportsView==='wow';
+    const flowId = 'exp:'+exportsCommodity;
+    if(wow && typeof registerFlow==='function') registerFlow(flowId, exportFlowSpec(exportsCommodity));
+    const toggle = wow && typeof flowToggleHtml==='function' ? flowToggleHtml(flowId) : '';
+    let html = `<div class="panel" style="margin-top:22px"${wow?` data-flow="${escAttr(flowId)}"`:''}><div class="panel-hdr"><span class="panel-title">${title}</span><span class="hdr-end">${toggle}${provMark(st.parts, st.stale)}</span></div>`;
+    html += `<div class="toggle" style="display:inline-flex;margin:14px 0"><button class="tbtn exp-view-btn${exportsView==='country'?' active':''}" data-v="country">Country Breakdown</button><button class="tbtn exp-view-btn${exportsView==='wow'?' active':''}" data-v="wow">Week over Week</button></div>`;
+    const table = wow ? buildExportsWowTable(exportsCommodity) : buildExportsCountryTable(exportsCommodity);
+    html += wow ? `<div class="flow-body"><div class="flow-table">${table}</div></div>` : table;
+    html += `</div>`;
+    box.innerHTML = html;
+    box.querySelectorAll('.exp-view-btn').forEach(b=>b.addEventListener('click', ()=>{ exportsView = b.dataset.v; renderExportsDetail(); }));
+    if(wow && typeof bindFlowPanels==='function') bindFlowPanels(box);
+  }catch(e){
+    box.innerHTML = `<div id="exports-err">Exports could not be drawn. ${escHtml(e && e.message ? e.message : e)}</div>`;
+  }
 }
 
-// Week-over-week history is only needed on the Exports page, so it stays off the first load.
+// History feeds the Exports page, the commodity Demand panel, and the Pace export hover.
 let exportHistoryState = 'idle';
+function refreshExportViews(){
+  try{ if(typeof renderCommExports==='function') renderCommExports(currentComm); }
+  catch(e){
+    const box = document.getElementById('comm-exports');
+    if(box) box.innerHTML = `<div class="panel bal-panel demand-panel"><div class="panel-hdr"><span class="panel-title">Demand</span></div><p class="legend-line" id="demand-err">Demand could not be drawn. ${escHtml(e && e.message ? e.message : e)}</p></div>`;
+  }
+  try{
+    if(document.getElementById('exports-detail')) renderExportsDetail();
+    else if(document.getElementById('exports-root')) renderExports();
+  }catch(e){
+    const root = document.getElementById('exports-root');
+    if(root) root.innerHTML = `<div id="exports-err">Exports could not be drawn. ${escHtml(e && e.message ? e.message : e)}</div>`;
+  }
+  if(typeof paceOn!=='undefined' && paceOn && typeof refreshBalance==='function') refreshBalance();
+}
 function ensureExportHistory(){
   if(exportHistoryState==='loading' || exportHistoryState==='ready') return;
   exportHistoryState = 'loading';
   fetch('data/export_sales_history.json')
     .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-    .then(h=>{ EXPORTS_HISTORY = h; exportHistoryState = 'ready'; if(typeof renderCommExports==='function') renderCommExports(currentComm); if(paceOn && typeof refreshBalance==='function') refreshBalance(); })
-    .catch(()=>{ exportHistoryState = 'failed'; });
+    .then(h=>{ EXPORTS_HISTORY = h; exportHistoryState = 'ready'; refreshExportViews(); })
+    .catch(()=>{ exportHistoryState = 'failed'; refreshExportViews(); });
 }
 
 fetch('data/export_sales.json')
   .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
   .then(data=>{
     EXPORTS_DATA = data;
-    if(typeof renderCommExports==='function' && typeof currentComm!=='undefined') renderCommExports(currentComm);
+    refreshExportViews();
+    ensureExportHistory();
     exportsReady = true;
     checkSummaryReady();
   })
   .catch(e=>{
-    document.getElementById('exports-root').innerHTML = `<div id="exports-err">Error loading export sales data: ${e.message}</div>`;
+    const root = document.getElementById('exports-root');
+    if(root) root.innerHTML = `<div id="exports-err">Error loading export sales data: ${escHtml(e.message)}</div>`;
+    const box = document.getElementById('comm-exports');
+    if(box) box.innerHTML = `<div class="panel bal-panel demand-panel"><div class="panel-hdr"><span class="panel-title">Demand</span></div><p class="legend-line" id="demand-err">Export sales did not load. ${escHtml(e.message)}</p></div>`;
     exportsReady = true; // don't block the Summary tab forever if this one source fails
     checkSummaryReady();
   });
@@ -4169,7 +4209,7 @@ function openPage(page, comm){
   if(page==='energy'){ page = 'usda'; comm = comm || 'Energy'; }
   if(page==='cattle'){ page = 'usda'; comm = comm || 'Cattle'; }
   if(page==='seasonals' || page==='progress') page = 'summary';
-  if(page==='weather' || page==='exports') page = 'usda';
+  if(page==='weather') page = 'usda';
   if(comm && typeof currentComm!=='undefined' && (comm==='Energy' || comm==='Cattle' || comm==='Vegoils' || comm==='Meal' || (DATA && (DATA[comm]||comm==='Rapeseed/Canola')))){
     currentComm = comm;
     var ct = document.getElementById('comm-toggle');
@@ -4182,10 +4222,14 @@ function openPage(page, comm){
     b.classList.toggle('active', on);
     b.style.color = on ? '#f5a623' : '#6a5a4a';
   });
-  ['summary','usda','cftc','energy','cattle'].forEach(function(p){
+  ['summary','usda','cftc','exports','energy','cattle'].forEach(function(p){
     var el = document.getElementById(p+'-page');
     if(el) el.style.display = p===page ? '' : 'none';
   });
+  if(page==='exports'){
+    if(typeof ensureExportHistory==='function') ensureExportHistory();
+    if(typeof renderExports==='function') renderExports();
+  }
   if(page==='energy' && typeof ensureEnergy==='function') ensureEnergy();
   if(page==='cattle' && typeof ensureCattle==='function') ensureCattle();
   if(page==='cftc' && typeof fitCftcTable==='function') fitCftcTable();
