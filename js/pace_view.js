@@ -21,8 +21,6 @@ const FAS_COMMODITY = {
   'SOYBEAN CAKE AND MEAL':'Soybean Meal',
   'SOYBEAN OIL':'Soybean Oil'
 };
-const CANOLA_BASIS = 'Average share of each of the five prior complete crop years\' final CGC total reached by this week. CGC and AAFC measure on different bases, so this share is the fairer comparison.';
-const USDA_BASIS = 'Average share of each of the five prior complete marketing years\' final FAS total reached by this week. FAS export sales and the WASDE export forecast are different measures, so this share is the fairer comparison.';
 const EARLY_TIP = 'Early crop year, projection unreliable';
 
 function paceRound(v, dec){
@@ -34,30 +32,86 @@ function paceText(v, dec){
   const r = paceRound(v, dec);
   return r.toLocaleString(undefined, {minimumFractionDigits:dec, maximumFractionDigits:dec});
 }
-function paceSigned(v, dec){
-  if(v==null || isNaN(v)) return null;
-  const r = paceRound(v, dec);
-  if(r===0) return paceText(0, dec);
-  const body = Math.abs(r).toLocaleString(undefined, {minimumFractionDigits:dec, maximumFractionDigits:dec});
-  return (r>0?'+':'-')+body;
-}
-function paceTd(inner, title, cls){
-  const t = title ? ` title="${escAttr(title)}"` : '';
-  return `<td class="${cls||''}"${t}>${inner}</td>`;
-}
-function paceEarlyHtml(){
-  return `<span class="na" title="${EARLY_TIP}">—</span>`;
-}
-function paceBlankPair(early){
-  const dash = early ? paceEarlyHtml() : na();
-  return `<td class="grp-l">${dash}</td><td>${dash}</td>`;
-}
 function paceDiffPhrase(delta, dec, stu){
   if(delta==null || isNaN(delta)) return 'The published estimate is not on this row.';
   const r = Number(delta.toFixed(dec));
   if(r===0) return 'Same as the published estimate.';
   const mag = stu ? Math.abs(r).toFixed(1)+' percentage points' : (dec ? Math.abs(r).toFixed(dec) : Math.abs(Math.round(r)).toLocaleString());
   return mag+(r>0?' above the published estimate.':' below the published estimate.');
+}
+function paceStatPhrase(stats, show){
+  if(!stats) return '';
+  const qty = v => {
+    if(v==null || isNaN(Number(v))) return '—';
+    const shown = show ? show(v) : v;
+    if(shown==null || isNaN(Number(shown))) return '—';
+    const dec = Math.abs(shown - Math.round(shown)) < 0.05 ? 0 : 1;
+    return paceText(shown, dec);
+  };
+  const pct = v => (v==null || isNaN(Number(v))) ? '—' : paceText(v, 1)+'%';
+  const ytd = qty(stats.ytd)+(stats.unit ? ' '+stats.unit : '');
+  const head = stats.label ? stats.label+'. ' : '';
+  const early = stats.early ? ' '+EARLY_TIP+'.' : '';
+  return head+'YTD '+ytd+'. Forecast '+qty(stats.forecast)+'. '+pct(stats.pct)+' done. 5-yr '+pct(stats.sharePct)+'. Projection '+qty(stats.projection)+'.'+early;
+}
+function shipmentStats(seriesName){
+  if(!seriesName || typeof buildSeriesPace!=='function' || !EXPORTS_DATA || !EXPORTS_DATA.commodities || !EXPORTS_DATA.commodities[seriesName]) return null;
+  if(FAS_CLASS[seriesName] && (typeof WHEAT_CLASS==='undefined' || WHEAT_CLASS===null) && typeof loadWheatClass==='function') loadWheatClass();
+  const total = EXPORTS_DATA.commodities[seriesName].total || {};
+  const cotton = seriesName.indexOf('COTTON')>=0;
+  const forecast1000 = cotton ? null : wasdeForecast1000(seriesName);
+  const built = buildSeriesPace(commodityHistory(seriesName), total, forecast1000==null ? null : forecast1000*1000);
+  const m = built && built.shipments;
+  if(!m) return null;
+  const scale = cotton ? 1 : 1000;
+  const down = v => v==null ? null : v/scale;
+  return {
+    ytd: down(m.ytd),
+    forecast: down(m.forecast),
+    pct: m.pct,
+    sharePct: m.sharePct,
+    projection: m.projectionReason==='early' ? null : down(m.projection),
+    early: m.projectionReason==='early',
+    unit: cotton ? 'running bales' : ''
+  };
+}
+function cgcStats(metrics, label){
+  if(!metrics) return null;
+  return {
+    label: label||'',
+    ytd: metrics.ytd,
+    forecast: metrics.forecast,
+    pct: metrics.pct,
+    sharePct: metrics.sharePct,
+    projection: metrics.projectionReason==='early' ? null : metrics.projection,
+    early: metrics.projectionReason==='early'
+  };
+}
+function componentStats(comm){
+  const spec = comm==='Soybeans' ? ['soy','Soybeans crushed','Crush']
+    : comm==='Corn' ? ['corn_alcohol','Corn for fuel alcohol','Fuel alcohol'] : null;
+  if(!spec || typeof PROCESSING==='undefined' || !PROCESSING || !PROCESSING[spec[0]]) return null;
+  const rows = PROCESSING[spec[0]].rows || [];
+  let row = null;
+  rows.forEach(item=>{ if(item && item.label===spec[1]) row = item; });
+  const pace = row && row.pace;
+  if(!pace) return null;
+  const per = (typeof BU_PER_MT!=='undefined' && BU_PER_MT[comm]) || null;
+  if(!per) return null;
+  const to = v => (v==null || isNaN(Number(v))) ? null : Number(v)*1000/per;
+  return {
+    label: spec[2],
+    ytd: to(pace.ytd),
+    forecast: to(pace.forecast),
+    pct: pace.pct_of_forecast==null ? null : Number(pace.pct_of_forecast)*100,
+    sharePct: pace.avg_share==null ? null : Number(pace.avg_share)*100,
+    projection: to(pace.implied)
+  };
+}
+function paceStatOpen(text){
+  if(!text) return {cls:'', attr:''};
+  const safe = escAttr(text);
+  return {cls:' pace-stat', attr:` title="${safe}" data-pace="${safe}"`};
 }
 function paceButton(){
   return `<button type="button" class="pace-btn${paceOn?' on':''}" aria-pressed="${paceOn?'true':'false'}">Pace</button>`;
@@ -150,8 +204,10 @@ function usPacePack(comm, country, year){
   const yldSub = !!(modeled && modeled.yield_per_ac!=null);
   const prSub = !!(modeled && modeled.production!=null);
   const pr = prSub ? modeled.production : prPub;
-  const name = FAS_BALANCE[comm];
-  const exp = name ? seriesProjection1000(name, wasdeForecast1000(name)) : null;
+  const balanceName = FAS_BALANCE[comm];
+  const seriesName = balanceName || (typeof FAS_SERIES!=='undefined' && FAS_SERIES[comm] && FAS_SERIES[comm][0]);
+  const exp = balanceName ? seriesProjection1000(balanceName, wasdeForecast1000(balanceName)) : null;
+  const exportStats = seriesName ? shipmentStats(seriesName) : null;
   const exSub = !!(exp && exp.v!=null && !exp.early);
   const ex = exSub ? exp.v : exPub;
   const nass = (typeof nassUsePace==='function') ? nassUsePace(PROCESSING, comm) : null;
@@ -169,6 +225,8 @@ function usPacePack(comm, country, year){
     ? 'Published domestic use minus the WASDE '+nass.label.toLowerCase()+' ('+thousandNote(nass.forecast_1000mt)+'), plus the pace ('+thousandNote(nass.value_1000mt)+'). '+(nass.note||'')
     : '';
   return {
+    exportStats: exportStats,
+    useStats: componentStats(comm),
     yield: yldSub ? {v:modeled.yield_per_ac, implied:true, kind:'model', note:MODEL_HOVER} : null,
     pr: prSub ? {v:pr, implied:true, kind:'model', note:MODEL_HOVER+' Published area harvested times the model yield.'} : null,
     supply: prSub && ended ? {v:ended.supply, implied:true, note:flow} : null,
@@ -194,7 +252,7 @@ function paceItemForRow(comm, row, pack){
   }
   return null;
 }
-function balanceEstimateCells(row, published){
+function balanceEstimateCells(row, published, title){
   let text = na();
   if(published!=null){
     if(row.type==='stu_pctile' && typeof ordinal==='function') text = ordinal(published);
@@ -204,12 +262,16 @@ function balanceEstimateCells(row, published){
   }
   const dec = (row.type==='stu' || row.yield) ? 1 : 0;
   const cText = published==null || row.type==='stu_pctile' ? (published==null ? na() : '0') : fmtChg(0, dec);
-  return `<td class="grp-l">${text}</td><td>${cText}</td>`;
+  const open = paceStatOpen(title);
+  return `<td class="grp-l${open.cls}"${open.attr}>${text}</td><td>${cText}</td>`;
 }
 function balancePaceCells(comm, row, latestRec, pacePack, valFromYd, publishedOverride){
   const published = row.type==='stu_pctile' ? publishedOverride : valFromYd(row, latestRec);
   const item = paceItemForRow(comm, row, pacePack);
-  if(row.type==='stu_pctile' || !item || !item.implied || item.v==null) return balanceEstimateCells(row, published);
+  const stats = pacePack && (row.key==='ex' ? pacePack.exportStats : (row.key==='dc' ? pacePack.useStats : null));
+  const show = v => (typeof convertVal==='function') ? convertVal(v, currentUnit, comm) : v;
+  const phrase = paceStatPhrase(stats, show);
+  if(row.type==='stu_pctile' || !item || !item.implied || item.v==null) return balanceEstimateCells(row, published, phrase);
   const shown = row.type==='stu' ? item.v : (row.yield ? item.v : convertVal(item.v, currentUnit, comm));
   const dec = (row.type==='stu' || row.yield) ? 1 : 0;
   const roundShown = v => v==null ? null : (dec ? Number(v.toFixed(dec)) : Math.round(v));
@@ -217,160 +279,13 @@ function balancePaceCells(comm, row, latestRec, pacePack, valFromYd, publishedOv
   const text = row.type==='stu' ? fmtStu(shown) : (row.yield ? fmt2(shown) : fmt(shown));
   const bit = item.kind==='model' ? '' : (item.note ? (/\.$/.test(item.note) ? item.note+' ' : item.note+'. ') : '');
   const extra = item.kind==='model' && item.note && item.note!==MODEL_HOVER ? item.note.replace(MODEL_HOVER,'').trim()+' ' : '';
-  const title = cellLead(item)+extra+bit+paceDiffPhrase(delta, dec, row.type==='stu');
+  const title = phrase
+    ? phrase+' Pace-implied. '+paceDiffPhrase(delta, dec, row.type==='stu')
+    : cellLead(item)+extra+bit+paceDiffPhrase(delta, dec, row.type==='stu');
   const cText = delta==null ? na() : fmtChg(delta, dec)+(row.type==='stu' && Number(delta.toFixed(1))!==0 ? 'pp' : '');
-  return `<td class="grp-l" title="${escAttr(title)}">${text}</td><td class="${chgClass(delta, dec)}" title="${escAttr(cellLead(item)+'Pace minus the published estimate.')}">${cText}</td>`;
-}
-function paceHead(forecastName, basis){
-  const cols = [
-    ['YTD','Year-to-date actual'],
-    [forecastName, forecastName==='AAFC'?'AAFC forecast for the current crop year':'WASDE export forecast for the current marketing year'],
-    ['% done','Year to date as a percent of the forecast'],
-    ['5-yr %', basis],
-    ['Projection','Year to date divided by the five-year average share. Blank in weeks 1 to 8. Hover the row for the needed weekly rate, the four-week average, and the percent versus the forecast.'],
-    ['vs fcst','Projection minus the forecast']
-  ];
-  return '<tr><th>Item</th>'+cols.map(c=>`<th title="${escAttr(c[1])}">${c[0]}</th>`).join('')+'</tr>';
-}
-function paceRowTip(row, scale, copy){
-  const s = scale || 1;
-  const src = row || {projectionReason:'missing'};
-  function line(label, key, pct, signed, how){
-    if(key==='vsPct' && src.projectionReason==='early') return label+': '+EARLY_TIP;
-    const raw = src[key];
-    if(raw==null) return label+': Not available. '+(how||'');
-    const shown = key==='vsPct' ? raw : raw/s;
-    let text = signed ? paceSigned(shown, 1) : paceText(shown, 1);
-    if(pct) text += '%';
-    return label+': '+text+'. '+(how||'');
-  }
-  const lines = [
-    line('Need/wk', 'needed', false, false, copy.needed||'Forecast minus year to date, divided by the weeks left in a 52-week year.'),
-    line('4-wk', 'avg4', false, false, copy.avg||'Mean of the last four weekly rates.'),
-    line('vs %', 'vsPct', true, true, 'Projection minus the forecast, as a percent of the forecast.')
-  ];
-  if(src.projectionReason==='early') lines.unshift(EARLY_TIP);
-  return lines.join('\n');
-}
-function paceFigureCells(m, scale, copy){
-  const s = scale || 1;
-  const row = m || {projectionReason:'missing'};
-  const tip = paceRowTip(row, s, copy);
-  function derived(key, how, pct, signed){
-    if((key==='projection'||key==='vs') && row.projectionReason==='early'){
-      return paceTd('<span class="na">—</span>', tip);
-    }
-    const raw = row[key];
-    if(raw==null) return paceTd(na(), tip);
-    const shown = (key==='pct'||key==='sharePct') ? raw : raw/s;
-    let text = signed ? paceSigned(shown, 1) : paceText(shown, 1);
-    if(pct) text += '%';
-    return paceTd(text, tip, signed ? chgClass(shown, 1) : '');
-  }
-  const fc = row.forecast==null ? null : row.forecast/s;
-  const fcDec = fc==null ? 0 : (Math.abs(fc-Math.round(fc))<1e-6 ? 0 : 1);
-  let html = paceTd(row.ytd==null ? na() : paceText(row.ytd/s, copy.ytdDec==null?1:copy.ytdDec), tip);
-  html += paceTd(fc==null ? na() : paceText(fc, fcDec), tip);
-  html += derived('pct', copy.pct||'Year to date divided by the forecast.', true, false);
-  html += derived('sharePct', copy.share||CANOLA_BASIS, true, false);
-  html += derived('projection', 'Year to date divided by the five-year average share.', false, false);
-  html += derived('vs', 'Projection minus the forecast.', false, true);
-  return html;
-}
-function pacePanel(id, title, sub, lines, forecastName, basis, body){
-  const hdr = (typeof secHdr==='function') ? secHdr('Pace') : '<div class="sec-hdr"><span class="sec-title">Pace</span></div>';
-  return `${hdr}<div class="panel" id="${id}"><div class="panel-hdr"><span class="panel-title">${title}</span><span class="panel-sub">${sub}</span><span class="hdr-end">${provMark(lines, null)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${fitColgroup([1.7,1,1,0.85,0.85,1.15,0.95])}<thead>${paceHead(forecastName, basis)}</thead><tbody>${body}</tbody></table></div></div>`;
-}
-function canolaPaceSection(){
-  const week = CGC && CGC.latest_week;
-  const dated = CGC && CGC.latest_date ? outlookDay(CGC.latest_date) : '';
-  const aafcDate = SD && SD.aafc && SD.aafc.date ? outlookDay(SD.aafc.date) : '';
-  const crop = SD && SD.crops && SD.crops.canola;
-  const rec = crop && crop.years[crop.forecast_year];
-  const published = key => (rec && !(rec.derived||[]).includes(key) && rec[key]!=null) ? Number(rec[key]) : null;
-  const expF = published('exp'), crushF = published('fi');
-  const exp = (CGC && typeof cgcPaceRow==='function') ? cgcPaceRow(CGC, 'exp_cy', 'exp_wk', expF) : null;
-  const crush = (CGC && typeof cgcPaceRow==='function') ? cgcPaceRow(CGC, 'dom_cy', 'dom_wk', crushF) : null;
-  const when = [week?`week ${week}`:'', dated].filter(Boolean).join(' · ');
-  const src = `CGC Grain Statistics Weekly${when?', '+when:''}.`;
-  const fc = `AAFC Canada Outlook${aafcDate?', '+aafcDate:''}.`;
-  const lines = [
-    'CGC Grain Statistics Weekly and the AAFC Canada Outlook for Principal Field Crops.',
-    'CGC and AAFC measure on different bases, so the five-year share is the fairer comparison.',
-    'The seasonal projection is the crop-year-to-date total divided by the average share of each of the five prior complete crop years\' final CGC total reached by this week.',
-    'Weeks 1 to 8 leave the projection blank because it is unreliable.',
-    'The crush row uses CGC domestic disappearance as the crush measure.',
-    'The needed rate uses the weeks left in a 52-week crop year.'
-  ];
-  const expCopy = {
-    ytdTitle: src+' Crop-year exports, thousand tonnes.',
-    forecastTitle: fc+' Exports, thousand tonnes.',
-    share: CANOLA_BASIS
-  };
-  const crushCopy = {
-    ytdTitle: src+' CGC domestic disappearance used as the crush measure.',
-    forecastTitle: fc+' Food and industrial use, the crush line AAFC publishes, thousand tonnes.',
-    share: CANOLA_BASIS
-  };
-  const expRow = `<tr><td title="${escAttr(paceRowTip(exp, 1, expCopy))}">Exports</td>${paceFigureCells(exp, 1, expCopy)}</tr>`;
-  const crushRow = `<tr><td title="${escAttr(paceRowTip(crush, 1, crushCopy))}">Crush</td>${paceFigureCells(crush, 1, crushCopy)}</tr>`;
-  const sub = '1,000 t'+(when?' · '+when:'');
-  return pacePanel('pace-canola', 'Canola', sub, lines, 'AAFC', CANOLA_BASIS, expRow+crushRow);
-}
-function usdaPaceSection(comm, seriesName){
-  if(!EXPORTS_DATA || !EXPORTS_DATA.commodities || !EXPORTS_DATA.commodities[seriesName]) return '';
-  const total = EXPORTS_DATA.commodities[seriesName].total || {};
-  if(FAS_CLASS[seriesName] && (typeof WHEAT_CLASS==='undefined' || WHEAT_CLASS===null) && typeof loadWheatClass==='function') loadWheatClass();
-  const cotton = seriesName.indexOf('COTTON')>=0;
-  const scale = cotton ? 1 : 1000;
-  const forecast1000 = cotton ? null : wasdeForecast1000(seriesName);
-  const built = buildSeriesPace(commodityHistory(seriesName), total, forecast1000==null ? null : forecast1000*1000);
-  const names = (typeof wheatClassLabel==='function') ? wheatClassLabel(seriesName) : [seriesName, seriesName];
-  const pretty = {'CORN - UNMILLED':'Corn','SOYBEANS':'Soybeans','SOYBEAN CAKE AND MEAL':'Soymeal','SOYBEAN OIL':'Soyoil','ALL UPLAND COTTON':'Cotton'}[seriesName] || names[0];
-  const when = fmtCaDate(parseAnyDate(total.period_ending));
-  const meta = (DATA && DATA._meta) || {};
-  const rel = meta.wasde_release ? fmtCaDate(parseAnyDate(meta.wasde_release)) : '';
-  const wasde = meta.wasde_number ? 'WASDE-'+meta.wasde_number : 'WASDE';
-  const unit = cotton ? 'running bales' : '1,000 MT';
-  const sub = [unit, built.week?`week ${built.week}`:'', when].filter(Boolean).join(' · ');
-  const lines = [
-    'USDA FAS export sales and the WASDE export forecast.',
-    'FAS export sales and the WASDE export forecast are different measures, so the five-year share of each prior year\'s final FAS total is the fairer comparison.',
-    'The seasonal projection is the year-to-date total divided by that average share.',
-    'Weeks 1 to 8 leave the projection blank because it is unreliable.',
-    'The needed rate uses the weeks left in a 52-week marketing year.',
-    cotton ? 'Shipments are running bales. WASDE cotton exports are 480-pound bales, so the forecast comparison is not shown.' : 'Figures are shown in 1,000 t. FAS publishes metric tons.'
-  ];
-  const klass = FAS_CLASS[seriesName];
-  const fcTitle = klass
-    ? `WASDE ${klass} exports converted from the printed million bushels at ${BU_PER_MT.Wheat} bushels per tonne.`
-    : `${wasde}${rel?', '+rel:''}. Exports, 1,000 t.`;
-  const fcMissing = cotton ? 'Not available. WASDE cotton exports are 480-pound bales and FAS shipments are running bales.' : 'Not available';
-  const shipN = fasInt(total.accumulated_exports);
-  const commN = fasInt(total.total_commitment);
-  const tonne = n => n==null ? '' : ', '+Math.round(n).toLocaleString()+' t';
-  const share = USDA_BASIS;
-  const shipCopy = {
-    ytdTitle: 'FAS accumulated exports'+tonne(shipN)+'.',
-    forecastTitle: fcTitle,
-    forecastCalculated: !!klass,
-    forecastMissing: fcMissing,
-    share: share,
-    needed: 'WASDE exports minus shipments, divided by the weeks left in a 52-week marketing year.',
-    avg: 'Mean of the last four weekly shipments.'
-  };
-  const commCopy = {
-    ytdTitle: 'FAS total commitments'+tonne(commN)+'.',
-    forecastTitle: fcTitle,
-    forecastCalculated: !!klass,
-    forecastMissing: fcMissing,
-    share: share,
-    pct: 'Total commitments divided by the WASDE export forecast.',
-    needed: 'WASDE exports minus total commitments, divided by the weeks left in a 52-week marketing year.',
-    avg: 'Mean of the last four weekly net sales.'
-  };
-  const body = `<tr><td title="${escAttr(paceRowTip(built.shipments, scale, shipCopy))}">Shipments</td>${paceFigureCells(built.shipments, scale, shipCopy)}</tr><tr><td title="${escAttr(paceRowTip(built.commitments, scale, commCopy))}">Commitments</td>${paceFigureCells(built.commitments, scale, commCopy)}</tr>`;
-  return pacePanel('pace-usda', pretty, sub, lines, 'WASDE', USDA_BASIS, body);
+  const open = paceStatOpen(phrase ? title : '');
+  const native = phrase ? '' : ` title="${escAttr(title)}"`;
+  return `<td class="grp-l${open.cls}"${open.attr}${native}>${text}</td><td class="${chgClass(delta, dec)}" title="${escAttr(cellLead(item)+'Pace minus the published estimate.')}">${cText}</td>`;
 }
 function projItem(metrics, note){
   if(!metrics) return null;
@@ -415,6 +330,8 @@ function canadaPacePack(){
   const stockLine = prSub ? 'Ending stocks are beginning stocks plus model production plus imports, minus total use.' : 'Ending stocks are published supply minus total use.';
   const flow = (bits.join(', and ').replace(/^./, s=>s.toUpperCase())||'No pace figure replaced a published line')+'. '+stockLine;
   return {
+    exportStats: cgcStats(expM, ''),
+    crushStats: cgcStats(crushM, 'Crush'),
     yield: yldSub ? {v:modeled.yield_per_ac, implied:true, kind:modeled.basis==='crop reports'?'crop report':'model', note:modeled.note||MODEL_HOVER} : null,
     prod: prSub ? {v:prod, implied:true, kind:modeled.basis==='crop reports'?'crop report':'model', note:modeled.basis==='crop reports' ? (modeled.note||'Model estimate.') : (modeled.note||MODEL_HOVER)+' Published area harvested times that yield.'} : null,
     supply: prSub && ended ? {v:ended.supply, implied:true, note:flow} : null,
@@ -436,10 +353,14 @@ function canadaPaceItem(row, pack){
 }
 function canadaPacePair(row, pack, published){
   const item = canadaPaceItem(row, pack);
+  const stats = pack && (row.k==='exp' ? pack.exportStats : (row.k==='ind' ? pack.crushStats : null));
+  const show = v => (row.vol && currentUnit==='bu' && typeof convertVal==='function') ? convertVal(v, 'bu', 'Rapeseed/Canola') : v;
+  const phrase = paceStatPhrase(stats, show);
   if(!item || !item.implied || item.v==null){
     const text = typeof canadaText==='function' ? canadaText(published, row) : na();
     const chg = published==null ? na() : canadaChgText(0, row);
-    return `<td class="grp-l">${text}</td><td>${chg}</td>`;
+    const open = paceStatOpen(phrase);
+    return `<td class="grp-l${open.cls}"${open.attr}>${text}</td><td>${chg}</td>`;
   }
   const shown = canadaShown(item.v, row);
   const base = canadaShown(published, row);
@@ -447,13 +368,18 @@ function canadaPacePair(row, pack, published){
   const dec = (row.pct || row.kind==='yield' || (row.vol && currentUnit!=='bu')) ? 1 : 0;
   const bit = item.kind==='model' ? '' : (item.note ? (/\.$/.test(item.note) ? item.note+' ' : item.note+'. ') : '');
   const extra = item.kind==='model' && item.note && item.note!==MODEL_HOVER ? item.note.replace(MODEL_HOVER,'').trim()+' ' : '';
-  const title = cellLead(item)+extra+bit+paceDiffPhrase(delta, dec, !!row.pct);
+  const title = phrase
+    ? phrase+' Pace-implied. '+paceDiffPhrase(delta, dec, !!row.pct)
+    : cellLead(item)+extra+bit+paceDiffPhrase(delta, dec, !!row.pct);
   const chgLead = cellLead(item)+'Pace minus the published estimate.';
-  return `<td class="grp-l" title="${escAttr(title)}">${canadaText(item.v, row)}</td><td class="${chgClass(delta, dec)}" title="${escAttr(chgLead)}">${canadaChgText(delta, row)}</td>`;
+  const open = paceStatOpen(phrase ? title : '');
+  const native = phrase ? '' : ` title="${escAttr(title)}"`;
+  return `<td class="grp-l${open.cls}"${open.attr}${native}>${canadaText(item.v, row)}</td><td class="${chgClass(delta, dec)}" title="${escAttr(chgLead)}">${canadaChgText(delta, row)}</td>`;
 }
 function wheatClassPacePack(className, year){
   const fas = CLASS_FAS[className];
   const proj = fas ? seriesProjection1000(fas, wasdeForecast1000(fas)) : null;
+  const rawStats = fas ? shipmentStats(fas) : null;
   const toMb = v => v==null ? null : v * BU_PER_MT.Wheat / 1000;
   const series = WHEAT_CLASS && WHEAT_CLASS.series && WHEAT_CLASS.series[className] && WHEAT_CLASS.series[className][year];
   if(!series) return null;
@@ -461,29 +387,40 @@ function wheatClassPacePack(className, year){
   const ex = exSub ? toMb(proj.v) : series.ex;
   const ended = paceBalance(series.bs, series.pr, series.im, series.dc, ex, series.ts);
   const note = 'Seasonal projection of FAS shipments replaced the published export estimate. Domestic use stays at the published estimate. Ending stocks are supply minus total use.';
+  const exportStats = rawStats ? {
+    ytd: toMb(rawStats.ytd), forecast: toMb(rawStats.forecast), pct: rawStats.pct,
+    sharePct: rawStats.sharePct, projection: toMb(rawStats.projection), early: rawStats.early
+  } : null;
   return {
+    exportStats: exportStats,
     ex: exSub ? {v:ex, implied:true, note:'Seasonal projection of FAS shipments replaced the published export estimate.'} : null,
     use: exSub && ended ? {v:ended.use, implied:true, note:note} : null,
     es: exSub && ended && ended.end!=null ? {v:ended.end, implied:true, note:note} : null,
     stu: exSub && ended && ended.stu!=null ? {v:ended.stu, implied:true, note:note} : null
   };
 }
-function wheatClassEstimatePair(row, published){
+function wheatClassEstimatePair(row, published, title){
   const text = published==null ? na() : (row.k==='stu' ? fmtStu(published) : Number(published).toLocaleString(undefined,{maximumFractionDigits:3}));
   const chg = published==null ? na() : (row.k==='stu' ? '0' : '0');
-  return `<td class="grp-l">${text}</td><td>${chg}</td>`;
+  const open = paceStatOpen(title);
+  return `<td class="grp-l${open.cls}"${open.attr}>${text}</td><td>${chg}</td>`;
 }
 function wheatClassPacePair(row, pack, published, show){
   const item = pack && pack[row.k];
-  if(!item || !item.implied || item.v==null) return wheatClassEstimatePair(row, published);
+  const phrase = row.k==='ex' ? paceStatPhrase(pack && pack.exportStats, show) : '';
+  if(!item || !item.implied || item.v==null) return wheatClassEstimatePair(row, published, phrase);
   const shown = row.k==='stu' ? item.v : show(item.v);
   const text = row.k==='stu' ? (shown==null?na():Number(shown).toFixed(1)+'%') : (shown==null?na():Number(shown).toLocaleString(undefined,{maximumFractionDigits:3}));
   const delta = (shown!=null && published!=null) ? shown-published : null;
   const dec = row.k==='stu' ? 1 : 0;
   const bit = item.note ? (/\.$/.test(item.note) ? item.note+' ' : item.note+'. ') : '';
-  const title = 'Pace-implied. '+bit+paceDiffPhrase(delta, dec, row.k==='stu');
+  const title = phrase
+    ? phrase+' Pace-implied. '+paceDiffPhrase(delta, dec, row.k==='stu')
+    : 'Pace-implied. '+bit+paceDiffPhrase(delta, dec, row.k==='stu');
   const cText = delta==null ? na() : (row.k==='stu' ? ((paceRound(delta,1)===0?'0.0':(delta>0?'+':'')+paceRound(delta,1).toFixed(1))+'pp') : fmtChg(delta, 0));
-  return `<td class="grp-l" title="${escAttr(title)}">${text}</td><td class="${chgClass(delta, dec)}" title="Pace-implied. Pace minus the published estimate.">${cText}</td>`;
+  const open = paceStatOpen(phrase ? title : '');
+  const native = phrase ? '' : ` title="${escAttr(title)}"`;
+  return `<td class="grp-l${open.cls}"${open.attr}${native}>${text}</td><td class="${chgClass(delta, dec)}" title="Pace-implied. Pace minus the published estimate.">${cText}</td>`;
 }
 function loadPaceExtras(){
   const grab = url => fetch(url).then(r=>r.ok?r.json():null).catch(()=>null);

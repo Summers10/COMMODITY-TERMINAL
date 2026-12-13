@@ -81,6 +81,8 @@ body.light{
 .seas-expired{outline:2px dashed var(--red);outline-offset:-2px}
 .seas-exp-tag{display:block;margin-top:2px;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--red);font-weight:900}
 .tbl-wrap{max-width:100%}
+td.pace-stat{position:relative}
+td.pace-stat:hover::after{content:attr(data-pace);position:absolute;right:0;top:calc(100% + 2px);z-index:30;width:max-content;max-width:280px;white-space:normal;background:var(--bg1);border:1px solid var(--border2);color:var(--text);font:12px/1.4 'Courier New',Courier,monospace;font-weight:400;text-align:left;padding:6px 8px;pointer-events:none}
 .bal-table,.oil-table,.summary-table,.weather-table,.cal-table,.cftc-table,.exp-table,.seas-table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse}
 .bal-table{border:1px solid var(--border2);background:var(--bg)}
 .bal-table th{background:var(--th-bg);padding:4px 3px;text-align:right;letter-spacing:.02em;color:var(--text2);border-bottom:2px solid var(--border2);white-space:normal;overflow-wrap:anywhere}
@@ -1049,11 +1051,7 @@ function renderCanolaCgcPage(root){
   root.insertAdjacentHTML('beforeend', `<div class="sec-hdr"><span class="sec-title">Canada canola</span><span class="hdr-end">${asofSpan(canolaAsOf)}${provMark(['StatsCan 32-10-0013 and 32-10-0359.','AAFC Outlook '+(dated||'—')+'. Prior report '+(priorDated||'—')+'.','f = AAFC forecast. e = AAFC estimate.'], null)}</span></div>`);
   root.insertAdjacentHTML('beforeend', panelWrap('CANADA', '1000 tonnes, crop year Aug–Jul',
     `<table class="term-table bal-table"><thead>${head}</thead><tbody>${body}</tbody></table>`));
-  root.insertAdjacentHTML('beforeend', paceTable(Y[fc], fc));
   if(typeof renderCgc==='function') root.insertAdjacentHTML('beforeend', renderCgc());
-}
-function paceTable(){
-  return (typeof canolaPaceSection==='function') ? canolaPaceSection() : '';
 }
 const WHEAT_CLASS_LABEL = {
   'ALL WHEAT': ['All wheat', 'All wheat'],
@@ -1612,9 +1610,10 @@ function appendCanolaWeekly(root){
   }
   const paint = ()=>{
     const weekly = (typeof renderCgc==='function') ? renderCgc() : '';
-    const pace = (typeof canolaPaceSection==='function') ? canolaPaceSection() : '';
     const live = document.getElementById('canola-weekly');
-    if(live) live.innerHTML = pace+weekly;
+    if(!live) return;
+    if(weekly) live.innerHTML = weekly;
+    else live.remove();
   };
   if(!SD){
     paint();
@@ -1632,8 +1631,7 @@ function renderCommExports(comm){
   const name = commExportPick[comm];
   const st = (typeof exportsStatus==='function') ? exportsStatus() : {parts:[], stale:null};
   const expAsOf = (typeof exportAsOf==='function') ? exportAsOf(name) : '';
-  let html = (typeof usdaPaceSection==='function') ? usdaPaceSection(comm, name) : '';
-  html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Exports</span>${typeof provMark==='function'?provMark(st.parts.concat(expAsOf?['Week ending '+expAsOf]:[]), st.stale, expAsOf):''}</div>`;
+  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Exports</span>${typeof provMark==='function'?provMark(st.parts.concat(expAsOf?['Week ending '+expAsOf]:[]), st.stale, expAsOf):''}</div>`;
   if(series.length>1){
     html += `<div class="toggle" id="exp-series" style="flex-wrap:wrap;overflow:visible;margin:8px 0">`;
     series.forEach(s=>{

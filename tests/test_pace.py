@@ -350,14 +350,13 @@ def test_model_yield_times_published_area_and_is_absent_without_the_file():
     assert bales["production"] == 8000 * 900 / 480
     view = (ROOT / "js" / "pace_view.js").read_text(encoding="utf-8")
     assert "Model estimate (trend + condition)" in view
-    head = view.split("function paceHead", 1)[1].split("function paceRowTip", 1)[0]
-    assert "Need/wk" not in head
-    assert "4-wk" not in head
-    figures = view.split("function paceFigureCells", 1)[1].split("function pacePanel", 1)[0]
-    assert "prov-i" not in figures
-    assert "pace-fig" not in figures
-    assert "paceRowTip" in figures
-    assert "EARLY_TIP" in view.split("function paceRowTip", 1)[1].split("function paceFigureCells", 1)[0]
+    phrase = view.split("function paceStatPhrase", 1)[1].split("function shipmentStats", 1)[0]
+    assert "YTD " in phrase and "5-yr " in phrase and "Projection " in phrase
+    assert "Need/wk" not in phrase and "4-wk" not in phrase
+    assert "function paceHead" not in view
+    assert "function canolaPaceSection" not in view
+    assert "function usdaPaceSection" not in view
+    assert "pace-canola" not in view and "pace-usda" not in view
     script = r"""
 const api = require('./js/pace.js');
 const area = 85900, factor = 36.7437;
@@ -385,16 +384,18 @@ process.stdout.write(JSON.stringify({got:got, none:none}));
     assert pace_yield_production(labelled, "Corn", "United States", "2026", 88500, 39.368) is None
 
 
-def test_canola_pace_copy_does_not_mention_usda():
+def test_pace_tables_are_gone_and_stats_sit_on_the_pace_cell():
     view = (ROOT / "js" / "pace_view.js").read_text(encoding="utf-8")
-    canola = view.split("function canolaPaceSection", 1)[1].split("function usdaPaceSection", 1)[0]
-    assert "USDA" not in canola
-    assert "CGC domestic disappearance used as the crush measure" in view
-    assert "Early crop year, projection unreliable" in view
-    assert "different bases" in canola
     html = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "canolaPaceSection" not in html
+    assert "usdaPaceSection" not in html
+    assert "pace-canola" not in html and "pace-usda" not in html
     assert "pace-btn" in html
-    assert "canolaPaceSection" in html
+    assert "exportStats" in view and "crushStats" in view and "useStats" in view
+    assert "Fuel alcohol" in view and "Crush" in view
+    assert "Early crop year, projection unreliable" in view
+    canada = view.split("function canadaPacePack", 1)[1].split("function canadaPaceItem", 1)[0]
+    assert "USDA" not in canada
 
 
 def test_javascript_matches_the_python_fixture():
