@@ -1,15 +1,19 @@
-"""National weekly FAS export sales from the public AgTransport file.
+"""National weekly FAS export sales.
 
-USDA AMS republishes the FAS Export Sales report at
+AgTransport republishes wheat, corn, and soybeans at
 https://agtransport.usda.gov/Exports/Export-Sales/wnn7-29tu
-with no API key. Country rows sum to the national total the terminal
-already shows. The file covers wheat, corn, and soybeans only.
-Soymeal, soyoil, and cotton are not in it. The FAS Open Data API that
-does carry them requires a key.
+with no API key. Country rows sum to the national total.
+
+Soybean meal, soybean oil, and cotton are not in that file. Their
+published weekly history, and a revised week of the grains, comes from
+the FAS ESR weekly historical report:
+https://esrqs.fas.usda.gov/api/reports/WeeklyHistorialReportData
+That report is the current official revision of each week. It needs no key.
 """
 from __future__ import annotations
 
 import json
+import re
 import urllib.parse
 import urllib.request
 from collections import defaultdict
@@ -140,14 +144,219 @@ def download_rows(start=START):
     return payload
 
 
+# A week saved from the live file before WeeklyExports was read, or before the
+# marketing-year split was stored. These are the fields a later official row
+# is allowed to fill. A complete week is left alone.
+CORE_FIELDS = ("net_sales", "weekly_exports")
+ESR_HISTORY = "https://esrqs.fas.usda.gov/api/reports/WeeklyHistorialReportData"
+ESR_COMMODITIES = "https://esrqs.fas.usda.gov/api/lookups/Commodities"
+
+
+def _blank(rec):
+    return any(rec.get(field) is None for field in CORE_FIELDS)
+
+
+def _whole(value):
+    if value is None or value == "":
+        return None
+    number = float(value)
+    return int(number) if number.is_integer() else number
+
+
+def shift_marketing_year(label, delta=-1):
+    """'Sep 2026/Aug 2027' -> 'Sep 2025/Aug 2026'. The month names stay put."""
+    if not label:
+        return None
+    return re.sub(r"\d{4}", lambda match: str(int(match.group(0)) + delta), str(label))
+
+
+def _esr_context():
+    try:
+        from scripts.fetch_exports import export_ssl_context
+    except ImportError:
+        from fetch_exports import export_ssl_context
+    return export_ssl_context()
+
+
+def _get_json(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "commodity-terminal", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=120, context=_esr_context()) as resp:
+        payload = json.load(resp)
+    if not isinstance(payload, list):
+        raise ValueError("FAS ESR query did not return a list")
+    return payload
+
+
+def commodity_ids():
+    """Published ESR commodity id for each commodity name."""
+    ids = {}
+    for row in _get_json(ESR_COMMODITIES):
+        name = str(row.get("commodityName") or "").strip()
+        if name and row.get("id") is not None:
+            ids[name] = row["id"]
+    return ids
+
+
+def download_historical(commodity_id):
+    """Every published week for one commodity. The current official revision."""
+    query = urllib.parse.urlencode({
+        "WeekEndingDate": "12/31/2026",
+        "CommodityId": commodity_id,
+    })
+    return _get_json(ESR_HISTORY + "?" + query)
+
+
+def _index_historical(rows):
+    """(date, marketing year) and (marketing year, week number) -> published row."""
+    by_date = {}
+    by_week = {}
+    for row in rows:
+        day = str(row.get("weekEndingDate") or "")[:10]
+        label = row.get("myDefinition")
+        if not day or not label:
+            continue
+        by_date[(day, label)] = row
+        week = row.get("weekNumber")
+        if week is not None:
+            by_week[(label, int(week))] = row
+    return by_date, by_week
+
+
+def _prior_history(weeks, name, label, week_number):
+    """The same marketing-year week last year, already stored from a published report."""
+    prior_label = shift_marketing_year(label)
+    if not prior_label or week_number is None:
+        return None
+    found = None
+    for key, comms in weeks.items():
+        other = comms.get(name)
+        if not isinstance(other, dict) or other.get("mkt_year") != prior_label:
+            continue
+        stored = other.get("mkt_year_week")
+        number = int(stored) if stored is not None else esr_week(key[:10], prior_label)
+        if number != int(week_number):
+            continue
+        if found is None or (len(key) == 10 and len(found[0]) > 10):
+            found = (key, other)
+    return found[1] if found else None
+
+
+def _apply_official(weeks, key, name, rec, src, by_week):
+    """Fill null core fields from the published row. A partial week also takes
+    the current official revision of the other balance fields, then YoY is
+    recomputed from the published prior-year week. Nothing is interpolated.
+    Returns the list of fields that changed."""
+    changed = []
+    was_partial = _blank(rec)
+    mapping = {
+        "weekly_exports": src.get("weeklyExport"),
+        "net_sales": src.get("netSales"),
+        "outstanding_sales": src.get("outstandingSales"),
+        "accumulated_exports": src.get("accumulatedExport"),
+    }
+    revised = False
+    for field, raw in mapping.items():
+        value = _whole(raw)
+        if value is None:
+            continue
+        current = rec.get(field)
+        if current is None:
+            rec[field] = value
+            changed.append(field)
+        elif was_partial and abs(float(current) - float(value)) > 0.5:
+            rec[field] = value
+            changed.append(field)
+            revised = True
+    week = src.get("weekNumber")
+    if rec.get("mkt_year_week") is None and week is not None:
+        rec["mkt_year_week"] = int(week)
+        changed.append("mkt_year_week")
+    if rec.get("accumulated_exports") is not None and rec.get("outstanding_sales") is not None:
+        total = rec["accumulated_exports"] + rec["outstanding_sales"]
+        if rec.get("total_commitment") is None or (revised and abs(float(rec.get("total_commitment") or 0) - float(total)) > 0.5):
+            rec["total_commitment"] = total
+            changed.append("total_commitment")
+    if revised or rec.get("yoy_accum_exports_pct") is None or rec.get("yoy_total_commitment_pct") is None:
+        prev_acc = prev_tot = None
+        stored = _prior_history(weeks, name, rec.get("mkt_year"), week)
+        if stored is not None:
+            prev_acc = stored.get("accumulated_exports")
+            prev_tot = stored.get("total_commitment")
+        elif week is not None and rec.get("mkt_year"):
+            prior = by_week.get((shift_marketing_year(rec["mkt_year"]), int(week)))
+            if prior is not None:
+                prev_acc = _whole(prior.get("accumulatedExport"))
+                prev_out = _whole(prior.get("outstandingSales"))
+                prev_tot = None if prev_acc is None or prev_out is None else prev_acc + prev_out
+        if rec.get("accumulated_exports") is not None and prev_acc not in (None, 0):
+            rec["yoy_accum_exports_pct"] = (float(rec["accumulated_exports"]) - float(prev_acc)) / abs(float(prev_acc)) * 100
+            changed.append("yoy_accum_exports_pct")
+        elif revised:
+            rec["yoy_accum_exports_pct"] = None
+        if rec.get("total_commitment") is not None and prev_tot not in (None, 0):
+            rec["yoy_total_commitment_pct"] = (float(rec["total_commitment"]) - float(prev_tot)) / abs(float(prev_tot)) * 100
+            changed.append("yoy_total_commitment_pct")
+        elif revised:
+            rec["yoy_total_commitment_pct"] = None
+    return changed
+
+
+def repair_partial_weeks(weeks, rows_by_name=None):
+    """Fill any stored week whose net sales or weekly exports were never published into the file.
+
+    rows_by_name, when passed, maps a commodity name to ESR historical rows
+    so a test can run without the network. Otherwise each commodity that still
+    has a hole is downloaded once.
+    """
+    names = sorted({name for comms in weeks.values() for name, rec in comms.items() if isinstance(rec, dict) and _blank(rec)})
+    if not names:
+        return []
+    if rows_by_name is None:
+        ids = commodity_ids()
+        rows_by_name = {}
+        for name in names:
+            if name not in ids:
+                continue
+            rows_by_name[name] = download_historical(ids[name])
+    notes = []
+    for name in names:
+        rows = rows_by_name.get(name)
+        if not rows:
+            continue
+        by_date, by_week = _index_historical(rows)
+        for key, comms in weeks.items():
+            rec = comms.get(name)
+            if not isinstance(rec, dict) or not _blank(rec):
+                continue
+            src = by_date.get((key[:10], rec.get("mkt_year")))
+            if not src:
+                notes.append(f"{key} {name}: still unpublished")
+                continue
+            changed = _apply_official(weeks, key, name, rec, src, by_week)
+            if changed:
+                notes.append(f"{key} {name}: {', '.join(changed)}")
+    return notes
+
+
 def merge_public_history(weeks, rows):
-    """Fill weeks that the weekly FAS file does not already carry. Existing weeks win."""
+    """Add a missing week, or fill null net sales and weekly exports on a week already saved.
+
+    A week that already has both core fields is left as it is. AgTransport does
+    not carry meal, oil, or cotton; those stay for the ESR historical repair.
+    """
     built = rows_to_weeks(rows)
     added = 0
     for iso, comms in built.items():
         dest = weeks.setdefault(iso, {})
         for name, rec in comms.items():
             if name in dest:
+                current = dest[name]
+                if not _blank(current):
+                    continue
+                for field in ("net_sales", "weekly_exports", "outstanding_sales", "accumulated_exports", "total_commitment", "mkt_year", "mkt_year_week"):
+                    if current.get(field) is None and rec.get(field) is not None:
+                        current[field] = rec[field]
+                        added += 1
                 continue
             if rec.get("accumulated_exports") is None or rec.get("outstanding_sales") is None:
                 continue
