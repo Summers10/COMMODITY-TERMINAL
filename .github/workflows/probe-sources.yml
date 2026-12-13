@@ -1,0 +1,19 @@
+name: Probe official sources
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [cursor/source-probe-dcb7]
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Probe MPOB, BAGE, and prairie crop reports
+        run: python scripts/probe_sources.py
