@@ -57,18 +57,18 @@
     "2025",
     "2026"
   ],
-  "wasde_number": "677",
-  "report_month": "November 2026",
-  "prior_month": "Oct",
-  "source_url": "https://www.usda.gov/oce/commodity/wasde/wasde1126.xml",
-  "official_url": "https://www.usda.gov/oce/commodity/wasde/wasde1126.xml",
-  "fetch_note": "https://www.usda.gov/oce/commodity/wasde/wasde1226.xml is not released yet",
-  "fetched_at": "2026-12-10T14:46:36Z",
-  "prior_title": "October projection of 2026/27, where WASDE prints it",
-  "overlap": "2025/26, 2026/27 use WASDE-677. Earlier marketing years use USDA ERS Wheat Data tables 5\u201311.",
+  "wasde_number": "678",
+  "report_month": "December 2026",
+  "prior_month": "Nov",
+  "source_url": "https://www.usda.gov/oce/commodity/wasde/wasde1226.xml",
+  "official_url": "https://www.usda.gov/oce/commodity/wasde/wasde1226.xml",
+  "fetch_note": null,
+  "fetched_at": "2026-12-13T02:27:58Z",
+  "prior_title": "November projection of 2026/27, where WASDE prints it",
+  "overlap": "2025/26, 2026/27 use WASDE-678. Earlier marketing years use USDA ERS Wheat Data tables 5\u201311.",
   "ers": {
     "page": "https://www.ers.usda.gov/data-products/wheat-data",
-    "file_url": "https://www.ers.usda.gov/media/5709/wheat-data-all-years.zip?v=90496",
+    "file_url": "https://www.ers.usda.gov/media/5709/wheat-data-all-years.zip?v=18216",
     "member": "05_11_US_Supply_And_Disappearance.csv",
     "via": "download",
     "dated": "2026-11-12"
@@ -200,7 +200,7 @@
         "bs": 227.326,
         "pr": 971.161,
         "im": 3.377,
-        "ts": 1201.8639999999998,
+        "ts": 1201.864,
         "food": 358.584,
         "seed": 37.75,
         "feed": 189.96,
@@ -291,7 +291,7 @@
         "bs": 411.009,
         "pr": 765.898,
         "im": 0.805,
-        "ts": 1177.7120000000002,
+        "ts": 1177.712,
         "food": 363.672,
         "seed": 33.91,
         "feed": 67.539,
@@ -525,7 +525,7 @@
         "bs": 515.79,
         "pr": 844.947,
         "im": 1.887,
-        "ts": 1362.624,
+        "ts": 1362.6239999999998,
         "food": 378.203,
         "seed": 24.0002,
         "feed": 76.424,
@@ -551,7 +551,7 @@
         "bs": 427.807,
         "pr": 749.878,
         "im": 4.115,
-        "ts": 1181.8,
+        "ts": 1181.8000000000002,
         "food": 410.618,
         "seed": 25.844,
         "feed": 74.162,
@@ -615,18 +615,18 @@
       "2026": {
         "bs": 437,
         "pr": 466,
-        "im": 20,
-        "ts": 923,
+        "im": 15,
+        "ts": 918,
         "food": 369,
         "seed": 25,
         "feed": 20,
         "dc": 414,
         "ex": 165,
         "use": 579,
-        "es": 344
+        "es": 339
       },
       "prior": {
-        "es": 333
+        "es": 344
       }
     },
     "Hard Red Spring": {
@@ -634,7 +634,7 @@
         "bs": 313.967,
         "pr": 408.801,
         "im": 4.44,
-        "ts": 727.2080000000001,
+        "ts": 727.208,
         "food": 153,
         "seed": 19,
         "feed": -0.098,
@@ -738,7 +738,7 @@
         "bs": 130.9,
         "pr": 706.71,
         "im": 35.271,
-        "ts": 872.881,
+        "ts": 872.8810000000001,
         "food": 213,
         "seed": 27.026,
         "feed": 23.755,
@@ -790,7 +790,7 @@
         "bs": 106,
         "pr": 630.65,
         "im": 53.017,
-        "ts": 789.667,
+        "ts": 789.6669999999999,
         "food": 260,
         "seed": 31.973,
         "feed": 31.694,
@@ -855,7 +855,7 @@
         "bs": 210,
         "pr": 475.085,
         "im": 60.813,
-        "ts": 745.8979999999999,
+        "ts": 745.898,
         "food": 250,
         "seed": 23.448,
         "feed": 25.637,
@@ -868,7 +868,7 @@
         "bs": 230,
         "pr": 351.439,
         "im": 23.359,
-        "ts": 604.7980000000001,
+        "ts": 604.798,
         "food": 215,
         "seed": 19.859,
         "feed": -33.145,
@@ -1115,7 +1115,7 @@
         "bs": 235,
         "pr": 297.076,
         "im": 43.455,
-        "ts": 575.5310000000001,
+        "ts": 575.531,
         "food": 245,
         "seed": 11.843,
         "feed": -30.813,
@@ -1179,18 +1179,18 @@
       "2026": {
         "bs": 232,
         "pr": 416,
-        "im": 70,
-        "ts": 718,
+        "im": 80,
+        "ts": 728,
         "food": 266,
         "seed": 14,
         "feed": 15,
         "dc": 295,
         "ex": 225,
         "use": 520,
-        "es": 198
+        "es": 208
       },
       "prior": {
-        "es": 197
+        "es": 198
       }
     },
     "Soft Red Winter": {
@@ -1508,7 +1508,7 @@
         "bs": 171,
         "pr": 390.82,
         "im": 32.06,
-        "ts": 593.8799999999999,
+        "ts": 593.88,
         "food": 156,
         "seed": 9.438,
         "feed": 77.319,
@@ -1534,7 +1534,7 @@
         "bs": 171,
         "pr": 452.738,
         "im": 24.188,
-        "ts": 647.926,
+        "ts": 647.9259999999999,
         "food": 155,
         "seed": 15.052,
         "feed": 127.613,
@@ -1739,7 +1739,7 @@
         "es": 106
       },
       "prior": {
-        "es": 105
+        "es": 106
       }
     },
     "White": {
@@ -1877,7 +1877,7 @@
         "bs": 67.3,
         "pr": 299.554,
         "im": 14.903,
-        "ts": 381.757,
+        "ts": 381.75699999999995,
         "food": 67,
         "seed": 7.051,
         "feed": 28.706,
@@ -1942,7 +1942,7 @@
         "bs": 87,
         "pr": 245.427,
         "im": 6.425,
-        "ts": 338.85200000000003,
+        "ts": 338.852,
         "food": 75,
         "seed": 6.062,
         "feed": 6.132,
@@ -2072,7 +2072,7 @@
         "bs": 64,
         "pr": 240.974,
         "im": 9.446,
-        "ts": 314.42,
+        "ts": 314.41999999999996,
         "food": 83,
         "seed": 5.628,
         "feed": 2.782,
@@ -2137,7 +2137,7 @@
         "bs": 50,
         "pr": 223.53,
         "im": 9.781,
-        "ts": 283.31100000000004,
+        "ts": 283.311,
         "food": 85,
         "seed": 5.428,
         "feed": -21.224,
@@ -2163,7 +2163,7 @@
         "bs": 73.68,
         "pr": 286.248,
         "im": 7.732,
-        "ts": 367.66,
+        "ts": 367.65999999999997,
         "food": 85,
         "seed": 5.177,
         "feed": 9.694,
@@ -2303,7 +2303,7 @@
         "es": 70
       },
       "prior": {
-        "es": 80
+        "es": 70
       }
     },
     "Durum": {
@@ -2350,7 +2350,7 @@
         "bs": 94.564,
         "pr": 92.617,
         "im": 10.085,
-        "ts": 197.266,
+        "ts": 197.26600000000002,
         "food": 48.739,
         "seed": 5,
         "feed": -1.11,
@@ -2363,7 +2363,7 @@
         "bs": 82.76,
         "pr": 44.831,
         "im": 11.669,
-        "ts": 139.26,
+        "ts": 139.26000000000002,
         "food": 50.775,
         "seed": 6,
         "feed": 2.471,
@@ -2532,7 +2532,7 @@
         "bs": 45.173,
         "pr": 83.556,
         "im": 34.267,
-        "ts": 162.996,
+        "ts": 162.99599999999998,
         "food": 82.719,
         "seed": 4.584,
         "feed": -6.389,
@@ -2701,7 +2701,7 @@
         "bs": 21.524,
         "pr": 54.056,
         "im": 50.561,
-        "ts": 126.141,
+        "ts": 126.14099999999999,
         "food": 77.449,
         "seed": 3.824,
         "feed": -17.714,
@@ -2792,7 +2792,7 @@
         "bs": 27.343,
         "pr": 37.649,
         "im": 39.555,
-        "ts": 104.547,
+        "ts": 104.54700000000001,
         "food": 78.808,
         "seed": 2.08,
         "feed": -14.437,

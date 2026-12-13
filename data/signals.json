@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-13T02:27:52+00:00",
+ "generated_at": "2026-12-13T02:28:01+00:00",
  "config": {
   "stu_bull_pct": 33,
   "stu_bear_pct": 67,
@@ -87,8 +87,8 @@
  "freshness": [
   {
    "feed": "WASDE",
-   "as_of": "2026-11-10",
-   "last_run": "2026-12-10 14:46",
+   "as_of": "2026-12-10",
+   "last_run": "2026-12-13 02:27",
    "cadence_days": 45
   },
   {
@@ -197,13 +197,13 @@
       "stu": {
        "state": "neutral",
        "rule_id": "stu",
-       "as_of": "2026-11-10",
+       "as_of": "2026-12-10",
        "inputs": {
         "percentile": 41.6667,
-        "revision": -2300,
-        "stu": 10.8186,
-        "ending_stocks": 44670,
-        "ending_stocks_prior": 46970,
+        "revision": 2540,
+        "stu": 11.5045,
+        "ending_stocks": 47210,
+        "ending_stocks_prior": 44670,
         "history": [
          12.7129,
          15.6553,
@@ -216,10 +216,10 @@
          11.7828,
          10.256,
          12.735,
-         10.8186
+         11.5045
         ]
        },
-       "detail": "US corn stocks/use. Stocks/use 10.8% is the 42nd percentile of all 12 years, including this one. Ending stocks 44,670 versus prior 46,970 (-2,300).",
+       "detail": "US corn stocks/use. Stocks/use 11.5% is the 42nd percentile of all 12 years, including this one. Ending stocks 47,210 versus prior 44,670 (+2,540).",
        "reason": null,
        "text": "42nd pct"
       },
@@ -297,15 +297,15 @@
      "figures": [
       {
        "label": "S/U",
-       "value": "10.8%"
+       "value": "11.5%"
       },
       {
        "label": "Ending stocks",
-       "value": "44,670"
+       "value": "47,210"
       },
       {
        "label": "Stocks revision",
-       "value": "-2,300"
+       "value": "+2,540"
       }
      ],
      "page": "usda",
@@ -317,13 +317,13 @@
       "stu": {
        "state": "neutral",
        "rule_id": "stu",
-       "as_of": "2026-11-10",
+       "as_of": "2026-12-10",
        "inputs": {
-        "percentile": 33.3333,
-        "revision": 80,
-        "stu": 40.0317,
-        "ending_stocks": 20220,
-        "ending_stocks_prior": 20140,
+        "percentile": 41.6667,
+        "revision": 130,
+        "stu": 40.2891,
+        "ending_stocks": 20350,
+        "ending_stocks_prior": 20220,
         "history": [
          49.9934,
          53.1398,
@@ -336,12 +336,12 @@
          38.3746,
          43.3793,
          44.9067,
-         40.0317
+         40.2891
         ]
        },
-       "detail": "US all-wheat stocks/use. Stocks/use 40.0% is the 33rd percentile of all 12 years, including this one. Ending stocks 20,220 versus prior 20,140 (+80).",
+       "detail": "US all-wheat stocks/use. Stocks/use 40.3% is the 42nd percentile of all 12 years, including this one. Ending stocks 20,350 versus prior 20,220 (+130).",
        "reason": null,
-       "text": "33rd pct"
+       "text": "42nd pct"
       },
       "mm_extension": {
        "state": "neutral",
@@ -417,15 +417,15 @@
      "figures": [
       {
        "label": "S/U",
-       "value": "40.0%"
+       "value": "40.3%"
       },
       {
        "label": "Ending stocks",
-       "value": "20,220"
+       "value": "20,350"
       },
       {
        "label": "Stocks revision",
-       "value": "+80"
+       "value": "+130"
       }
      ],
      "page": "usda",
@@ -437,13 +437,13 @@
       "stu": {
        "state": "neutral",
        "rule_id": "stu",
-       "as_of": "2026-11-10",
+       "as_of": "2026-12-10",
        "inputs": {
-        "percentile": 33.3333,
-        "revision": 80,
-        "stu": 40.0317,
-        "ending_stocks": 20220,
-        "ending_stocks_prior": 20140,
+        "percentile": 41.6667,
+        "revision": 130,
+        "stu": 40.2891,
+        "ending_stocks": 20350,
+        "ending_stocks_prior": 20220,
         "history": [
          49.9934,
          53.1398,
@@ -456,12 +456,12 @@
          38.3746,
          43.3793,
          44.9067,
-         40.0317
+         40.2891
         ]
        },
-       "detail": "US all-wheat stocks/use. There is no separate HRW balance in this file. Stocks/use 40.0% is the 33rd percentile of all 12 years, including this one. Ending stocks 20,220 versus prior 20,140 (+80).",
+       "detail": "US all-wheat stocks/use. There is no separate HRW balance in this file. Stocks/use 40.3% is the 42nd percentile of all 12 years, including this one. Ending stocks 20,350 versus prior 20,220 (+130).",
        "reason": null,
-       "text": "33rd pct"
+       "text": "42nd pct"
       },
       "mm_extension": {
        "state": "neutral",
@@ -537,15 +537,15 @@
      "figures": [
       {
        "label": "S/U",
-       "value": "40.0%"
+       "value": "40.3%"
       },
       {
        "label": "Ending stocks",
-       "value": "20,220"
+       "value": "20,350"
       },
       {
        "label": "Stocks revision",
-       "value": "+80"
+       "value": "+130"
       }
      ],
      "page": "usda",
@@ -557,13 +557,13 @@
       "stu": {
        "state": "neutral",
        "rule_id": "stu",
-       "as_of": "2026-11-10",
+       "as_of": "2026-12-10",
        "inputs": {
-        "percentile": 33.3333,
-        "revision": 80,
-        "stu": 40.0317,
-        "ending_stocks": 20220,
-        "ending_stocks_prior": 20140,
+        "percentile": 41.6667,
+        "revision": 130,
+        "stu": 40.2891,
+        "ending_stocks": 20350,
+        "ending_stocks_prior": 20220,
         "history": [
          49.9934,
          53.1398,
@@ -576,12 +576,12 @@
          38.3746,
          43.3793,
          44.9067,
-         40.0317
+         40.2891
         ]
        },
-       "detail": "US all-wheat stocks/use. There is no separate spring-wheat balance in this file. Stocks/use 40.0% is the 33rd percentile of all 12 years, including this one. Ending stocks 20,220 versus prior 20,140 (+80).",
+       "detail": "US all-wheat stocks/use. There is no separate spring-wheat balance in this file. Stocks/use 40.3% is the 42nd percentile of all 12 years, including this one. Ending stocks 20,350 versus prior 20,220 (+130).",
        "reason": null,
-       "text": "33rd pct"
+       "text": "42nd pct"
       },
       "mm_extension": {
        "state": "neutral",
@@ -657,15 +657,15 @@
      "figures": [
       {
        "label": "S/U",
-       "value": "40.0%"
+       "value": "40.3%"
       },
       {
        "label": "Ending stocks",
-       "value": "20,220"
+       "value": "20,350"
       },
       {
        "label": "Stocks revision",
-       "value": "+80"
+       "value": "+130"
       }
      ],
      "page": "usda",
@@ -724,13 +724,13 @@
       "stu": {
        "state": "neutral",
        "rule_id": "stu",
-       "as_of": "2026-11-10",
+       "as_of": "2026-12-10",
        "inputs": {
         "percentile": 41.6667,
-        "revision": -400,
+        "revision": 0,
         "stu": 6.5063,
         "ending_stocks": 8170,
-        "ending_stocks_prior": 8570,
+        "ending_stocks_prior": 8170,
         "history": [
          4.9877,
          7.1571,
@@ -746,7 +746,7 @@
          6.5063
         ]
        },
-       "detail": "US soybean stocks/use. Stocks/use 6.5% is the 42nd percentile of all 12 years, including this one. Ending stocks 8,170 versus prior 8,570 (-400).",
+       "detail": "US soybean stocks/use. Stocks/use 6.5% is the 42nd percentile of all 12 years, including this one. Ending stocks 8,170 versus prior 8,170 (+0).",
        "reason": null,
        "text": "42nd pct"
       },
@@ -832,7 +832,7 @@
       },
       {
        "label": "Stocks revision",
-       "value": "-400"
+       "value": "+0"
       }
      ],
      "page": "usda",
@@ -960,13 +960,13 @@
       "stu": {
        "state": "neutral",
        "rule_id": "stu",
-       "as_of": "2026-11-10",
+       "as_of": "2026-12-10",
        "inputs": {
         "percentile": 33.3333,
-        "revision": -45,
-        "stu": 0.5996,
+        "revision": 0,
+        "stu": 0.6019,
         "ending_stocks": 363,
-        "ending_stocks_prior": 408,
+        "ending_stocks_prior": 363,
         "history": [
          0.5846,
          0.8893,
@@ -978,11 +978,11 @@
          0.6979,
          0.8281,
          0.671,
-         0.5228,
-         0.5996
+         0.5351,
+         0.6019
         ]
        },
-       "detail": "US soybean meal stocks/use. Stocks/use 0.6% is the 33rd percentile of all 12 years, including this one. Ending stocks 363 versus prior 408 (-45).",
+       "detail": "US soybean meal stocks/use. Stocks/use 0.6% is the 33rd percentile of all 12 years, including this one. Ending stocks 363 versus prior 363 (+0).",
        "reason": null,
        "text": "33rd pct"
       },
@@ -1068,7 +1068,7 @@
       },
       {
        "label": "Stocks revision",
-       "value": "-45"
+       "value": "+0"
       }
      ],
      "page": "usda",
@@ -1080,13 +1080,13 @@
       "stu": {
        "state": "bullish",
        "rule_id": "stu",
-       "as_of": "2026-11-10",
+       "as_of": "2026-12-10",
        "inputs": {
         "percentile": 16.6667,
-        "revision": -50,
-        "stu": 5.0825,
+        "revision": 0,
+        "stu": 5.0892,
         "ending_stocks": 770,
-        "ending_stocks_prior": 820,
+        "ending_stocks_prior": 770,
         "history": [
          7.528,
          7.631,
@@ -1099,10 +1099,10 @@
          5.5807,
          5.9424,
          4.6422,
-         5.0825
+         5.0892
         ]
        },
-       "detail": "US soybean oil stocks/use. Stocks/use 5.1% is the 17th percentile of all 12 years, including this one. Ending stocks 770 versus prior 820 (-50).",
+       "detail": "US soybean oil stocks/use. Stocks/use 5.1% is the 17th percentile of all 12 years, including this one. Ending stocks 770 versus prior 770 (+0).",
        "reason": null,
        "text": "\u25b2 17th pct"
       },
@@ -1188,7 +1188,7 @@
       },
       {
        "label": "Stocks revision",
-       "value": "-50"
+       "value": "+0"
       }
      ],
      "page": "usda",
@@ -1247,7 +1247,7 @@
       "stu": {
        "state": "neutral",
        "rule_id": "stu",
-       "as_of": "2026-11-10",
+       "as_of": "2026-12-10",
        "inputs": {
         "percentile": 33.3333,
         "revision": 0,
@@ -1352,13 +1352,13 @@
       "stu": {
        "state": "bullish",
        "rule_id": "stu",
-       "as_of": "2026-11-10",
+       "as_of": "2026-12-10",
        "inputs": {
         "percentile": 8.3333,
-        "revision": -4621,
+        "revision": 0,
         "stu": 22.5515,
         "ending_stocks": 39789,
-        "ending_stocks_prior": 44410,
+        "ending_stocks_prior": 39789,
         "history": [
          25.8747,
          24.4319,
@@ -1374,7 +1374,7 @@
          22.5515
         ]
        },
-       "detail": "World sugar stocks/use. Stocks/use 22.6% is the 8th percentile of all 12 years, including this one. Ending stocks 39,789 versus prior 44,410 (-4,621).",
+       "detail": "World sugar stocks/use. Stocks/use 22.6% is the 8th percentile of all 12 years, including this one. Ending stocks 39,789 versus prior 39,789 (+0).",
        "reason": null,
        "text": "\u25b2 8th pct"
       },
@@ -1457,13 +1457,13 @@
       "stu": {
        "state": "bullish",
        "rule_id": "stu",
-       "as_of": "2026-11-10",
+       "as_of": "2026-12-10",
        "inputs": {
         "percentile": 8.3333,
-        "revision": -113,
-        "stu": 57.4903,
-        "ending_stocks": 70567,
-        "ending_stocks_prior": 70680,
+        "revision": -2847,
+        "stu": 55.1059,
+        "ending_stocks": 67723,
+        "ending_stocks_prior": 70570,
         "history": [
          77.3004,
          65.2713,
@@ -1475,11 +1475,11 @@
          67.2672,
          64.0858,
          63.1259,
-         62.6377,
-         57.4903
+         61.3929,
+         55.1059
         ]
        },
-       "detail": "World cotton stocks/use. Stocks/use 57.5% is the 8th percentile of all 12 years, including this one. Ending stocks 70,567 versus prior 70,680 (-113).",
+       "detail": "World cotton stocks/use. Stocks/use 55.1% is the 8th percentile of all 12 years, including this one. Ending stocks 67,723 versus prior 70,570 (-2,847).",
        "reason": null,
        "text": "\u25b2 8th pct"
       },
