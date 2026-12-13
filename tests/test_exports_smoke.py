@@ -14,7 +14,10 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_export_views_fall_back_and_report_a_draw_error():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     desk = (ROOT / "js" / "desk.js").read_text(encoding="utf-8")
-    assert 'id="exports-page"' in page and 'id="exports-root"' in page
+    assert 'id="exports-page"' not in page and 'data-page="exports"' not in page
+    assert "if(page==='exports') page = 'usda'" in page
+    assert "buildCommodityExportSummary" in page
+    assert "function demandSlice" in desk
     assert "function refreshExportViews" in page
     assert "function ensureExportHistory" in page
     assert "exportHistoryState = 'failed'; refreshExportViews();" in page
@@ -160,34 +163,63 @@ def test_exports_tables_render_corn_and_soybean_rows():
                     timeout=20000,
                 )
 
-                page.locator(".page-tab[data-page='exports']").click()
+                page.evaluate(
+                    """() => {
+                      localStorage.setItem('demand-slice:Soybeans', 'destinations');
+                      localStorage.setItem('demand-slice:Wheat', 'not-a-view');
+                      localStorage.setItem('demand-item:Soybeans', 'exports');
+                      localStorage.setItem('demand-mode:Soybeans', 'table');
+                    }"""
+                )
+                page.locator("#comm-toggle").get_by_role("button", name="Soybeans", exact=True).click()
                 page.wait_for_function(
                     """() => {
-                      function row(name){
-                        const tr = [...document.querySelectorAll('#exports-root tr.exp-click')].find(el => el.dataset.c===name);
-                        if(!tr) return false;
-                        return /\\d{4,}/.test((tr.innerText || '').replace(/,/g, ''));
-                      }
-                      return row('CORN - UNMILLED') && row('SOYBEANS');
+                      const view = document.querySelector('#comm-exports .demand-view[data-item="exports"][data-slice="destinations"]:not(.is-off)');
+                      if(!view) return false;
+                      const text = (view.innerText || '').replace(/,/g, '');
+                      return view.querySelectorAll('tbody tr').length >= 3 && /\\d{4,}/.test(text)
+                        && localStorage.getItem('demand-slice:Soybeans')==='destinations';
                     }""",
                     timeout=20000,
                 )
-                page.locator("#exports-root tr.exp-click[data-c='SOYBEANS']").click()
+                page.locator("#comm-exports .demand-slice").get_by_role("button", name="Week over week", exact=True).click()
                 page.wait_for_function(
                     """() => {
-                      const box = document.querySelector('#exports-detail');
-                      if(!box) return false;
-                      const text = (box.innerText || '').replace(/,/g, '');
-                      return /week over week/i.test(text) && box.querySelectorAll('tbody tr').length >= 8 && /\\d{5,}/.test(text);
+                      const view = document.querySelector('#comm-exports .demand-view[data-slice="weeks"][data-mode="table"]:not(.is-off)');
+                      if(!view) return false;
+                      const text = (view.innerText || '').replace(/,/g, '');
+                      return /net sales/i.test(text) && view.querySelectorAll('tbody tr').length >= 8 && /\\d{5,}/.test(text);
                     }"""
                 )
-                page.locator("#exports-detail").get_by_role("button", name="Country Breakdown", exact=True).click()
+                page.locator("#comm-exports .demand-slice").get_by_role("button", name="Summary", exact=True).click()
                 page.wait_for_function(
                     """() => {
-                      const box = document.querySelector('#exports-detail');
-                      return !!box && /by country/i.test(box.innerText || '') && box.querySelectorAll('tbody tr').length >= 1;
+                      const view = document.querySelector('#comm-exports .demand-view[data-slice="summary"]:not(.is-off)');
+                      return !!view && /SOYBEANS/.test(view.innerText || '') && /\\d{5,}/.test((view.innerText || '').replace(/,/g, ''));
                     }"""
                 )
+                page.locator("#comm-toggle").get_by_role("button", name="Wheat", exact=True).click()
+                page.wait_for_function(
+                    """() => {
+                      const view = document.querySelector('#comm-exports .demand-view[data-slice="weeks"][data-mode="table"]:not(.is-off)');
+                      return !!view && localStorage.getItem('demand-slice:Wheat')==='weeks'
+                        && view.querySelectorAll('tbody tr').length >= 4;
+                    }""",
+                    timeout=20000,
+                )
+                page.locator("#comm-exports .demand-slice").get_by_role("button", name="Destinations", exact=True).click()
+                page.wait_for_function(
+                    """() => {
+                      const view = document.querySelector('#comm-exports .demand-view[data-slice="destinations"]:not(.is-off)');
+                      return !!view && view.querySelectorAll('tbody tr').length >= 1;
+                    }"""
+                )
+                page.goto(page.url.split('?')[0] + '?page=exports', wait_until='domcontentloaded')
+                page.wait_for_function("() => document.getElementById('usda-page') && getComputedStyle(document.getElementById('usda-page')).display !== 'none'")
+                assert page.locator("#exports-page").count() == 0
+                page.goto(page.url.split('?')[0] + '#exports', wait_until='domcontentloaded')
+                page.wait_for_timeout(800)
+                assert page.evaluate("() => !document.getElementById('exports-page') && (location.hash==='')")
                 scroll = page.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")
                 assert scroll
                 assert errors == []

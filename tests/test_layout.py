@@ -237,7 +237,7 @@ def test_every_data_panel_header_has_an_as_of():
                 page.locator("#us-wheat-scope").get_by_role("button", name="By class", exact=True).click()
                 page.wait_for_selector("#wheat-class-toggle")
                 missing.extend(f"Wheat by class: {item}" for item in page.evaluate(script))
-                for tab in ("EXPORTS", "CFTC REPORT", "DATA"):
+                for tab in ("CFTC REPORT", "DATA"):
                     page.locator("#page-tabs").get_by_role("button", name=tab, exact=True).click()
                     page.wait_for_timeout(400)
                     missing.extend(f"{tab}: {item}" for item in page.evaluate(script))

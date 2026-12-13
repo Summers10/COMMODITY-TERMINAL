@@ -13,7 +13,7 @@ def test_site_title_is_uppercase_and_bold():
 
 def test_page_headers_share_one_fixed_height():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert page.count('class="page-topbar"') == 4
+    assert page.count('class="page-topbar"') == 3
     assert "USDA Balance" not in page
     assert "<h1>Fundamentals</h1>" in page
     assert "height:48px;min-height:48px;max-height:48px" in page
