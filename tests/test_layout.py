@@ -184,3 +184,93 @@ def test_commodity_selector_sticks_under_the_header():
                 browser.close()
     finally:
         httpd.shutdown()
+
+
+def _wx_metrics(page):
+    return page.evaluate(
+        """() => {
+          const panel = document.querySelector('#comm-weather .wx-cond');
+          const hdr = panel.querySelector('.panel-hdr');
+          const views = [...panel.querySelectorAll('.wx-cond-view')].map(el => ({
+            view: el.dataset.view,
+            off: el.classList.contains('is-off'),
+            visibility: getComputedStyle(el).visibility
+          }));
+          const cond = document.querySelector('#wx-cond-toggle [data-view="conditions"]');
+          return {
+            hdr: Math.round(hdr.getBoundingClientRect().height),
+            panel: Math.round(panel.getBoundingClientRect().height),
+            views,
+            active: document.querySelector('#wx-cond-toggle .tbtn.active').dataset.view,
+            disabled: cond.disabled,
+            title: cond.getAttribute('title') || '',
+            note: !!panel.querySelector('.wx-note,.page-footnote'),
+            progressHdr: [...document.querySelectorAll('.sec-hdr')].some(el => /crop progress/i.test(el.textContent)),
+            scroll: document.documentElement.scrollWidth <= document.documentElement.clientWidth
+          };
+        }"""
+    )
+
+
+def test_weather_and_crop_conditions_share_one_panel():
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    desk = (ROOT / "js" / "desk.js").read_text(encoding="utf-8")
+    assert "wx-cond:" in page
+    assert "Crop conditions cover corn, soybeans, wheat, canola, and cotton." in desk
+    assert "function renderProgress()" in desk
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    httpd = _server()
+    try:
+        with sync_playwright() as playwright:
+            browser = _launch(playwright)
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script("sessionStorage.setItem('pw-ok','1')")
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html?comm=Corn", wait_until="networkidle")
+                page.wait_for_selector("#comm-toggle .tbtn")
+                page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
+                page.wait_for_selector("#wx-cond-toggle [data-view='conditions']:not([disabled])")
+                page.wait_for_selector("#comm-weather .weather-table")
+                page.wait_for_selector("#comm-weather .cond-table", state="attached")
+                weather = _wx_metrics(page)
+                assert weather["active"] == "weather"
+                assert weather["hdr"] == 40
+                assert weather["disabled"] is False
+                assert weather["note"] is False
+                assert weather["progressHdr"] is False
+                assert weather["scroll"] is True
+                shown = {row["view"]: row["visibility"] for row in weather["views"]}
+                assert shown["weather"] == "visible"
+                assert shown["conditions"] == "hidden"
+                page.locator("#wx-cond-toggle").get_by_role("button", name="Crop conditions", exact=True).click()
+                cond = _wx_metrics(page)
+                assert cond["active"] == "conditions"
+                assert cond["hdr"] == weather["hdr"]
+                assert cond["panel"] == weather["panel"]
+                shown = {row["view"]: row["visibility"] for row in cond["views"]}
+                assert shown["conditions"] == "visible"
+                assert shown["weather"] == "hidden"
+                assert cond["scroll"] is True
+                assert page.evaluate("() => localStorage.getItem('wx-cond:Corn')") == "conditions"
+                page.locator("#comm-toggle").get_by_role("button", name="Oats", exact=True).click()
+                page.wait_for_selector("#wx-cond-toggle [data-view='conditions'][disabled]")
+                oats = _wx_metrics(page)
+                assert oats["active"] == "weather"
+                assert oats["disabled"] is True
+                assert "corn, soybeans, wheat, canola, and cotton" in oats["title"]
+                assert oats["hdr"] == 40
+                assert oats["scroll"] is True
+                page.locator("#comm-toggle").get_by_role("button", name="Canola", exact=True).click()
+                page.wait_for_selector("#wx-cond-toggle [data-view='conditions'][disabled]")
+                canola = _wx_metrics(page)
+                assert "Not available" in canola["title"]
+                page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
+                page.wait_for_selector("#wx-cond-toggle [data-view='conditions']:not([disabled])")
+                remembered = _wx_metrics(page)
+                assert remembered["active"] == "conditions"
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
