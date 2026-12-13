@@ -29,6 +29,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "yield_model.json")
 PROGRESS = os.path.join(ROOT, "data", "crop_progress.json")
 SD = os.path.join(ROOT, "data", "sd.json")
+# Canola, 50 lb bushel. 1 t/ha = 2204.62 / 50 / 2.47105 bushels per acre.
+CANOLA_LB_PER_T = 2204.62
+CANOLA_LB_PER_BU = 50
+CANOLA_ACRES_PER_HA = 2.47105
+CANOLA_BU_PER_T_HA = CANOLA_LB_PER_T / CANOLA_LB_PER_BU / CANOLA_ACRES_PER_HA
 ESMIS = "https://esmis.nal.usda.gov"
 STATCAN = "https://www150.statcan.gc.ca/n1/tbl/csv/32100359-eng.zip"
 TRACK = "historical-track-record-crop-production"
@@ -284,6 +289,23 @@ def same_week_history(target_week, pages=80, downloads=28):
     return found
 
 
+def canola_bushels(rec):
+    """Bushels per acre for one Canada year.
+
+    StatCan's printed bushels per acre are used as published. A year that
+    prints only tonnes per hectare is converted, and the source tonnes come
+    back with the flag so the hover can say so.
+    """
+    if not isinstance(rec, dict):
+        return None, False, None
+    if rec.get("src") == "StatsCan" and rec.get("bu_ac") is not None:
+        return float(rec["bu_ac"]), False, None
+    if rec.get("t_ha") is not None:
+        tonnes = float(rec["t_ha"])
+        return tonnes * CANOLA_BU_PER_T_HA, True, tonnes
+    return None, False, None
+
+
 def canada_row():
     if not os.path.exists(SD):
         return None
@@ -303,20 +325,52 @@ def canada_row():
     if not fit:
         return None
     fc = canola.get("forecast_year")
-    official = None
+    rec = years.get(fc) if fc else None
+    official, official_converted, official_t_ha = canola_bushels(rec or {})
+    trend_t = predict(fit, int(fc[:4]) if fc else int(fit["x1"]) + 1)
+    trend_bu = None if trend_t is None else trend_t * CANOLA_BU_PER_T_HA
     area = None
-    if fc and years.get(fc):
-        official = years[fc].get("t_ha")
-        area = years[fc].get("ha_harv")
-    trend = predict(fit, int(fc[:4]) if fc else int(fit["x1"]) + 1)
-    return _row(
-        "Rapeseed/Canola", "Canada", "t/ha", trend, "linear_trend",
-        f"Linear trend on StatCan yields {int(fit['x0'])}–{int(fit['x1'])}, kilograms per hectare converted at 1,000",
-        _fit_note(fit), None, None, official,
-        f"AAFC Outlook {sd.get('aafc', {}).get('date') or ''}".strip() if official is not None else None,
-        area, "thousand hectares" if area is not None else None,
-        "thousand tonnes" if area is not None else None,
+    area_source = None
+    if isinstance(rec, dict):
+        if rec.get("src") == "StatsCan" and rec.get("ac_harv") is not None:
+            area = float(rec["ac_harv"])
+            area_source = "Harvested area, thousand acres, Statistics Canada 32-10-0359."
+        elif rec.get("ha_harv") is not None:
+            area = float(rec["ha_harv"]) * CANOLA_ACRES_PER_HA
+            area_source = f"Converted from {float(rec['ha_harv']):g} thousand hectares."
+    production = None
+    if trend_t is not None and isinstance(rec, dict) and rec.get("ha_harv") is not None:
+        production = trend_t * float(rec["ha_harv"])
+    elif trend_bu is not None and area is not None:
+        production = trend_bu * area / CANOLA_BU_PER_T_HA
+    if official_converted and official_t_ha is not None:
+        official_source = f"AAFC Outlook {sd.get('aafc', {}).get('date') or ''}".strip()
+    elif official is not None:
+        official_source = "Average yield, bushels per acre, Statistics Canada 32-10-0359"
+    else:
+        official_source = None
+    row = _row(
+        "Rapeseed/Canola", "Canada", "bu/acre", trend_bu, "linear_trend",
+        (
+            f"Linear trend on StatCan yields {int(fit['x0'])}–{int(fit['x1'])}, "
+            "kilograms per hectare divided by 1,000. The fit is on tonnes per hectare."
+        ),
+        _fit_note(fit), None, None, None if official is None else round(official, 2),
+        official_source,
+        None if area is None else round(area, 1),
+        "thousand acres" if area is not None else None,
+        "thousand tonnes" if production is not None else None,
     )
+    row["trend_t_ha"] = None if trend_t is None else round(trend_t, 2)
+    row["official_t_ha"] = None if official_t_ha is None else round(official_t_ha, 2)
+    row["official_converted"] = bool(official_converted and official is not None)
+    row["yield_bu_ac"] = row["trend_yield"]
+    row["year"] = fc
+    row["area_source"] = area_source
+    if production is not None:
+        row["implied_production"] = round(production, 1)
+        row["production_1000mt"] = row["implied_production"]
+    return row
 
 
 def main():

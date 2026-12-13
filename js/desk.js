@@ -306,6 +306,7 @@ function renderYield(comm){
   rows.forEach(row=>{
     const dec = row.unit==='t/ha' ? 2 : 1;
     let trendTip = row.trend_source || '';
+    if(row.trend_t_ha!=null) trendTip = 'Converted from '+Number(row.trend_t_ha).toFixed(2)+' t/ha. '+trendTip;
     if(row.trend_fit){
       const linear = 'R² '+row.trend_fit.r2+' on '+row.trend_fit.n+' years, '+row.trend_fit.from_year+'–'+row.trend_fit.to_year+'.';
       trendTip = row.trend_kind==='usda_weather_adjusted'
@@ -314,12 +315,14 @@ function renderYield(comm){
     }
     const modelTip = row.fit ? (row.fit.method+' n='+row.fit.n+', R² '+row.fit.r2+'. Week '+row.condition_week+'.') : 'Not enough same-week ratings to fit a condition adjustment.';
     const basis = row.model_yield!=null ? 'Model' : 'Trend';
+    let offTip = row.official_source || 'Not available';
+    if(row.official_converted && row.official_t_ha!=null) offTip = 'Converted from '+Number(row.official_t_ha).toFixed(2)+' t/ha. '+offTip;
     const impliedTip = row.implied_production==null ? 'Not available'
-      : basis+' yield times '+(row.harvested_area==null?'':row.harvested_area+' ')+(row.area_unit||'')+'. '+(row.production_unit||'')+'. A model, not a published production.';
+      : basis+' yield times '+(row.harvested_area==null?'':row.harvested_area+' ')+(row.area_unit||'')+'. '+(row.area_source?row.area_source+' ':'')+(row.production_unit||'')+'. A model, not a published production.';
     table += `<tr><td style="text-align:left" title="${escAttr(row.unit)}">${escHtml(row.country)}</td>`;
     table += `<td title="${escAttr(trendTip)}">${deskNum(row.trend_yield, dec)}</td>`;
     table += `<td title="${escAttr(modelTip)}">${deskNum(row.model_yield, dec)}</td>`;
-    table += `<td title="${escAttr(row.official_source||'Not available')}">${deskNum(row.official_yield, dec)}</td>`;
+    table += `<td title="${escAttr(offTip)}">${deskNum(row.official_yield, dec)}</td>`;
     table += `<td class="${chgClass(row.difference, dec)}" title="${escAttr(basis+' yield minus the official yield.')}">${deskNum(row.difference, dec)}</td>`;
     table += `<td title="${escAttr(impliedTip)}">${deskNum(row.implied_production, 0)}</td></tr>`;
   });
