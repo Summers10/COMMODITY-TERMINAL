@@ -17,6 +17,7 @@ on:
       - 'scripts/fetch_cgc.py'
       - 'scripts/fetch_sd.py'
       - 'tests/test_trust.py'
+      - 'tests/test_pace.py'
 
 permissions:
   contents: write

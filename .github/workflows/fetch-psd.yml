@@ -24,6 +24,7 @@ on:
       - 'tests/wasde_edition_lock.json'
       - 'tests/test_official.py'
       - 'tests/test_trust.py'
+      - 'tests/test_pace.py'
 
 permissions:
   contents: write

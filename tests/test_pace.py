@@ -142,12 +142,14 @@ def test_five_year_shares_use_the_five_newest_complete_years():
 
 
 def test_cgc_file_matches_the_week_17_export_example():
+    """Week 17 stays in the file after a later week is published."""
     cgc = json.loads((ROOT / "data" / "cgc.json").read_text())
     sd = json.loads((ROOT / "data" / "sd.json").read_text())
     canola = sd["crops"]["canola"]
     forecast = canola["years"][canola["forecast_year"]]
-    assert cgc["latest_week"] == 17
-    assert cgc["headline"]["grains"]["canola"]["exp_cy"] == 3106.5
+    series = cgc["grains"]["canola"][cgc["current"]]
+    assert series["exp_cy"][16] == 3106.5
+    assert series["dom_cy"][16] == 4288.7
     assert forecast["exp"] == 7700
     assert forecast["fi"] == 14000
     assert sd["aafc"]["date"] == "2026-11-19"
@@ -155,12 +157,9 @@ def test_cgc_file_matches_the_week_17_export_example():
     assert "fi" not in forecast["derived"]
     shares = cgc_shares(cgc, "exp_cy", 17)
     assert abs(shares[0] - float(EXPORT_SHARES[0])) < 1e-12
-    row = cgc_pace_row(cgc, "exp_cy", "exp_wk", forecast["exp"])
-    assert row["ytd"] == 3106.5
+    weekly = [series["exp_wk"][i] for i in range(13, 17)]
+    row = pace_metrics(3106.5, forecast["exp"], 17, 52, weekly, shares)
     assert abs(row["projection"] - float(Decimal("3106.5") / (sum(EXPORT_SHARES) / 5))) < 1e-6
-    crush = cgc_pace_row(cgc, "dom_cy", "dom_wk", forecast["fi"])
-    assert crush["ytd"] == 4288.7
-    assert crush["forecast"] == 14000
 
 
 def test_us_corn_shipments_against_wasde():
@@ -172,7 +171,11 @@ def test_us_corn_shipments_against_wasde():
     assert total["accumulated_exports"] == 16363222
     assert total["mkt_year_week"] == 14
     assert total["period_ending"] == "12/03/2026"
-    assert psd["Corn"]["United States"]["2026"]["ex"] == 83190
+    from scripts.wasde_lock import same_edition
+    wheat = json.loads((ROOT / "data" / "wheat_class.json").read_text())
+    lock = json.loads((ROOT / "tests" / "wasde_edition_lock.json").read_text())
+    if same_edition(psd["_meta"], wheat, lock):
+        assert psd["Corn"]["United States"]["2026"]["ex"] == 83190
     weekly = []
     for iso in ("2026-11-12", "2026-11-19", "2026-11-26", "2026-12-03"):
         weekly.append(history["weeks"][iso]["CORN - UNMILLED"]["weekly_exports"])
@@ -317,6 +320,7 @@ process.stdout.write(JSON.stringify(out));
     js_names = {"share_pct": "sharePct", "vs_pct": "vsPct"}
     for key in ("ytd", "pct", "share_pct", "projection", "needed", "avg4", "vs", "vs_pct"):
         assert abs(got["pace"][js_names.get(key, key)] - py[key]) < 1e-6
+    live = cgc_pace_row(cgc, "exp_cy", "exp_wk", forecast)
     assert got["early"]["projection"] is None
     assert got["early"]["projectionReason"] == "early"
     assert got["early"]["pct"] == 25
@@ -324,4 +328,4 @@ process.stdout.write(JSON.stringify(out));
     assert got["endingGap"] is None
     assert got["domestic"] == 10501
     assert got["weeks"] == [27, 14, 10, 18]
-    assert abs(got["cgc"]["projection"] - py["projection"]) < 1e-4
+    assert abs(got["cgc"]["projection"] - live["projection"]) < 1e-4
