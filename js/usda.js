@@ -165,7 +165,9 @@ function importRow(comm){
   return html;
 }
 function sheet(title, sub, inner){
-  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub">${sub}</span>`:''}${usdaProv()}</div>${inner}</div>`;
+  const release = DATA && DATA._meta && DATA._meta.wasde_release;
+  const when = release && typeof parseAnyDate==='function' && typeof fmtCaDate==='function' ? fmtCaDate(parseAnyDate(release)) : '';
+  return `<div class="panel"><div class="panel-hdr"><span class="panel-title">${title}</span>${sub?`<span class="panel-sub">${sub}</span>`:''}<span class="hdr-end">${asofSpan(when)}${usdaProv()}</span></div>${inner}</div>`;
 }
 
 function cgcPrevYear(cy){

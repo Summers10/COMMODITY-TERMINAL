@@ -169,6 +169,16 @@ def pace_yield_production(model, commodity, country, year, area_1000_ac, per_uni
     }
 
 
+def pace_stocks(end, stu):
+    """A negative pace ending stock is not shown. Stocks to use is blank with it."""
+    end_n = _num(end)
+    if end_n is None:
+        return None
+    if end_n < 0:
+        return {"end": None, "stu": None, "shortfall": True, "note": "Pace use exceeds supply"}
+    return {"end": end_n, "stu": _num(stu), "shortfall": False}
+
+
 def pace_balance(bs, pr, im, dc, ex, supply=None):
     """Ending stocks are supply minus total use. Production may be the model."""
     parts = {"bs": _num(bs), "pr": _num(pr), "im": _num(im), "dc": _num(dc), "ex": _num(ex)}

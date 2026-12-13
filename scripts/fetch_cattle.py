@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cattle supply, slaughter and prices from published USDA reports.
+"""Cattle supply and prices from published USDA reports.
 
 No CFTC series are written here. Live and feeder cattle positioning stays on
 the CFTC page. A figure the report does not print is stored as null.
@@ -300,32 +300,6 @@ def pdf_text(url):
         return "\n".join((p.extract_text() or "") for p in pdf.pages)
 
 
-def parse_slaughter(text: str) -> dict:
-    period = re.search(r"Report for (\w+ \d{1,2}, \d{4}) thru (\w+ \d{1,2}, \d{4})", text)
-    if not period:
-        raise ValueError("slaughter report period not found")
-    total = re.search(r"\nTotal\s+([\d,]+)\s+[\d,]+", text)
-    if not total:
-        raise ValueError("slaughter cattle total not found")
-    dressed = re.search(r"Dressed Weight \(lbs\)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)", text)
-    if not dressed:
-        raise ValueError("dressed weights not found")
-    # This report prints the week. It does not print a year-ago or a 5-year average.
-    return {
-        "week_start": period.group(1),
-        "week_end": period.group(2),
-        "cattle_head": int(num(total.group(1))),
-        "dressed_lbs": {
-            "cattle": int(num(dressed.group(1))),
-            "steers": int(num(dressed.group(2))),
-            "heifers": int(num(dressed.group(3))),
-        },
-        "year_ago_head": None,
-        "avg5_head": None,
-        "source_url": "https://www.ams.usda.gov/mnreports/ams_3658.pdf",
-    }
-
-
 def parse_steer(text: str) -> dict:
     week = re.search(r"Week Ending \w+, (\d{1,2}/\d{1,2}/\d{4})", text)
     if not week:
@@ -429,13 +403,9 @@ def main():
     elif "on_feed_gaps" in previous:
         doc["on_feed_gaps"] = previous["on_feed_gaps"]
     keep("inventory", latest_inventory)
-    keep("slaughter", lambda: parse_slaughter(pdf_text("https://www.ams.usda.gov/mnreports/ams_3658.pdf")))
     keep("steer", lambda: parse_steer(pdf_text("https://www.ams.usda.gov/mnreports/ams_2477.pdf")))
     keep("cutout", lambda: parse_cutout(pdf_text("https://www.ams.usda.gov/mnreports/ams_2453.pdf")))
     keep("wasde", wasde_beef)
-    # CME Feeder Cattle Index is not on a keyless feed (the CME page returns 403).
-    doc["feeder"] = None
-    doc["feeder_note"] = "CME Feeder Cattle Index is not available on a keyless official feed. No substitute auction average is shown."
 
     if "on_feed" not in doc or "steer" not in doc or "cutout" not in doc:
         print("Refusing to publish cattle file without on-feed, steer and cutout.", file=sys.stderr)

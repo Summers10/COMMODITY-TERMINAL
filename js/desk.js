@@ -439,7 +439,7 @@ function renderPalm(){
     'A month MPOB has not published is left blank.',
     PALM.url||''
   ];
-  const prov = (typeof provMark==='function') ? provMark(sourceLines, false) : '';
+  const prov = (typeof provMark==='function') ? provMark(sourceLines, false, deskPeriod(latest)) : '';
   const chart = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Closing stocks</span>${prov}</div><div id="palm-chart"></div></div>`;
   return `<div class="sec-hdr"><span>Palm oil</span><span class="sec-asof">${escHtml(deskPeriod(latest))}</span></div>`
     + deskPanel('MPOB Malaysia', deskDay(PALM.fetched_at), [
@@ -524,13 +524,13 @@ function renderDemand(comm){
   let mode = choice.mode;
   const views = [];
   const metas = [];
-  function add(id, seriesName, table, spec, lines){
+  function add(id, seriesName, table, spec, lines, asof){
     const flowId = 'demand:'+comm+':'+id+(seriesName?':'+seriesName:'');
     if(spec && typeof registerFlow==='function') registerFlow(flowId, spec);
     const sAttr = seriesName ? ` data-series="${escAttr(seriesName)}"` : '';
     views.push(`<div class="demand-view" data-item="${escAttr(id)}" data-mode="table"${sAttr}>${table||''}</div>`);
     views.push(`<div class="demand-view" data-item="${escAttr(id)}" data-mode="chart"${sAttr}><div class="flow-chart" data-flow-id="${escAttr(flowId)}"></div></div>`);
-    if(!metas.some(m=>m.id===id)) metas.push({id:id, html:(typeof provMark==='function') ? provMark(lines, false) : ''});
+    if(!metas.some(m=>m.id===id)) metas.push({id:id, html:(typeof provMark==='function') ? provMark(lines, false, asof) : ''});
   }
   series.forEach(name=>{
     const unit = name==='ALL UPLAND COTTON' ? 'Running bales' : 'Metric tons';
@@ -550,7 +550,7 @@ function renderDemand(comm){
       'Year ago is the same marketing-year week last year.',
       'YoY is this cumulative versus last year\'s cumulative.',
       'Chart: this year, last year, and the min-max of up to five earlier seasons. The pace line is the WASDE export forecast times the five-year average seasonal share, when five complete seasons are on file.'
-    ]));
+    ]), deskDay((EXPORTS_DATA.commodities[name].total||{}).period_ending));
   });
   if(comm==='Soybeans' && typeof PROCESSING!=='undefined' && PROCESSING && PROCESSING.soy){
     const crush = (PROCESSING.soy.rows||[]).find(r=>r.label==='Soybeans crushed');
@@ -561,7 +561,8 @@ function renderDemand(comm){
       }));
       add('crush', '', demandRowsTable(compared, 'Month', 'Million bu'),
         (typeof seriesFlowSpec==='function') ? seriesFlowSpec(crush.months, 9, false, crush.pace && crush.pace.forecast, 'million bu', 'Soybean crush') : null,
-        [PROCESSING.soy.source, 'Release '+(PROCESSING.soy.release||'—')+'.', 'Monthly crush, September to August.', 'Year ago is the same month last year. A missing month is not filled in.', crush.unit_note||'', PROCESSING.soy.url||'']);
+        [PROCESSING.soy.source, 'Release '+(PROCESSING.soy.release||'—')+'.', 'Monthly crush, September to August.', 'Year ago is the same month last year. A missing month is not filled in.', crush.unit_note||'', PROCESSING.soy.url||''],
+        deskPeriod(crush.latest_period)+(PROCESSING.soy.release ? ', released '+deskDay(PROCESSING.soy.release) : ''));
     }
   }
   if(comm==='Corn' && typeof PROCESSING!=='undefined' && PROCESSING){
@@ -582,7 +583,8 @@ function renderDemand(comm){
       }));
       add('ethanol', '', demandRowsTable(compared, 'Week ending', 'Million bu'),
         (typeof seriesFlowSpec==='function') ? seriesFlowSpec(weeks, 9, true, row && row.pace && row.pace.forecast, 'million bu', 'Corn for ethanol', conv) : null,
-        ['Converted from EIA weekly fuel ethanol production.', conv, 'Year ago is the same marketing-year week, counted from the first Friday on or after 1 September.', 'A missing week is not filled in.', ethanol.production_url||'']);
+        ['Converted from EIA weekly fuel ethanol production.', conv, 'Year ago is the same marketing-year week, counted from the first Friday on or after 1 September.', 'A missing week is not filled in.', ethanol.production_url||''],
+        deskDay(weeks.map(w=>w.period).filter(Boolean).sort().pop()));
     }
     if(row){
       const compared = deskCompareRows(row.months, 9, false).map(r=>({
@@ -591,7 +593,8 @@ function renderDemand(comm){
       }));
       add('ethanol-nass', '', demandRowsTable(compared, 'Month', 'Million bu'),
         (typeof seriesFlowSpec==='function') ? seriesFlowSpec(row.months, 9, false, row.pace && row.pace.forecast, 'million bu', 'NASS corn for fuel alcohol') : null,
-        [alcohol.source, 'Release '+(alcohol.release||'—')+'.', 'NASS monthly corn consumed for fuel alcohol.', 'Year ago is the same month last year. A missing month is not filled in.', row.unit_note||'', alcohol.url||'']);
+        [alcohol.source, 'Release '+(alcohol.release||'—')+'.', 'NASS monthly corn consumed for fuel alcohol.', 'Year ago is the same month last year. A missing month is not filled in.', row.unit_note||'', alcohol.url||''],
+        deskPeriod(row.latest_period)+(alcohol.release ? ', released '+deskDay(alcohol.release) : ''));
     }
   }
   const lineToggle = items.length>1

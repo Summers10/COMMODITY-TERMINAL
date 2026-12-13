@@ -52,6 +52,12 @@
     const end = supply-use;
     return {supply:supply, use:use, end:end, stu:end/use*100};
   }
+  function paceStocks(end, stu){
+    const endN = num(end);
+    if(endN==null) return null;
+    if(endN < 0) return {end:null, stu:null, shortfall:true, note:'Pace use exceeds supply'};
+    return {end:endN, stu:num(stu), shortfall:false};
+  }
   function canolaDomestic(dom, fi, crush){
     const a = num(dom), b = num(fi), c = num(crush);
     if(a==null || b==null || c==null) return null;
@@ -458,7 +464,7 @@
 
   const api = {
     EARLY_WEEKS:EARLY_WEEKS, CGC_WEEKS:CGC_WEEKS, ESR_WEEKS:ESR_WEEKS,
-    paceMetrics:paceMetrics, paceEnding:paceEnding, canolaDomestic:canolaDomestic,
+    paceMetrics:paceMetrics, paceEnding:paceEnding, paceStocks:paceStocks, canolaDomestic:canolaDomestic,
     paceDomestic:paceDomestic, paceBalance:paceBalance,
     modelProduction:modelProduction, paceYieldProduction:paceYieldProduction,
     esrWeek:esrWeek, trailingWeekly:trailingWeekly, cgcPaceRow:cgcPaceRow,

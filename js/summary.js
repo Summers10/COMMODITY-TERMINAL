@@ -85,7 +85,9 @@ function renderSummary(){
 }
 function freshnessPanel(rows){
   if(!rows.length) return '';
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Freshness</span></div>`;
+  const gen = (typeof SIGNALS!=='undefined' && SIGNALS && SIGNALS.generated_at && typeof parseStamp==='function') ? parseStamp(SIGNALS.generated_at) : null;
+  const genDay = gen && typeof fmtCaDate==='function' ? fmtCaDate(gen) : '';
+  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Freshness</span><span class="hdr-end">${typeof asofSpan==='function' ? asofSpan(genDay) : ''}</span></div>`;
   html += `<table class="term-table summary-table"><thead><tr><th>Feed</th><th>As of</th><th>Last run</th><th>Status</th></tr></thead><tbody>`;
   rows.forEach(row=>{
     const asOf = row.as_of || na();

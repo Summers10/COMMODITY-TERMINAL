@@ -1,17 +1,40 @@
+function cattleDate(raw){
+  if(!raw) return null;
+  const months = {january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11};
+  const named = String(raw).match(/^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})$/);
+  if(named && months[named[1].toLowerCase()]!=null) return new Date(Date.UTC(+named[3], months[named[1].toLowerCase()], +named[2]));
+  if(typeof parseAnyDate==='function') return parseAnyDate(raw);
+  return null;
+}
+function cattleDay(raw){
+  const d = cattleDate(raw);
+  if(!d) return '';
+  return typeof fmtCaDate==='function' ? fmtCaDate(d) : '';
+}
+function cattleTag(phrase, tip){
+  if(!phrase) return '';
+  const title = tip ? ` title="${escAttr(tip)}"` : '';
+  return `<span class="asof"${title}>As of ${escHtml(phrase)}</span>`;
+}
+function cattleReleased(asOf, released){
+  const data = cattleDay(asOf);
+  const rel = cattleDay(released);
+  if(data && rel && data!==rel) return data+', released '+rel;
+  return rel || data || '';
+}
 function renderCattle(box){
   const root = box || document.getElementById('cattle-root');
   if(!root) return;
   const C = CATTLE || {};
   const lines = [
     'On feed and inventory: USDA NASS. Percents are the ones printed in the report.',
-    'The federal slaughter weights table is not shown. The AMS report does not print a year-ago head count.',
     '5-area steer: USDA AMS LM_CT150, live FOB steer weighted average. Boxed beef: USDA AMS LM_XB403.',
-    'Beef supply: USDA WASDE. The CME Feeder Cattle Index is not on a keyless feed, so it is not shown.',
+    'Beef supply: USDA WASDE.',
     'Live and feeder cattle positioning is on the CFTC page.'
   ];
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cattle on feed</span>${provMark(lines, cattleStale())}</div>`;
   const hist = C.on_feed || [];
   const latest = hist[hist.length-1];
+  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cattle on feed</span>${provMark(lines, cattleStale(), latest ? cattleReleased(latest.as_of, latest.released) : '')}</div>`;
   if(!latest){
     html += `<p class="legend-line">${na()}</p></div>`;
   } else {
@@ -35,7 +58,8 @@ function renderCattle(box){
   if(latest) drawCof(hist, C.on_feed_gaps);
 }
 function inventoryBlock(rows){
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cattle inventory</span><span class="panel-sub">January and July</span></div>`;
+  const invBits = (rows||[]).map(rep=>cattleReleased(rep.as_of, rep.released)).filter(Boolean);
+  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cattle inventory</span><span class="panel-sub">January and July</span><span class="hdr-end">${cattleTag(invBits.join(' · '))}</span></div>`;
   if(!rows || !rows.length){ return html+`<p class="legend-line">${na()}</p></div>`; }
   rows.slice().reverse().forEach(rep=>{
     html += `<table class="term-table bal-table">${fitColgroup([2,1.2,1,0.8])}<thead><tr><th>${rep.as_of}</th><th>000 head</th><th>Year ago</th><th>%</th></tr></thead><tbody>`;
@@ -48,18 +72,6 @@ function inventoryBlock(rows){
   });
   return html+`</div>`;
 }
-function slaughterBlock(s){
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Federally inspected slaughter</span></div>`;
-  if(!s) return html+`<p class="legend-line">${na()}</p></div>`;
-  html += `<table class="term-table bal-table">${fitColgroup([2,1,1,1])}<thead><tr><th>${s.week_end||''}</th><th>Head</th><th>Year ago</th><th>5-yr avg</th></tr></thead><tbody>`;
-  html += `<tr><td>Cattle</td><td class="latest">${s.cattle_head.toLocaleString()}</td><td>${s.year_ago_head==null?na():s.year_ago_head}</td><td>${s.avg5_head==null?na():s.avg5_head}</td></tr>`;
-  const d = s.dressed_lbs||{};
-  html += `<tr><td>Dressed wt, cattle</td><td>${d.cattle==null?na():d.cattle+' lb'}</td><td>${na()}</td><td>${na()}</td></tr>`;
-  html += `<tr><td>Dressed wt, steers</td><td>${d.steers==null?na():d.steers+' lb'}</td><td>${na()}</td><td>${na()}</td></tr>`;
-  html += `<tr><td>Dressed wt, heifers</td><td>${d.heifers==null?na():d.heifers+' lb'}</td><td>${na()}</td><td>${na()}</td></tr>`;
-  html += `</tbody></table></div>`;
-  return html;
-}
 function cutoutCells(price, change){
   // AMS prints a daily change, not a week-ago or year-ago price. Those columns stay blank.
   const daily = change==null ? '' : `<span title="Daily change, AMS boxed beef"> ${signed(change,2)} d/d</span>`;
@@ -67,13 +79,15 @@ function cutoutCells(price, change){
 }
 function priceBlock(C){
   const s = C.steer, c = C.cutout;
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cash and wholesale</span></div>`;
+  const cashBits = [];
+  if(c && c.as_of) cashBits.push(cattleDay(c.as_of)+' cutout');
+  if(s && s.week_ending) cashBits.push(cattleDay(s.week_ending)+' steer');
+  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cash and wholesale</span><span class="hdr-end">${cattleTag(cashBits.filter(Boolean).join(' · '))}</span></div>`;
   html += `<table class="term-table bal-table">${fitColgroup([2,1,1,1])}<thead><tr><th>Item</th><th>Latest</th><th>Week ago</th><th>Year ago</th></tr></thead><tbody>`;
   if(s && s.live_fob_steer){
     const a=s.live_fob_steer, b=s.live_fob_steer_week_ago, y=s.live_fob_steer_year_ago;
     html += `<tr><td>5-area live FOB steer</td><td class="latest">${a.price.toFixed(2)}</td><td class="${dir(a.price-(b&&b.price))}">${b?b.price.toFixed(2):na()}</td><td class="${dir(a.price-(y&&y.price))}">${y?y.price.toFixed(2):na()}</td></tr>`;
   } else html += `<tr><td>5-area live FOB steer</td><td colspan="3">${na()}</td></tr>`;
-  html += `<tr><td>Feeder cattle index</td><td colspan="3">${na()}</td></tr>`;
   if(c){
     html += `<tr><td>Choice cutout</td>${cutoutCells(c.choice, c.choice_change)}</tr>`;
     html += `<tr><td>Select cutout</td>${cutoutCells(c.select, c.select_change)}</tr>`;
@@ -82,7 +96,7 @@ function priceBlock(C){
   return html;
 }
 function wasdeBeefBlock(w){
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">WASDE beef</span><span class="panel-sub">million pounds</span></div>`;
+  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">WASDE beef</span><span class="panel-sub">million pounds</span><span class="hdr-end">${cattleTag(cattleDay(w && w.dated))}</span></div>`;
   if(!w || !w.beef_current) return html+`<p class="legend-line">${na()}</p></div>`;
   const cur = w.beef_current, pri = w.beef_prior || {};
   html += `<table class="term-table bal-table">${fitColgroup([1.6,1,1,1])}<thead><tr><th>2026</th><th>Current</th><th>Prior month</th><th>MoM</th></tr></thead><tbody>`;
