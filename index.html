@@ -208,6 +208,7 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
 </style>
 
 <script src="js/pace.js"></script>
+<script src="js/exports_wow.js"></script>
 <script>
 const COMMS = ["Wheat","Corn","Soybeans","Rapeseed/Canola","Oats","Meal","Vegoils","Cotton","Coffee","Sugar","Energy","Cattle"];
 const BU_PER_MT = {Wheat:36.7437, Corn:39.3680, Soybeans:36.7437, "Rapeseed/Canola":44.0924, Oats:68.8955};
@@ -3669,7 +3670,7 @@ renderSeasonals();
 .exp-table tr.exp-sel td{background:var(--row-latest)}
 .exp-table tr.exp-sel td:first-child{color:var(--amber);box-shadow:inset 3px 0 0 var(--amber)}
 .exp-hint{margin-left:12px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:none;color:var(--text3)}
-.exp-cap{font-size:12px;color:var(--text3);margin:0 0 8px}
+.exp-table th .prov{display:inline-flex;vertical-align:middle;margin-left:6px}
 .exp-row-section td{background:var(--section-bg);color:var(--amber) !important;letter-spacing:.08em;text-transform:uppercase;padding:6px 8px 4px;border-top:2px solid var(--amber)}
 #exports-err{padding:40px;text-align:center;color:var(--red);font-size:14px}
 </style>
@@ -3725,32 +3726,29 @@ function buildExportsWowTable(commName){
   const comm = (EXPORTS_DATA.commodities || {})[commName];
   if(!comm || !comm.total) return '<div style="color:var(--text3);padding:10px 0">No data</div>';
 
-  // saved weeks + the week currently in export_sales.json (the freshest pull wins for its own week)
-  const rows = {};
-  if(EXPORTS_HISTORY && EXPORTS_HISTORY.weeks){
-    Object.keys(EXPORTS_HISTORY.weeks).forEach(iso=>{ const r = EXPORTS_HISTORY.weeks[iso][commName]; if(r) rows[iso] = r.total ? Object.assign({mkt_year:r.mkt_year}, r.total) : r; });   // .total = earlier file shape
-  }
+  // Current marketing year only. The five-year file stays available for the pace tables.
   const t = comm.total, curIso = expIso(t.period_ending);
+  const picked = (typeof wowCurrentWeeks==='function')
+    ? wowCurrentWeeks(EXPORTS_HISTORY && EXPORTS_HISTORY.weeks, commName, t.mkt_year)
+    : [];
+  const rows = {};
+  picked.forEach(item=>{ rows[item.iso] = item.rec; });
   if(curIso) rows[curIso] = {mkt_year:t.mkt_year, net_sales:t.net_sales, outstanding_sales:t.outstanding_sales, accumulated_exports:t.accumulated_exports,
-    total_commitment:t.total_commitment, yoy_accum_exports_pct:t.yoy_accum_exports_pct, yoy_total_commitment_pct:t.yoy_total_commitment_pct};
-  const isos = Object.keys(rows).sort().reverse();      // newest first
+    total_commitment:t.total_commitment, yoy_accum_exports_pct:t.yoy_accum_exports_pct, yoy_total_commitment_pct:t.yoy_total_commitment_pct, weekly_exports:t.weekly_exports};
+  const isos = Object.keys(rows).sort().reverse();
 
   const n = isos.length;
-  let cap = `${n} weekly report${n===1?'':'s'} on file for this commodity`;
-  if(n < 4) cap += ' — more weeks appear as each weekly report is collected';
+  let cap = `${n} weekly report${n===1?'':'s'} on file for this commodity. Current marketing year only.`;
+  if(n < 4) cap += ' More weeks appear as each weekly report is collected.';
+  const capHtml = `<span class="prov"><button type="button" class="prov-i" aria-label="Weeks on file">i</button><span class="prov-card" role="tooltip"><ul><li>${escHtml(cap)}</li></ul></span></span>`;
 
   const cols = ['Net Sales (Wk)','Outstanding Sales','Accum. Exports (YTD)','Total Commitment','Accum. Exports YoY','Total Commitment YoY'];
-  let html = `<div class="exp-cap">${cap}</div><table class="term-table exp-table">${fitColgroup([1.3,1,1,1.15,1.15,1,1])}<thead><tr><th>Week Ending</th>`;
+  let html = `<table class="term-table exp-table">${fitColgroup([1.3,1,1,1.15,1.15,1,1])}<thead><tr><th>Week Ending ${capHtml}</th>`;
   cols.forEach(c=>{ html += `<th>${c}</th>`; });
   html += `</tr></thead><tbody>`;
 
-  let lastMy = null;
   isos.forEach((iso, k)=>{
     const r = rows[iso];
-    if(r.mkt_year && r.mkt_year !== lastMy){            // marketing-year divider (weeks are comparable within one)
-      html += `<tr class="exp-row-section"><td colspan="7">Marketing year ${r.mkt_year}</td></tr>`;
-      lastMy = r.mkt_year;
-    }
     html += `<tr class="${k===0?'exp-latest':''}"><td>${fmtAsOfDate(parseAnyDate(iso), true)}</td>`;
     html += `<td class="${r.net_sales>=0?'cftc-up':'cftc-dn'}">${expFmt(r.net_sales)}</td>`;
     html += `<td>${expFmt(r.outstanding_sales)}</td>`;
