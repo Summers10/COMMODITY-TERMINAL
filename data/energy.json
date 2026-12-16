@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T09:50:51+00:00",
+ "generated_at": "2026-12-16T22:46:01+00:00",
  "source": "U.S. Energy Information Administration",
  "note": "Natural gas 5-year average is the WNGSR published figure. Petroleum and fuel ethanol 5-year averages are the same-week mean of the five prior years of EIA weekly levels.",
  "series": [
@@ -7,16 +7,12 @@
    "key": "crude_stocks",
    "label": "Crude (ex-SPR)",
    "unit": "million barrels",
-   "period": "2026-12-04",
+   "period": "2026-12-11",
    "source": "WPSR psw01.2",
    "source_url": "https://ir.eia.gov/wpsr/psw01.2.xlsx",
    "ok": true,
    "error": null,
    "history": [
-    [
-     "2016-12-23",
-     486.063
-    ],
     [
      "2016-12-30",
      479.012
@@ -2092,36 +2088,36 @@
     [
      "2026-12-04",
      424.555
+    ],
+    [
+     "2026-12-11",
+     422.481
     ]
    ],
    "forward": [],
-   "value": 424.555,
-   "week_ago": 422.194,
-   "change": 2.361,
-   "year_ago": 425.691,
-   "year_ago_change": -1.136,
-   "year_ago_pct": -0.3,
-   "avg5": 428.166,
-   "vs_avg5": -3.611,
-   "vs_avg5_pct": -0.8,
+   "value": 422.481,
+   "week_ago": 424.555,
+   "change": -2.074,
+   "year_ago": 424.417,
+   "year_ago_change": -1.936,
+   "year_ago_pct": -0.5,
+   "avg5": 426.143,
+   "vs_avg5": -3.662,
+   "vs_avg5_pct": -0.9,
    "decimals": 3,
    "avg5_basis": "computed from EIA weekly levels",
-   "checked_at": "2026-12-16T09:50:51+00:00"
+   "checked_at": "2026-12-16T22:46:01+00:00"
   },
   {
    "key": "gas_stocks",
    "label": "Gasoline",
    "unit": "million barrels",
-   "period": "2026-12-04",
+   "period": "2026-12-11",
    "source": "WPSR psw01.2",
    "source_url": "https://ir.eia.gov/wpsr/psw01.2.xlsx",
    "ok": true,
    "error": null,
    "history": [
-    [
-     "2016-12-23",
-     227.143
-    ],
     [
      "2016-12-30",
      235.45
@@ -4197,36 +4193,36 @@
     [
      "2026-12-04",
      223.235
+    ],
+    [
+     "2026-12-11",
+     226.344
     ]
    ],
    "forward": [],
-   "value": 223.235,
-   "week_ago": 218.82,
-   "change": 4.415,
-   "year_ago": 220.819,
-   "year_ago_change": 2.416,
-   "year_ago_pct": 1.1,
-   "avg5": 221.338,
-   "vs_avg5": 1.897,
-   "vs_avg5_pct": 0.9,
+   "value": 226.344,
+   "week_ago": 223.235,
+   "change": 3.109,
+   "year_ago": 225.627,
+   "year_ago_change": 0.717,
+   "year_ago_pct": 0.3,
+   "avg5": 224.905,
+   "vs_avg5": 1.439,
+   "vs_avg5_pct": 0.6,
    "decimals": 3,
    "avg5_basis": "computed from EIA weekly levels",
-   "checked_at": "2026-12-16T09:50:51+00:00"
+   "checked_at": "2026-12-16T22:46:01+00:00"
   },
   {
    "key": "dist_stocks",
    "label": "Distillate",
    "unit": "million barrels",
-   "period": "2026-12-04",
+   "period": "2026-12-11",
    "source": "WPSR psw01.2",
    "source_url": "https://ir.eia.gov/wpsr/psw01.2.xlsx",
    "ok": true,
    "error": null,
    "history": [
-    [
-     "2016-12-23",
-     151.634
-    ],
     [
      "2016-12-30",
      161.685
@@ -6302,36 +6298,36 @@
     [
      "2026-12-04",
      112.703
+    ],
+    [
+     "2026-12-11",
+     113.34
     ]
    ],
    "forward": [],
-   "value": 112.703,
-   "week_ago": 106.809,
-   "change": 5.894,
-   "year_ago": 116.788,
-   "year_ago_change": -4.085,
-   "year_ago_pct": -3.5,
-   "avg5": 119.118,
-   "vs_avg5": -6.415,
-   "vs_avg5_pct": -5.4,
+   "value": 113.34,
+   "week_ago": 112.703,
+   "change": 0.637,
+   "year_ago": 118.5,
+   "year_ago_change": -5.16,
+   "year_ago_pct": -4.4,
+   "avg5": 119.134,
+   "vs_avg5": -5.794,
+   "vs_avg5_pct": -4.9,
    "decimals": 3,
    "avg5_basis": "computed from EIA weekly levels",
-   "checked_at": "2026-12-16T09:50:51+00:00"
+   "checked_at": "2026-12-16T22:46:01+00:00"
   },
   {
    "key": "cushing",
    "label": "Crude (Cushing)",
    "unit": "million barrels",
-   "period": "2026-12-04",
+   "period": "2026-12-11",
    "source": "WPSR psw02.2",
    "source_url": "https://ir.eia.gov/wpsr/psw02.2.xlsx",
    "ok": true,
    "error": null,
    "history": [
-    [
-     "2016-12-23",
-     66.435
-    ],
     [
      "2016-12-30",
      67.509
@@ -8407,36 +8403,36 @@
     [
      "2026-12-04",
      24.491
+    ],
+    [
+     "2026-12-11",
+     24.234
     ]
    ],
    "forward": [],
-   "value": 24.491,
-   "week_ago": 25.023,
-   "change": -0.532,
-   "year_ago": 21.604,
-   "year_ago_change": 2.887,
-   "year_ago_pct": 13.4,
-   "avg5": 26.371,
-   "vs_avg5": -1.88,
-   "vs_avg5_pct": -7.1,
+   "value": 24.234,
+   "week_ago": 24.491,
+   "change": -0.257,
+   "year_ago": 20.862,
+   "year_ago_change": 3.372,
+   "year_ago_pct": 16.2,
+   "avg5": 27.045,
+   "vs_avg5": -2.811,
+   "vs_avg5_pct": -10.4,
    "decimals": 3,
    "avg5_basis": "computed from EIA weekly levels",
-   "checked_at": "2026-12-16T09:50:51+00:00"
+   "checked_at": "2026-12-16T22:46:01+00:00"
   },
   {
    "key": "ethanol_prod",
    "label": "Fuel ethanol production (kb/d)",
    "unit": "thousand barrels per day",
-   "period": "2026-12-04",
+   "period": "2026-12-11",
    "source": "WPSR psw01.2",
    "source_url": "https://ir.eia.gov/wpsr/psw01.2.xlsx",
    "ok": true,
    "error": null,
    "history": [
-    [
-     "2016-12-23",
-     1028.0
-    ],
     [
      "2016-12-30",
      1043.0
@@ -10512,36 +10508,36 @@
     [
      "2026-12-04",
      1170.0
+    ],
+    [
+     "2026-12-11",
+     1205.0
     ]
    ],
    "forward": [],
-   "value": 1170.0,
-   "week_ago": 1142.0,
-   "change": 28.0,
-   "year_ago": 1105.0,
-   "year_ago_change": 65.0,
-   "year_ago_pct": 5.9,
-   "avg5": 1081.0,
-   "vs_avg5": 89.0,
-   "vs_avg5_pct": 8.2,
+   "value": 1205.0,
+   "week_ago": 1170.0,
+   "change": 35.0,
+   "year_ago": 1131.0,
+   "year_ago_change": 74.0,
+   "year_ago_pct": 6.5,
+   "avg5": 1077.0,
+   "vs_avg5": 128.0,
+   "vs_avg5_pct": 11.9,
    "decimals": 0,
    "avg5_basis": "computed from EIA weekly levels",
-   "checked_at": "2026-12-16T09:50:51+00:00"
+   "checked_at": "2026-12-16T22:46:01+00:00"
   },
   {
    "key": "ethanol_stocks",
    "label": "Fuel ethanol stocks (kb)",
    "unit": "thousand barrels",
-   "period": "2026-12-04",
+   "period": "2026-12-11",
    "source": "WPSR psw01.2",
    "source_url": "https://ir.eia.gov/wpsr/psw01.2.xlsx",
    "ok": true,
    "error": null,
    "history": [
-    [
-     "2016-12-23",
-     18683.0
-    ],
     [
      "2016-12-30",
      18678.0
@@ -12617,21 +12613,25 @@
     [
      "2026-12-04",
      23992.0
+    ],
+    [
+     "2026-12-11",
+     24121.0
     ]
    ],
    "forward": [],
-   "value": 23992.0,
-   "week_ago": 25057.0,
-   "change": -1065.0,
-   "year_ago": 22510.0,
-   "year_ago_change": 1482.0,
-   "year_ago_pct": 6.6,
-   "avg5": 22510.0,
-   "vs_avg5": 1482.0,
-   "vs_avg5_pct": 6.6,
+   "value": 24121.0,
+   "week_ago": 23992.0,
+   "change": 129.0,
+   "year_ago": 22353.0,
+   "year_ago_change": 1768.0,
+   "year_ago_pct": 7.9,
+   "avg5": 22533.0,
+   "vs_avg5": 1588.0,
+   "vs_avg5_pct": 7.0,
    "decimals": 0,
    "avg5_basis": "computed from EIA weekly levels",
-   "checked_at": "2026-12-16T09:50:51+00:00"
+   "checked_at": "2026-12-16T22:46:01+00:00"
   },
   {
    "key": "ng_storage",
@@ -16563,7 +16563,7 @@
     ]
    ],
    "band_basis": "WNGSR published 5-year average and range",
-   "checked_at": "2026-12-16T09:50:51+00:00"
+   "checked_at": "2026-12-16T22:46:01+00:00"
   }
  ]
 }
