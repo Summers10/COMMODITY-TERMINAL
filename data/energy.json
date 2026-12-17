@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T02:24:35+00:00",
+ "generated_at": "2026-12-17T19:58:11+00:00",
  "source": "U.S. Energy Information Administration",
  "note": "Natural gas 5-year average is the WNGSR published figure. Petroleum and fuel ethanol 5-year averages are the same-week mean of the five prior years of EIA weekly levels.",
  "series": [
@@ -2106,7 +2106,7 @@
    "vs_avg5_pct": -0.9,
    "decimals": 3,
    "avg5_basis": "computed from EIA weekly levels",
-   "checked_at": "2026-12-17T02:24:35+00:00"
+   "checked_at": "2026-12-17T19:58:11+00:00"
   },
   {
    "key": "gas_stocks",
@@ -4211,7 +4211,7 @@
    "vs_avg5_pct": 0.6,
    "decimals": 3,
    "avg5_basis": "computed from EIA weekly levels",
-   "checked_at": "2026-12-17T02:24:35+00:00"
+   "checked_at": "2026-12-17T19:58:11+00:00"
   },
   {
    "key": "dist_stocks",
@@ -6316,7 +6316,7 @@
    "vs_avg5_pct": -4.9,
    "decimals": 3,
    "avg5_basis": "computed from EIA weekly levels",
-   "checked_at": "2026-12-17T02:24:35+00:00"
+   "checked_at": "2026-12-17T19:58:11+00:00"
   },
   {
    "key": "cushing",
@@ -8421,7 +8421,7 @@
    "vs_avg5_pct": -10.4,
    "decimals": 3,
    "avg5_basis": "computed from EIA weekly levels",
-   "checked_at": "2026-12-17T02:24:35+00:00"
+   "checked_at": "2026-12-17T19:58:11+00:00"
   },
   {
    "key": "ethanol_prod",
@@ -10526,7 +10526,7 @@
    "vs_avg5_pct": 11.9,
    "decimals": 0,
    "avg5_basis": "computed from EIA weekly levels",
-   "checked_at": "2026-12-17T02:24:35+00:00"
+   "checked_at": "2026-12-17T19:58:11+00:00"
   },
   {
    "key": "ethanol_stocks",
@@ -12631,7 +12631,7 @@
    "vs_avg5_pct": 7.0,
    "decimals": 0,
    "avg5_basis": "computed from EIA weekly levels",
-   "checked_at": "2026-12-17T02:24:35+00:00"
+   "checked_at": "2026-12-17T19:58:11+00:00"
   },
   {
    "key": "ng_storage",
@@ -16177,24 +16177,28 @@
     [
      "2026-12-04",
      3811
+    ],
+    [
+     "2026-12-11",
+     3756
     ]
    ],
    "forward": [],
-   "period": "2026-12-04",
+   "period": "2026-12-11",
    "release": "2026-Dec-1",
-   "week_ago_period": "2026-11-27",
-   "value": 3811,
-   "week_ago": 3834,
-   "change": -23,
-   "year_ago": 3771,
-   "year_ago_change": 40,
-   "year_ago_pct": 1.1,
-   "avg5": 3642,
-   "vs_avg5": 169,
-   "vs_avg5_pct": 4.6,
+   "week_ago_period": "2026-12-04",
+   "value": 3756,
+   "week_ago": 3811,
+   "change": -55,
+   "year_ago": 3603,
+   "year_ago_change": 153,
+   "year_ago_pct": 4.2,
+   "avg5": 3537,
+   "vs_avg5": 219,
+   "vs_avg5_pct": 6.2,
    "avg5_label": "5-year (2021-25) average",
    "decimals": 0,
-   "avg5_computed": 3595,
+   "avg5_computed": 3491,
    "avg5_basis": "WNGSR published 5-year average",
    "published_band": [
     [
@@ -16563,7 +16567,7 @@
     ]
    ],
    "band_basis": "WNGSR published 5-year average and range",
-   "checked_at": "2026-12-17T02:24:35+00:00"
+   "checked_at": "2026-12-17T19:58:11+00:00"
   }
  ]
 }
