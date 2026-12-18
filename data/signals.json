@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T16:47:11+00:00",
+ "generated_at": "2026-12-18T20:32:54+00:00",
  "config": {
   "stu_bull_pct": 33,
   "stu_bear_pct": 67,
@@ -111,7 +111,7 @@
   },
   {
    "feed": "Cattle on feed",
-   "as_of": "2026-11-20",
+   "as_of": "2026-12-18",
    "last_run": "2026-12-18",
    "cadence_days": 45
   },
@@ -1938,27 +1938,27 @@
      "label": "Live cattle",
      "signals": {
       "supply": {
-       "state": "neutral",
+       "state": "bullish",
        "rule_id": "cattle_yoy",
-       "as_of": "2026-11-20",
+       "as_of": "2026-12-18",
        "inputs": {
-        "pct": 99
+        "pct": 98
        },
-       "detail": "Cattle on feed: 11,590 versus 11,706 a year ago, 99% as printed. At or below 98 is bullish and at or above 102 is bearish.",
+       "detail": "Cattle on feed: 11,528 versus 11,727 a year ago, 98% as printed. At or below 98 is bullish and at or above 102 is bearish.",
        "reason": null,
-       "text": "99%",
+       "text": "\u25b2 98%",
        "caption": "On feed"
       },
       "pipeline": {
-       "state": "bullish",
+       "state": "neutral",
        "rule_id": "cattle_yoy",
-       "as_of": "2026-11-20",
+       "as_of": "2026-12-18",
        "inputs": {
-        "pct": 95
+        "pct": 99
        },
-       "detail": "Marketings: 1,620 versus 1,698 a year ago, 95% as printed. At or below 98 is bullish and at or above 102 is bearish.",
+       "detail": "Marketings: 1,512 versus 1,520 a year ago, 99% as printed. At or below 98 is bullish and at or above 102 is bearish.",
        "reason": null,
-       "text": "\u25b2 95%",
+       "text": "99%",
        "caption": "Marketings"
       },
       "mm_extension": {
@@ -2043,13 +2043,13 @@
       "pipeline": {
        "state": "bearish",
        "rule_id": "cattle_demand",
-       "as_of": "2026-11-20",
+       "as_of": "2026-12-18",
        "inputs": {
-        "pct": 93
+        "pct": 95
        },
-       "detail": "Placements: 1,891 versus 2,040 a year ago, 93% as printed. At or above 102 is bullish and at or below 98 is bearish, because placements are demand for feeders.",
+       "detail": "Placements: 1,509 versus 1,594 a year ago, 95% as printed. At or above 102 is bullish and at or below 98 is bearish, because placements are demand for feeders.",
        "reason": null,
-       "text": "\u25bc 93%",
+       "text": "\u25bc 95%",
        "caption": "Placements"
       },
       "mm_extension": {
@@ -2120,15 +2120,15 @@
    "figures": [
     {
      "label": "On feed",
-     "value": "99% of yr ago"
+     "value": "98% of yr ago"
     },
     {
      "label": "Marketings",
-     "value": "95% of yr ago"
+     "value": "99% of yr ago"
     },
     {
      "label": "Placements",
-     "value": "93% of yr ago"
+     "value": "95% of yr ago"
     },
     {
      "label": "Outside feedlots",
