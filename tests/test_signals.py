@@ -15,6 +15,83 @@ def load_builder():
     return module
 
 
+def test_freshness_table_lists_every_live_feed_from_its_file():
+    module = load_builder()
+    doc = module.build()
+    rows = {row["feed"]: row for row in doc["freshness"]}
+    expected = [
+        "PSD / WASDE",
+        "CFTC",
+        "Export sales",
+        "EIA energy stocks",
+        "Cattle on feed",
+        "Hogs and Pigs",
+        "CGC",
+        "AAFC",
+        "StatCan canola S&D",
+        "Weather",
+        "Weather production shares",
+        "NASS soy crush / meal / soyoil",
+        "NASS corn for ethanol",
+        "EIA weekly fuel ethanol",
+        "MPOB Malaysia palm",
+        "ABS Australia canola exports",
+        "Seasonal",
+    ]
+    assert [row["feed"] for row in doc["freshness"]] == expected
+    assert "Cattle inventory" not in rows
+    assert "WASDE" not in rows
+    assert "EIA" not in rows
+
+    psd = json.loads((ROOT / "data" / "psd_data.json").read_text())
+    cftc = json.loads((ROOT / "data" / "cftc_data.json").read_text())
+    exports = json.loads((ROOT / "data" / "export_sales.json").read_text())
+    energy = json.loads((ROOT / "data" / "energy.json").read_text())
+    cattle = json.loads((ROOT / "data" / "cattle.json").read_text())
+    hogs = json.loads((ROOT / "data" / "hogs.json").read_text())
+    cgc = json.loads((ROOT / "data" / "cgc.json").read_text())
+    sd = json.loads((ROOT / "data" / "sd.json").read_text())
+    weather = json.loads((ROOT / "data" / "weather_data.json").read_text())
+    shares = json.loads((ROOT / "data" / "region_shares.json").read_text())
+    processing = json.loads((ROOT / "data" / "processing.json").read_text())
+    palm = json.loads((ROOT / "data" / "palm.json").read_text())
+    abs_canola = json.loads((ROOT / "data" / "abs_canola.json").read_text())
+
+    last_cftc = None
+    for node in (cftc.get("codes") or {}).values():
+        if node.get("rows"):
+            last_cftc = node["rows"][-1][0]
+            break
+    corn = exports["commodities"]["CORN - UNMILLED"]["total"]
+    ethanol = processing["ethanol"]
+    ethanol_week = (ethanol.get("production") or {}).get("week") or ethanol["weeks"][-1]["week"]
+
+    sources = {
+        "PSD / WASDE": psd["_meta"]["wasde_release"],
+        "CFTC": last_cftc,
+        "Export sales": corn["period_ending"],
+        "EIA energy stocks": energy["series"][0]["period"],
+        "Cattle on feed": cattle["on_feed"][-1]["released"],
+        "Hogs and Pigs": hogs["latest"]["released"],
+        "CGC": cgc["latest_date"],
+        "AAFC": sd["aafc"]["date"],
+        "StatCan canola S&D": sd["statcan"]["latest"],
+        "Weather": weather["_meta"]["fetched_at"],
+        "Weather production shares": shares["fetched_at"],
+        "NASS soy crush / meal / soyoil": processing["soy"]["release"],
+        "NASS corn for ethanol": processing["corn_alcohol"]["release"],
+        "EIA weekly fuel ethanol": ethanol_week,
+        "MPOB Malaysia palm": palm["latest_period"],
+        "ABS Australia canola exports": abs_canola["latest_period"],
+    }
+    for feed, raw in sources.items():
+        assert rows[feed]["as_of"] == module.freshness_as_of(raw), feed
+        assert rows[feed]["as_of"], feed
+
+    missing = module.feed_freshness(module.load_config(), None, None, None, None, None, None, None, None)
+    assert all(row["as_of"] is None for row in missing if row["feed"] != "Seasonal")
+
+
 def test_saved_signals_match_a_fresh_build():
     from datetime import date
     module = load_builder()
@@ -100,7 +177,9 @@ def test_cattle_rows_score_their_own_inputs():
     assert module.rescore("cattle_yoy", {"pct": 99}, cfg) == "neutral"
     assert module.rescore("cattle_demand", {"pct": 93}, cfg) == "bearish"
     assert module.rescore("cattle_demand", {"pct": 103}, cfg) == "bullish"
-    assert any(row["feed"] == "Cattle inventory" for row in doc["freshness"])
+    feeds = [row["feed"] for row in doc["freshness"]]
+    assert "Cattle inventory" not in feeds
+    assert "Cattle on feed" in feeds
 
 
 def test_outside_feedlots_uses_the_printed_percent():

@@ -1007,53 +1007,78 @@ def build(cfg=None):
         "generated_at": datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
         "config": cfg,
         "rules": rule_book(cfg, (seasonals or {}).get("reviewed")),
-        "freshness": feed_freshness(cfg, psd, cftc, exports, energy, cattle, cgc, sd, load_json("weather_data.json")),
+        "freshness": feed_freshness(
+            cfg, psd, cftc, exports, energy, cattle, cgc, sd, load_json("weather_data.json"),
+            load_json("hogs.json"), load_json("processing.json"), load_json("palm.json"),
+            load_json("abs_canola.json"), load_json("region_shares.json"),
+        ),
         "sections": sections,
     }
 
 
-def feed_freshness(cfg, psd, cftc, exports, energy, cattle, cgc, sd, weather):
+def freshness_as_of(value):
+    """Keep the date or period the file actually stores. Do not invent a calendar day."""
+    if value is None or value == "":
+        return None
+    text = str(value).strip()
+    day = parse_day(text)
+    if day:
+        return day.isoformat()
+    if re.fullmatch(r"\d{4}-\d{2}", text):
+        return text
+    if re.fullmatch(r"\d{4}-\d{4}", text):
+        return text
+    return None
+
+
+def feed_freshness(cfg, psd, cftc, exports, energy, cattle, cgc, sd, weather, hogs=None, processing=None, palm=None, abs_canola=None, shares=None):
     """As-of is the report date. last_run is when the fetch last succeeded. Stale is decided in the browser."""
     rows = []
+    cadence = cfg.get("cadence_days") or {}
 
-    def add(feed, as_of, cadence, ran):
-        day = parse_day(as_of)
+    def add(feed, as_of, cadence_days, ran):
         stamp = str(ran)[:16].replace("T", " ") if ran else None
         rows.append({
             "feed": feed,
-            "as_of": day.isoformat() if day else None,
+            "as_of": freshness_as_of(as_of),
             "last_run": stamp,
-            "cadence_days": cadence,
+            "cadence_days": cadence_days,
         })
 
     meta = (psd or {}).get("_meta") or {}
-    add("WASDE", meta.get("wasde_release"), cfg["cadence_days"]["wasde"], meta.get("fetched_at"))
+    add("PSD / WASDE", meta.get("wasde_release"), cadence.get("wasde"), meta.get("fetched_at"))
     last_cftc = None
     for node in ((cftc or {}).get("codes") or {}).values():
         if node.get("rows"):
             last_cftc = node["rows"][-1][0]
             break
-    add("CFTC", last_cftc, cfg["cadence_days"]["cftc"], ((cftc or {}).get("_meta") or {}).get("fetched_at"))
+    add("CFTC", last_cftc, cadence.get("cftc"), ((cftc or {}).get("_meta") or {}).get("fetched_at"))
     corn = (((exports or {}).get("commodities") or {}).get("CORN - UNMILLED") or {}).get("total") or {}
-    add("Export sales", corn.get("period_ending"), cfg["cadence_days"]["exports"], ((exports or {}).get("_meta") or {}).get("fetched_at"))
+    add("Export sales", corn.get("period_ending"), cadence.get("exports"), ((exports or {}).get("_meta") or {}).get("fetched_at"))
     series = (energy or {}).get("series") or []
-    add("EIA", series[0].get("period") if series else None, cfg["cadence_days"]["energy"], (energy or {}).get("generated_at"))
+    add("EIA energy stocks", series[0].get("period") if series else None, cadence.get("energy"), (energy or {}).get("generated_at"))
     latest_feed = ((cattle or {}).get("on_feed") or [None])[-1] or {}
-    add("Cattle on feed", latest_feed.get("released"), cfg["cadence_days"]["cattle"], (cattle or {}).get("updated"))
-    inventory = [
-        row for row in (cattle or {}).get("inventory") or []
-        if (row.get("outside_feedlots") or {}).get("pct_of_year_ago") is not None
-    ]
-    latest_inv = max(inventory, key=lambda row: row.get("as_of") or "") if inventory else {}
-    inv_as_of = parse_day(latest_inv.get("as_of")) if latest_inv else None
-    inv_cadence = None
-    if inv_as_of:
-        inv_cadence = (cattle_inventory_limit(inv_as_of, cfg.get("cattle_inventory_grace_days", 10)) - TODAY).days + age_days(inv_as_of)
-    add("Cattle inventory", latest_inv.get("as_of"), inv_cadence, (cattle or {}).get("updated"))
-    add("CGC", (cgc or {}).get("latest_date"), cfg["cadence_days"]["cgc"], (cgc or {}).get("updated"))
-    add("AAFC", ((sd or {}).get("aafc") or {}).get("date"), cfg["cadence_days"]["aafc"], (sd or {}).get("updated"))
+    add("Cattle on feed", latest_feed.get("released") or latest_feed.get("as_of"), cadence.get("cattle"), (cattle or {}).get("updated"))
+    latest_hogs = (hogs or {}).get("latest") or {}
+    add("Hogs and Pigs", latest_hogs.get("released") or latest_hogs.get("as_of"), cadence.get("hogs"), (hogs or {}).get("updated"))
+    add("CGC", (cgc or {}).get("latest_date"), cadence.get("cgc"), (cgc or {}).get("updated"))
+    add("AAFC", ((sd or {}).get("aafc") or {}).get("date"), cadence.get("aafc"), (sd or {}).get("updated"))
+    add("StatCan canola S&D", ((sd or {}).get("statcan") or {}).get("latest"), cadence.get("statcan"), (sd or {}).get("updated"))
     wx = (weather or {}).get("_meta") or {}
-    add("Weather", wx.get("fetched_at"), cfg["cadence_days"]["weather"], wx.get("fetched_at"))
+    add("Weather", wx.get("fetched_at"), cadence.get("weather"), wx.get("fetched_at"))
+    add("Weather production shares", (shares or {}).get("fetched_at"), cadence.get("shares"), (shares or {}).get("fetched_at"))
+    soy = (processing or {}).get("soy") or {}
+    soy_row = next((row for row in (soy.get("rows") or []) if row.get("latest_period")), None) or {}
+    add("NASS soy crush / meal / soyoil", soy.get("release") or soy_row.get("latest_period"), cadence.get("nass"), (processing or {}).get("fetched_at"))
+    alcohol = (processing or {}).get("corn_alcohol") or {}
+    alcohol_row = ((alcohol.get("rows") or [None])[0]) or {}
+    add("NASS corn for ethanol", alcohol.get("release") or alcohol_row.get("latest_period"), cadence.get("nass"), (processing or {}).get("fetched_at"))
+    ethanol = (processing or {}).get("ethanol") or {}
+    ethanol_week = ((ethanol.get("production") or {}).get("week")
+                    or (((ethanol.get("weeks") or [None])[-1] or {}).get("week")))
+    add("EIA weekly fuel ethanol", ethanol_week, cadence.get("ethanol"), (processing or {}).get("fetched_at"))
+    add("MPOB Malaysia palm", (palm or {}).get("latest_period"), cadence.get("palm"), (palm or {}).get("fetched_at"))
+    add("ABS Australia canola exports", (abs_canola or {}).get("latest_period"), cadence.get("abs"), (abs_canola or {}).get("fetched_at"))
     add("Seasonal", (load_seasonals() or {}).get("reviewed"), None, None)
     return rows
 

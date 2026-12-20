@@ -83,19 +83,34 @@ function renderSummary(){
   if(SIGNALS){ draw(); return; }
   fetch('data/signals.json').then(r=>r.ok?r.json():null).then(d=>{ SIGNALS = d; draw(); }).catch(()=>draw());
 }
+function freshnessStamp(asOf){
+  if(!asOf) return null;
+  const text = String(asOf);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(text)){
+    const stamp = Date.parse(text+'T00:00:00Z');
+    return isFinite(stamp) ? stamp : null;
+  }
+  const month = /^(\d{4})-(\d{2})$/.exec(text);
+  if(month){
+    const stamp = Date.UTC(+month[1], +month[2], 0);
+    return isFinite(stamp) ? stamp : null;
+  }
+  return null;
+}
 function freshnessPanel(rows){
   if(!rows.length) return '';
   const gen = (typeof SIGNALS!=='undefined' && SIGNALS && SIGNALS.generated_at && typeof parseStamp==='function') ? parseStamp(SIGNALS.generated_at) : null;
   const genDay = gen && typeof fmtCaDate==='function' ? fmtCaDate(gen) : '';
   let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Freshness</span><span class="hdr-end">${typeof asofSpan==='function' ? asofSpan(genDay) : ''}</span></div>`;
-  html += `<table class="term-table summary-table"><thead><tr><th>Feed</th><th>As of</th><th>Last run</th><th>Status</th></tr></thead><tbody>`;
+    html += `<table class="term-table summary-table"><thead><tr><th>Feed</th><th>As of</th><th>Last run</th><th>Status</th></tr></thead><tbody>`;
   rows.forEach(row=>{
     const asOf = row.as_of || na();
     let status = 'OK';
     let cls = 'up';
+    const stamp = freshnessStamp(row.as_of);
     if(!row.as_of){ status = 'stale'; cls = 'dn'; }
-    else if(row.cadence_days!=null){
-      const age = (Date.now() - Date.parse(row.as_of+'T00:00:00Z'))/86400000;
+    else if(row.cadence_days!=null && stamp!=null){
+      const age = (Date.now() - stamp)/86400000;
       if(age > row.cadence_days){ status = 'stale'; cls = 'dn'; }
     }
     html += `<tr><td>${row.feed}</td><td>${asOf}</td><td>${row.last_run || na()}</td><td class="${cls}">${status}</td></tr>`;

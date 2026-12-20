@@ -358,15 +358,6 @@ def test_model_yield_times_published_area_and_is_absent_without_the_file():
     }]}
     bales = pace_yield_production(cotton, "Cotton", "United States", "2026", 8000, 480, "yield_lb_ac")
     assert bales["production"] == 8000 * 900 / 480
-    view = (ROOT / "js" / "pace_view.js").read_text(encoding="utf-8")
-    assert "Model estimate (trend + condition)" in view
-    phrase = view.split("function paceStatPhrase", 1)[1].split("function shipmentStats", 1)[0]
-    assert "YTD " in phrase and "5-yr " in phrase and "Projection " in phrase
-    assert "Need/wk" not in phrase and "4-wk" not in phrase
-    assert "function paceHead" not in view
-    assert "function canolaPaceSection" not in view
-    assert "function usdaPaceSection" not in view
-    assert "pace-canola" not in view and "pace-usda" not in view
     script = r"""
 const api = require('./js/pace.js');
 const area = 85900, factor = 36.7437;
@@ -403,9 +394,6 @@ def test_negative_pace_ending_stocks_are_not_shown():
     kept = pace_stocks(1868, 8.4)
     assert kept["shortfall"] is False and kept["end"] == 1868
     assert pace_stocks(None, 1) is None
-    view = (ROOT / "js" / "pace_view.js").read_text(encoding="utf-8")
-    assert "Pace use exceeds supply" in view
-    assert "item.shortfall" in view
     proc = subprocess.run(
         ["node", "-e", "const p=require('./js/pace.js'); process.stdout.write(JSON.stringify(p.paceStocks(-600, -2)))"],
         cwd=ROOT, check=True, capture_output=True, text=True,
@@ -415,18 +403,13 @@ def test_negative_pace_ending_stocks_are_not_shown():
 
 
 def test_pace_tables_are_gone_and_stats_sit_on_the_pace_cell():
-    view = (ROOT / "js" / "pace_view.js").read_text(encoding="utf-8")
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     assert "canolaPaceSection" not in html
     assert "usdaPaceSection" not in html
     assert "pace-canola" not in html and "pace-usda" not in html
     assert "paceButton()" not in html
     assert "compare-toggle" in html
-    assert "exportStats" in view and "crushStats" in view and "useStats" in view
-    assert "Fuel alcohol" in view and "Crush" in view
-    assert "Early crop year, projection unreliable" in view
-    canada = view.split("function canadaPacePack", 1)[1].split("function canadaPaceItem", 1)[0]
-    assert "USDA" not in canada
+    assert not (ROOT / "js" / "pace_view.js").exists()
 
 
 def test_javascript_matches_the_python_fixture():
@@ -524,45 +507,13 @@ process.stdout.write(JSON.stringify(got));
     assert js["basis"] == "crop reports"
 
 
-def test_yield_panel_is_gone_and_the_pace_hover_keeps_the_breakdown():
+def test_yield_panel_and_balance_sheet_pace_are_gone():
     desk = (ROOT / "js" / "desk.js").read_text(encoding="utf-8")
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
     assert "function renderYield" not in desk
     assert "Yield model" not in desk
     assert "renderYield(" not in desk
     assert "box.remove()" in desk
-    view = (ROOT / "js" / "pace_view.js").read_text(encoding="utf-8")
-    assert "item.breakdown" in view
-    model = json.loads((ROOT / "data" / "yield_model.json").read_text(encoding="utf-8"))
-    script = r"""
-const api = require('./js/pace.js');
-const model = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'));
-const by = {};
-model.rows.forEach(row => { by[row.commodity] = api.yieldBreakdown(row); });
-process.stdout.write(JSON.stringify(by));
-"""
-    proc = subprocess.run(
-        ["node", "-e", script, str(ROOT / "data" / "yield_model.json")],
-        cwd=ROOT, check=True, capture_output=True, text=True,
-    )
-    got = json.loads(proc.stdout)
-    canola = got["Rapeseed/Canola"]
-    assert canola.startswith("Model estimate.")
-    assert "Used: crop reports 38.14" in canola
-    assert "Trend 42.75" in canola
-    assert "Saskatchewan 38.3 (67.3%)" in canola
-    assert "Alberta 37.8 (32.7%)" in canola
-    assert "Manitoba printed no provincial yield." in canola
-    assert "Official 41.75" in canola
-    assert "No condition model." in canola
-    assert "thousand tonnes" not in canola
-    soy = got["Soybeans"]
-    assert "Used: condition model 52.77" in soy
-    assert "n=7" in soy
-    assert "Trend 53" in soy
-    assert "Official 53.3" in soy
-    assert "No condition model." not in soy
-    corn = got["Corn"]
-    assert "Used: official 179.6" in corn
-    assert "Trend 183" in corn
-    assert "No condition model." in corn
-    assert "Official 179.6." not in corn
+    assert "js/pace_view.js" not in html
+    assert "yield_model.json" not in html
+    assert "yield_model.json" not in desk

@@ -20,11 +20,8 @@ EXPECTED = {
     "fetch-cattle.yml": {"data/cattle.json"},
     "fetch-hogs.yml": {"data/hogs.json"},
     "fetch-processing.yml": {"data/processing.json"},
-    "fetch-progress.yml": {"data/crop_progress.json"},
     "fetch-shares.yml": {"data/region_shares.json"},
-    "fetch-yield.yml": {"data/yield_model.json"},
     "fetch-palm.yml": {"data/palm.json"},
-    "fetch-prairie.yml": {"data/prairie_crop_reports.json"},
     "fetch-abs-canola.yml": {"data/abs_canola.json"},
 }
 
@@ -66,10 +63,14 @@ def test_a_failed_fetch_or_sanity_check_fails_the_run():
     psd = (ROOT / "scripts" / "fetch_psd.py").read_text()
     assert "SANITY CHECK WARNINGS" in psd
     assert psd.count("sys.exit(1)") >= 1
-    prairie = (ROOT / "scripts" / "fetch_prairie.py").read_text()
     shares = (ROOT / "scripts" / "fetch_shares.py").read_text()
-    assert 'raise SystemExit("prairie crop reports were not all read:' in prairie
     assert 'raise SystemExit("production shares were not all read:' in shares
+    assert not (ROOT / "scripts" / "fetch_progress.py").exists()
+    assert not (ROOT / "scripts" / "fetch_prairie.py").exists()
+    assert not (ROOT / "scripts" / "yield_model.py").exists()
+    assert not (ROOT / "data" / "crop_progress.json").exists()
+    assert not (ROOT / "data" / "prairie_crop_reports.json").exists()
+    assert not (ROOT / "data" / "yield_model.json").exists()
 
 
 def test_each_workflow_owns_its_files_and_can_be_dispatched():
@@ -92,8 +93,10 @@ def test_each_workflow_owns_its_files_and_can_be_dispatched():
             assert path not in seen, (path, seen.get(path), name)
             seen[path] = name
     readme = (ROOT / "README.md").read_text()
-    for name in ("Fetch PSD and WASDE", "Fetch CFTC", "Fetch export sales", "Fetch weather", "Fetch EIA energy", "Fetch CGC canola", "Fetch cattle", "Fetch hogs", "Fetch crush and ethanol", "Fetch crop progress", "Fetch production shares", "Fetch yield model", "Fetch MPOB palm", "Fetch prairie crop reports", "Fetch ABS canola exports"):
+    for name in ("Fetch PSD and WASDE", "Fetch CFTC", "Fetch export sales", "Fetch weather", "Fetch EIA energy", "Fetch CGC canola", "Fetch cattle", "Fetch hogs", "Fetch crush and ethanol", "Fetch production shares", "Fetch MPOB palm", "Fetch ABS canola exports"):
         assert name in readme
+    for gone in ("Fetch crop progress", "Fetch yield model", "Fetch prairie crop reports"):
+        assert gone not in readme
     assert "not yet available" in readme
     assert "-X theirs" not in SCRIPT.read_text()
 
