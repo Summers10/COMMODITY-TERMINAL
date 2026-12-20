@@ -11,8 +11,6 @@ on:
     - cron: '20 17 8-14 * *'
     - cron: '20 19 8-14 * *'
     - cron: '20 21 8-14 * *'
-    # A release that slips, and a mid-month correction check.
-    - cron: '20 17 15,20 * *'
   workflow_dispatch: {}
   push:
     branches: [main]
