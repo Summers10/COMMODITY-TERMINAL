@@ -78,9 +78,6 @@ def test_light_mode_uses_the_high_contrast_palette():
 
 
 def test_chrome_backgrounds_follow_theme_variables():
-    gate = PAGE.split('id="pw-gate"', 1)[1].split(">", 1)[0]
-    assert "background:var(--bg)" in gate
-    assert "background:#000" not in gate
     assert "#site-header{padding:14px 20px;border-bottom:1px solid var(--amber);background:var(--bg)" in PAGE
     assert "#page-tabs{display:flex;align-items:center;border-bottom:2px solid var(--amber);background:var(--bg)}" in PAGE
     assert "#site-header h1{" in PAGE and "color:var(--amber)" in PAGE.split("#site-header h1{", 1)[1].split("}", 1)[0]
@@ -96,12 +93,31 @@ def test_chrome_backgrounds_follow_theme_variables():
     assert "background:#000" not in tabs
 
 
+def test_password_gate_always_uses_the_dark_palette():
+    assert "html{background:#111418}" in PAGE
+    gate_css = PAGE.split("#pw-gate{", 1)[1].split("#site-header{", 1)[0]
+    assert "background:#111418" in gate_css
+    assert "background:#181c22" in gate_css
+    assert "#282f3a" in gate_css
+    assert "#e6eaf0" in gate_css
+    assert "#f5a623" in gate_css
+    assert "var(--bg)" not in gate_css
+    assert "var(--amber)" not in gate_css
+    assert "body.light #pw-gate" not in PAGE
+    gate = PAGE.split('id="pw-gate"', 1)[1].split(">", 1)[0]
+    assert "background:var(--bg)" not in gate
+    assert "background:#000" not in gate
+    assert 'class="pw-card"' in PAGE
+
+
 def test_light_mode_never_hardcodes_dark_gold():
     dark = _block("body.dark{")
-    rest = PAGE.replace("body.dark{" + dark + "}", "", 1)
+    gate_css = PAGE.split("#pw-gate{", 1)[1].split("#site-header{", 1)[0]
+    rest = PAGE.replace("body.dark{" + dark + "}", "", 1).replace("#pw-gate{" + gate_css, "", 1)
     assert "#f5a623" not in rest.lower()
     assert "#f5a623" in dark.lower()
-    assert PAGE.lower().count("#f5a623") == 1
+    assert "#f5a623" in gate_css.lower()
+    assert PAGE.lower().count("#f5a623") == 1 + gate_css.lower().count("#f5a623")
 
 
 def test_repo_has_no_jet_black_backgrounds():
@@ -317,3 +333,119 @@ def test_light_and_dark_accents_keep_strong_contrast():
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+SLATE = "rgb(17, 20, 24)"
+PANEL = "rgb(24, 28, 34)"
+SLATE_BORDER = "rgb(40, 47, 58)"
+SLATE_TEXT = "rgb(230, 234, 240)"
+LIGHT_CANVAS = "rgb(255, 255, 255)"
+
+
+def test_password_gate_stays_dark_in_light_and_dark_theme_states():
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    httpd = _server()
+    sample = """() => {
+      const pick = (sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return null;
+        const style = getComputedStyle(el);
+        return {
+          background: style.backgroundColor,
+          color: style.color,
+          border: style.borderTopColor,
+          display: style.display
+        };
+      };
+      return {
+        html: getComputedStyle(document.documentElement).backgroundColor,
+        bodyClass: document.body.className,
+        body: getComputedStyle(document.body).backgroundColor,
+        gate: pick('#pw-gate'),
+        card: pick('#pw-gate .pw-card'),
+        title: pick('#pw-gate .pw-title'),
+        input: pick('#pw-input'),
+        enter: pick('#pw-gate .pw-enter'),
+        amber: getComputedStyle(document.body).getPropertyValue('--amber').trim()
+      };
+    }"""
+    try:
+        with sync_playwright() as playwright:
+            browser = _launch(playwright)
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script("localStorage.setItem('theme','light')")
+                page.goto(
+                    f"http://127.0.0.1:{httpd.server_address[1]}/index.html",
+                    wait_until="domcontentloaded",
+                )
+                page.wait_for_selector("#pw-gate")
+
+                def assert_gate_dark(label, shot):
+                    assert shot["gate"]["display"] != "none", (label, shot["gate"])
+                    assert shot["html"] == SLATE, (label, "html", shot["html"])
+                    assert shot["gate"]["background"] == SLATE, (label, shot["gate"])
+                    assert shot["card"]["background"] == PANEL, (label, shot["card"])
+                    assert shot["card"]["border"] == SLATE_BORDER, (label, shot["card"])
+                    assert shot["title"]["color"] == DARK_GOLD, (label, shot["title"])
+                    assert shot["input"]["background"] == SLATE, (label, shot["input"])
+                    assert shot["input"]["color"] == SLATE_TEXT, (label, shot["input"])
+                    assert shot["input"]["border"] == SLATE_BORDER, (label, shot["input"])
+                    assert shot["enter"]["background"] == DARK_GOLD, (label, shot["enter"])
+                    assert shot["enter"]["color"] == BLACK, (label, shot["enter"])
+                    assert shot["gate"]["background"] != LIGHT_CANVAS, (label, shot["gate"])
+                    assert shot["html"] != LIGHT_CANVAS, (label, shot["html"])
+
+                light = page.evaluate(sample)
+                assert "light" in light["bodyClass"]
+                assert light["amber"].lower() == "#9a5b00"
+                assert_gate_dark("saved light theme", light)
+
+                page.evaluate(
+                    """() => {
+                      document.body.classList.remove('light');
+                      document.body.classList.add('dark');
+                      localStorage.setItem('theme', 'dark');
+                    }"""
+                )
+                dark = page.evaluate(sample)
+                assert "dark" in dark["bodyClass"]
+                assert dark["amber"].lower() == "#f5a623"
+                assert_gate_dark("dark theme", dark)
+
+                page.evaluate(
+                    """() => {
+                      document.body.classList.remove('dark');
+                      document.body.classList.add('light');
+                      localStorage.setItem('theme', 'light');
+                    }"""
+                )
+                light_again = page.evaluate(sample)
+                assert light_again["amber"].lower() == "#9a5b00"
+                assert_gate_dark("light theme restored", light_again)
+
+                page.fill("#pw-input", "Winnipeg")
+                page.click("#pw-gate .pw-enter")
+                page.wait_for_function("() => document.getElementById('pw-gate').style.display === 'none'")
+                page.wait_for_selector("#balance-sheet table")
+                unlocked_light = page.evaluate(
+                    "() => getComputedStyle(document.body).backgroundColor"
+                )
+                assert unlocked_light == LIGHT_CANVAS
+                page.locator('.global-theme-btn[data-t="dark"]').click()
+                page.wait_for_function("() => document.body.classList.contains('dark')")
+                page.wait_for_function(
+                    "() => getComputedStyle(document.body).backgroundColor === 'rgb(17, 20, 24)'"
+                )
+                unlocked_dark = page.evaluate(
+                    "() => getComputedStyle(document.body).backgroundColor"
+                )
+                assert unlocked_dark == SLATE
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
