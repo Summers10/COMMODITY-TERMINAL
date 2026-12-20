@@ -243,6 +243,7 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
 <script src="js/flow_chart.js"></script>
 <script>
 const COMMS = ["Wheat","Corn","Soybeans","Rapeseed/Canola","Oats","Meal","Vegoils","Cotton","Coffee","Sugar","Energy","Cattle"];
+const COMM_LABEL = { 'Rapeseed/Canola': 'Canola', Cattle: 'Livestock' };
 const BU_PER_MT = {Wheat:36.7437, Corn:39.3680, Soybeans:36.7437, "Rapeseed/Canola":44.0924, Oats:68.8955};
 const ACRES_PER_HA = 2.47105;
 const HIST_YEARS = 6;
@@ -1280,7 +1281,7 @@ const SEASONAL_FOR = {
   Cotton: ['Cotton'],
   Coffee: ['Arabica Coffee','Robusta Coffee'],
   Sugar: ['Sugar No. 11','White Sugar'],
-  Cattle: ['Cattle','Feeder Cattle']
+  Cattle: ['Cattle','Feeder Cattle','Hogs']
 };
 const SEASONAL_LABEL = {
   'Chicago Wheat': 'Seasonal · CBOT wheat',
@@ -1300,7 +1301,8 @@ const SEASONAL_LABEL = {
   'Sugar No. 11': 'Seasonal · ICE sugar 11',
   'White Sugar': 'Seasonal · ICE white sugar',
   'Cattle': 'Seasonal · CME live cattle',
-  'Feeder Cattle': 'Seasonal · CME feeder cattle'
+  'Feeder Cattle': 'Seasonal · CME feeder cattle',
+  'Hogs': 'Seasonal · CME lean hogs'
 };
 const WX_KEEP = new Set(['York, NE','Rio Verde, GO','Pekanbaru, Riau ID']);
 const WX_FOR = {
@@ -1900,7 +1902,7 @@ function render(){
     const convLabel = document.getElementById('conv-label');
     const unitToggleEl = document.getElementById('unit-toggle');
     if(unitToggleEl) unitToggleEl.style.display = 'none';
-    if(convLabel) convLabel.textContent = comm==='Energy' ? 'EIA weekly stocks' : 'USDA NASS and AMS cattle reports';
+    if(convLabel) convLabel.textContent = comm==='Energy' ? 'EIA weekly stocks' : 'USDA NASS livestock reports';
     root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm));
     root.insertAdjacentHTML('beforeend', cotSlot(comm));
     renderCotEmbed();
@@ -1908,7 +1910,7 @@ function render(){
     root.appendChild(slot);
     if(comm==='Energy' && typeof ensureEnergy==='function') ensureEnergy(slot);
     if(comm==='Cattle' && typeof ensureCattle==='function') ensureCattle(slot);
-    appendCommodityTail(root, comm);
+    if(comm==='Energy') appendCommodityTail(root, comm);
     return;
   }
 
@@ -2090,7 +2092,7 @@ function scrollToCommodity(){
 }
 function initToggles(){
   const ct = document.getElementById('comm-toggle');
-  ct.innerHTML = COMMS.map(c=>`<button class="tbtn${c===currentComm?' active':''}" data-c="${c}">${c==='Rapeseed/Canola'?'Canola':c}</button>`).join('');
+  ct.innerHTML = COMMS.map(c=>`<button class="tbtn${c===currentComm?' active':''}" data-c="${c}">${COMM_LABEL[c]||c}</button>`).join('');
   ct.querySelectorAll('.tbtn').forEach(b=>b.addEventListener('click',()=>{
     currentComm = b.dataset.c;
     ct.querySelectorAll('.tbtn').forEach(x=>x.classList.toggle('active', x===b));
@@ -2481,6 +2483,11 @@ fetch('data/psd_data.json')
 .cof-sw-band{background:var(--amber);opacity:.35}
 .cof-sw-ly{height:0;border-top:2px solid var(--text2);vertical-align:middle}
 .cof-sw-cy{height:0;border-top:2.5px solid var(--amber);vertical-align:middle}
+.livestock-table tr.livestock-row{cursor:pointer}
+.livestock-table tr.livestock-sel td{background:var(--row-latest) !important}
+.livestock-table tr.livestock-sel td:first-child{box-shadow:inset 3px 0 0 var(--amber);color:var(--amber)}
+.livestock-chart-tools{display:flex;justify-content:flex-end;padding:8px 0 0}
+.livestock-chart-tools .tbtn{padding:4px 10px;font-size:13px}
 .summary-table th{background:var(--th-bg);padding:4px 3px;text-align:right;letter-spacing:.02em;color:var(--text);border-bottom:2px solid var(--border2);white-space:normal;overflow-wrap:anywhere}
 .summary-table th:first-child{text-align:left}
 .summary-table td{padding:3px 3px;text-align:right;border-bottom:1px solid var(--border);color:var(--text2);white-space:normal;overflow-wrap:anywhere;background:var(--bg)}
@@ -3600,7 +3607,7 @@ const COT_FOR = {
   Coffee:['083731'],
   Sugar:['080732'],
   Energy:['067651','111659','022651','023651'],
-  Cattle:['057642','061641']
+  Cattle:['057642','061641','054642']
 };
 function cotSlot(comm){
   const codes = COT_FOR[comm] || [];
@@ -4405,10 +4412,11 @@ function renderMealInto(root){
 function openPage(page, comm){
   if(page==='exports') page = 'usda';
   if(page==='energy'){ page = 'usda'; comm = comm || 'Energy'; }
-  if(page==='cattle'){ page = 'usda'; comm = comm || 'Cattle'; }
+  if(page==='cattle' || page==='livestock'){ page = 'usda'; comm = comm || 'Cattle'; }
+  if(comm==='Livestock') comm = 'Cattle';
   if(page==='seasonals' || page==='progress') page = 'summary';
   if(page==='weather') page = 'usda';
-  if(comm && typeof currentComm!=='undefined' && (comm==='Energy' || comm==='Cattle' || comm==='Vegoils' || comm==='Meal' || (DATA && (DATA[comm]||comm==='Rapeseed/Canola')))){
+  if(comm && typeof currentComm!=='undefined' && (comm==='Energy' || comm==='Cattle' || comm==='Livestock' || comm==='Vegoils' || comm==='Meal' || (DATA && (DATA[comm]||comm==='Rapeseed/Canola')))){
     currentComm = comm;
     var ct = document.getElementById('comm-toggle');
     if(ct) ct.querySelectorAll('.tbtn').forEach(function(b){ b.classList.toggle('active', b.dataset.c===comm); });

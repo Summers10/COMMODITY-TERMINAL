@@ -72,14 +72,16 @@ def test_boxed_beef_reads_a_decline_in_parentheses():
     assert row["as_of"] == "November 13, 2026"
 
 
-def test_cutout_daily_change_is_not_shown_as_the_week_ago_price():
+def test_livestock_page_keeps_feed_hogs_cftc_and_seasonals():
     js = (ROOT / "js" / "cattle.js").read_text(encoding="utf-8")
-    fn = js.split("function cutoutCells", 1)[1].split("function priceBlock", 1)[0]
-    assert "Daily change, AMS boxed beef" in fn
-    assert fn.count("${na()}") == 2
-    choice = js.split("Choice cutout", 1)[1].split("Select cutout", 1)[0]
-    assert "cutoutCells" in choice
-    assert "d/d" not in choice
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "Cattle inventory" not in js
+    assert "Cash and wholesale" not in js
+    assert "WASDE beef" not in js
+    assert "Hogs and Pigs" in js
+    assert "COMM_LABEL = { 'Rapeseed/Canola': 'Canola', Cattle: 'Livestock' }" in page
+    assert "Cattle:['057642','061641','054642']" in page
+    assert "Cattle: ['Cattle','Feeder Cattle','Hogs']" in page
 
 
 JANUARY = """

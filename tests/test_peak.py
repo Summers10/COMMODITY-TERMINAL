@@ -11,6 +11,8 @@ VISIBLE = [
     "js/usda.js",
     "js/energy.js",
     "js/cattle.js",
+    "scripts/fetch_hogs.py",
+    "data/hogs.json",
 ]
 
 

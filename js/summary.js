@@ -1,5 +1,5 @@
 /* Landing page: one glance per market. Figures are read from the official files. */
-let ENERGY = null, CATTLE = null, CGC = null;
+let ENERGY = null, CATTLE = null, HOGS = null, CGC = null;
 
 function signed(v, d){
   if(v===null || v===undefined || isNaN(v)) return na();

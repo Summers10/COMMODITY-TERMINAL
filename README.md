@@ -1,6 +1,6 @@
 # WINNIPEG COMMODITY TRADING
 
-Research terminal for grains, oilseeds, softs, energy, and cattle. Every figure is taken from an official published source. A missing figure reads **not available**.
+Research terminal for grains, oilseeds, softs, energy, and livestock. Every figure is taken from an official published source. A missing figure reads **not available**.
 
 ## Signal summary
 
@@ -28,7 +28,7 @@ A cell older than its cadence (WASDE and AAFC 45 days, the monthly Cattle on Fee
 - CFTC
 - Data is the last tab: the freshness table and the typed seasonal scores.
 
-Live cattle and feeder cattle positioning is only on the CFTC page.
+The Livestock sheet shows Cattle on Feed, Quarterly Hogs and Pigs, lean-hog and cattle seasonals, and CFTC positioning for live cattle, feeder cattle, and lean hogs.
 
 ## Secrets
 
@@ -53,6 +53,7 @@ Each source has its own workflow in `.github/workflows`. A failure in one leaves
 | Fetch EIA energy | 15:50, 17:20, and 20:45 Wednesday; 15:50 Thursday; 16:30 Monday; 18:30 Saturday. Wednesday 10:30 a.m. Eastern petroleum. | `data/energy.json` |
 | Fetch CGC canola | 21:20 Thursday, 14:30 Friday, 16:30 Saturday, 15:30 Monday; 17:20 and 21:20 on the 15th–25th for AAFC. | `data/cgc.json`, `data/sd.json`, `data/aafc/` |
 | Fetch cattle | 20:20 and 21:20 weekdays, 16:20 Friday, 18:20 Saturday, 16:30 Monday and Tuesday. Cattle on Feed is 3:00 p.m. Eastern. | `data/cattle.json` |
+| Fetch hogs | 20:20 on the 20th–28th of March, June, September, and December; 16:20 Monday. Hogs and Pigs is 3:00 p.m. Eastern. | `data/hogs.json` |
 | Fetch crush and ethanol | 15:50 and 18:30 Wednesday to Friday; 20:20 and 22:20 on the 1st–5th. EIA weekly ethanol, then the NASS month at 3:00 p.m. Eastern. | `data/processing.json` |
 | Fetch crop progress | 21:20 Monday and 14:30 Tuesday for NASS; 16:30 Tuesday and Friday for Conab and FranceAgriMer. | `data/crop_progress.json` |
 | Fetch production shares | 16:40 on the 15th–20th. NASS annual summary, StatCan, and Eurostat. | `data/region_shares.json` |

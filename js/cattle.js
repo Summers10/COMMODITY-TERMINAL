@@ -11,26 +11,53 @@ function cattleDay(raw){
   if(!d) return '';
   return typeof fmtCaDate==='function' ? fmtCaDate(d) : '';
 }
-function cattleTag(phrase, tip){
-  if(!phrase) return '';
-  const title = tip ? ` title="${escAttr(tip)}"` : '';
-  return `<span class="asof"${title}>As of ${escHtml(phrase)}</span>`;
-}
 function cattleReleased(asOf, released){
   const data = cattleDay(asOf);
   const rel = cattleDay(released);
   if(data && rel && data!==rel) return data+', released '+rel;
   return rel || data || '';
 }
+function hogsStale(){
+  const latest = HOGS && HOGS.latest;
+  if(!latest) return null;
+  const stamp = latest.released ? Date.parse(latest.released) : (latest.as_of ? Date.parse(latest.as_of+'T00:00:00Z') : NaN);
+  if(!isFinite(stamp)) return null;
+  // The report is quarterly. One hundred and ten days from the release is past the next one.
+  return (Date.now()-stamp)/86400000 > 110;
+}
+const COF_ITEMS = [
+  ['On feed', 'on_feed'],
+  ['Placements', 'placements'],
+  ['Marketings', 'marketings'],
+  ['Other disappearance', 'other_disappearance'],
+];
+const HOG_ITEMS = [
+  ['All hogs and pigs', 'all_hogs'],
+  ['Kept for breeding', 'breeding'],
+  ['Market', 'market'],
+  ['Under 50 pounds', 'under_50'],
+  ['50-119 pounds', 'pounds_50_119'],
+  ['120-179 pounds', 'pounds_120_179'],
+  ['180 pounds and over', 'pounds_180_plus'],
+];
+function inventoryTable(latest, items, asOfLabel){
+  let html = `<table class="term-table bal-table livestock-table">${fitColgroup([2,1,1,0.8])}<thead><tr><th>${asOfLabel}</th><th>000 head</th><th>Year ago</th><th>% of yr ago</th></tr></thead><tbody>`;
+  items.forEach(([name, key])=>{
+    const r = latest ? latest[key] : null;
+    const d = r && r.pct_of_year_ago!=null ? r.pct_of_year_ago-100 : null;
+    html += `<tr class="livestock-row" data-key="${key}" tabindex="0"><td>${name}</td><td class="latest">${r&&r.current!=null?r.current.toLocaleString():na()}</td><td>${r&&r.year_ago!=null?r.year_ago.toLocaleString():na()}</td><td class="${dir(d)}">${r&&r.pct_of_year_ago!=null?r.pct_of_year_ago:na()}</td></tr>`;
+  });
+  html += `</tbody></table>`;
+  return html;
+}
 function renderCattle(box){
   const root = box || document.getElementById('cattle-root');
   if(!root) return;
   const C = CATTLE || {};
   const lines = [
-    'On feed and inventory: USDA NASS. Percents are the ones printed in the report.',
-    '5-area steer: USDA AMS LM_CT150, live FOB steer weighted average. Boxed beef: USDA AMS LM_XB403.',
-    'Beef supply: USDA WASDE.',
-    'Live and feeder cattle positioning is on the CFTC page.'
+    'On feed: USDA NASS Cattle on Feed. Percents are the ones printed in the report.',
+    'Click a row to plot that item. The chart toggle switches between thousand head and the printed percent of a year ago.',
+    'A month with no report is left blank.'
   ];
   const hist = C.on_feed || [];
   const latest = hist[hist.length-1];
@@ -38,82 +65,75 @@ function renderCattle(box){
   if(!latest){
     html += `<p class="legend-line">${na()}</p></div>`;
   } else {
-    const items = [
-      ['On feed', latest.on_feed],
-      ['Placements', latest.placements],
-      ['Marketings', latest.marketings],
-      ['Other disappearance', latest.other_disappearance],
-    ];
-    html += `<table class="term-table bal-table">${fitColgroup([2,1,1,0.8])}<thead><tr><th>${latest.as_of}</th><th>000 head</th><th>Year ago</th><th>% of yr ago</th></tr></thead><tbody>`;
-    items.forEach(([name, r])=>{
-      const d = r ? r.pct_of_year_ago-100 : null;
-      html += `<tr><td>${name}</td><td class="latest">${r?r.current.toLocaleString():na()}</td><td>${r?r.year_ago.toLocaleString():na()}</td><td class="${dir(d)}">${r?r.pct_of_year_ago:na()}</td></tr>`;
-    });
-    html += `</tbody></table><div id="cof-chart"></div></div>`;
+    html += inventoryTable(latest, COF_ITEMS, latest.as_of);
+    html += `<div class="livestock-chart-tools"><div class="toggle" id="cof-unit"><button type="button" class="tbtn active" data-u="head">000 head</button><button type="button" class="tbtn" data-u="pct">% year ago</button></div></div>`;
+    html += `<div id="cof-chart"></div></div>`;
   }
-  html += inventoryBlock(C.inventory);
-  html += priceBlock(C);
-  html += wasdeBeefBlock(C.wasde);
+  html += hogsBlock(HOGS);
   root.innerHTML = html;
-  if(latest) drawCof(hist, C.on_feed_gaps);
-}
-function inventoryBlock(rows){
-  const invBits = (rows||[]).map(rep=>cattleReleased(rep.as_of, rep.released)).filter(Boolean);
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cattle inventory</span><span class="panel-sub">January and July</span><span class="hdr-end">${cattleTag(invBits.join(' · '))}</span></div>`;
-  if(!rows || !rows.length){ return html+`<p class="legend-line">${na()}</p></div>`; }
-  rows.slice().reverse().forEach(rep=>{
-    html += `<table class="term-table bal-table">${fitColgroup([2,1.2,1,0.8])}<thead><tr><th>${rep.as_of}</th><th>000 head</th><th>Year ago</th><th>%</th></tr></thead><tbody>`;
-    [['All cattle','all_cattle'],['Beef cows','beef_cows'],['Heifers retained','heifers_retained'],['Calf crop','calf_crop']].forEach(([label,k])=>{
-      const r = rep.rows[k] || {};
-      const d = r.pct_of_year_ago!=null ? r.pct_of_year_ago-100 : null;
-      html += `<tr><td>${label}</td><td>${r.current==null?na():Number(r.current).toLocaleString()}</td><td>${r.year_ago==null?na():Number(r.year_ago).toLocaleString()}</td><td class="${dir(d)}">${r.pct_of_year_ago==null?na():r.pct_of_year_ago}</td></tr>`;
+  if(latest){
+    bindInventoryChart(root, {
+      table: root.querySelector('.livestock-table'),
+      chartId: 'cof-chart',
+      unitId: 'cof-unit',
+      hist,
+      items: COF_ITEMS,
+      gaps: C.on_feed_gaps,
+      title: 'Cattle on feed',
+      source: 'USDA NASS Cattle on Feed',
+      period: 'month'
     });
-    html += `</tbody></table>`;
-  });
-  return html+`</div>`;
-}
-function cutoutCells(price, change){
-  // AMS prints a daily change, not a week-ago or year-ago price. Those columns stay blank.
-  const daily = change==null ? '' : `<span title="Daily change, AMS boxed beef"> ${signed(change,2)} d/d</span>`;
-  return `<td class="latest">${Number(price).toFixed(2)}${daily}</td><td>${na()}</td><td>${na()}</td>`;
-}
-function priceBlock(C){
-  const s = C.steer, c = C.cutout;
-  const cashBits = [];
-  if(c && c.as_of) cashBits.push(cattleDay(c.as_of)+' cutout');
-  if(s && s.week_ending) cashBits.push(cattleDay(s.week_ending)+' steer');
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Cash and wholesale</span><span class="hdr-end">${cattleTag(cashBits.filter(Boolean).join(' · '))}</span></div>`;
-  html += `<table class="term-table bal-table">${fitColgroup([2,1,1,1])}<thead><tr><th>Item</th><th>Latest</th><th>Week ago</th><th>Year ago</th></tr></thead><tbody>`;
-  if(s && s.live_fob_steer){
-    const a=s.live_fob_steer, b=s.live_fob_steer_week_ago, y=s.live_fob_steer_year_ago;
-    html += `<tr><td>5-area live FOB steer</td><td class="latest">${a.price.toFixed(2)}</td><td class="${dir(a.price-(b&&b.price))}">${b?b.price.toFixed(2):na()}</td><td class="${dir(a.price-(y&&y.price))}">${y?y.price.toFixed(2):na()}</td></tr>`;
-  } else html += `<tr><td>5-area live FOB steer</td><td colspan="3">${na()}</td></tr>`;
-  if(c){
-    html += `<tr><td>Choice cutout</td>${cutoutCells(c.choice, c.choice_change)}</tr>`;
-    html += `<tr><td>Select cutout</td>${cutoutCells(c.select, c.select_change)}</tr>`;
-  } else html += `<tr><td>Boxed beef</td><td colspan="3">${na()}</td></tr>`;
-  html += `</tbody></table></div>`;
-  return html;
-}
-function wasdeBeefBlock(w){
-  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">WASDE beef</span><span class="panel-sub">million pounds</span><span class="hdr-end">${cattleTag(cattleDay(w && w.dated))}</span></div>`;
-  if(!w || !w.beef_current) return html+`<p class="legend-line">${na()}</p></div>`;
-  const cur = w.beef_current, pri = w.beef_prior || {};
-  html += `<table class="term-table bal-table">${fitColgroup([1.6,1,1,1])}<thead><tr><th>2026</th><th>Current</th><th>Prior month</th><th>MoM</th></tr></thead><tbody>`;
-  [['Production','pr'],['Imports','im'],['Exports','ex'],['Total supply','ts'],['Ending stocks','es'],['Total use','dc']].forEach(([label,k])=>{
-    const a=cur[k], b=pri[k];
-    const ch=(a!=null&&b!=null)?a-b:null;
-    html += `<tr><td>${label}</td><td class="latest">${a==null?na():a.toLocaleString()}</td><td>${b==null?na():b.toLocaleString()}</td><td class="${dir(ch)}">${ch==null?na():signed(ch,0)}</td></tr>`;
-  });
-  const sp = w.steer_price;
-  if(sp){
-    const curP = sp.current!=null ? sp.current : sp.oct;
-    const priP = sp.prior!=null ? sp.prior : sp.sep;
-    const ch = curP-priP;
-    html += `<tr><td>Steer price, $/cwt</td><td class="latest">${curP.toFixed(2)}</td><td>${priP.toFixed(2)}</td><td class="${dir(ch)}">${signed(ch,2)}</td></tr>`;
   }
-  html += `</tbody></table></div>`;
+  bindHogsChart(root);
+}
+function hogsBlock(book){
+  const hist = (book && book.inventory) || [];
+  const latest = hist[hist.length-1];
+  const stamp = latest ? cattleReleased(latest.as_of, latest.released) : '';
+  const lines = [
+    'USDA NASS Quarterly Hogs and Pigs, United States inventory. Percents are the ones printed in the report.',
+    'Later reports revise earlier quarters. The table and chart keep the latest printed revision.',
+    'Click a row to plot that item. The chart toggle switches between thousand head and the printed percent of a year ago.'
+  ];
+  let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Hogs and Pigs</span>${provMark(lines, hogsStale(), stamp)}</div>`;
+  if(!latest) return html + `<p class="legend-line">${na()}</p></div>`;
+  html += inventoryTable(latest.rows, HOG_ITEMS, latest.as_of);
+  html += `<div class="livestock-chart-tools"><div class="toggle" id="hogs-unit"><button type="button" class="tbtn active" data-u="head">000 head</button><button type="button" class="tbtn" data-u="pct">% year ago</button></div></div>`;
+  html += `<div id="hogs-chart"></div></div>`;
   return html;
+}
+function bindHogsChart(root){
+  const hist = (HOGS && HOGS.inventory) || [];
+  if(!hist.length) return;
+  bindInventoryChart(root, {
+    table: root.querySelectorAll('.livestock-table')[1],
+    chartId: 'hogs-chart',
+    unitId: 'hogs-unit',
+    hist: hist.map(r=>({as_of:r.as_of, ...r.rows})),
+    items: HOG_ITEMS,
+    title: 'Hogs and Pigs',
+    source: 'USDA NASS Quarterly Hogs and Pigs',
+    period: 'quarter'
+  });
+}
+function bindInventoryChart(root, opts){
+  const table = opts.table;
+  const unitBox = document.getElementById(opts.unitId);
+  if(!table || !unitBox) return;
+  const state = {key: opts.items[0][1], unit: 'head'};
+  const paint = ()=>{
+    table.querySelectorAll('.livestock-row').forEach(tr=>tr.classList.toggle('livestock-sel', tr.dataset.key===state.key));
+    unitBox.querySelectorAll('.tbtn').forEach(b=>b.classList.toggle('active', b.dataset.u===state.unit));
+    drawInventoryColumns(opts, state);
+  };
+  table.querySelectorAll('.livestock-row').forEach(tr=>{
+    tr.addEventListener('click', ()=>{ state.key = tr.dataset.key; paint(); });
+    tr.addEventListener('keydown', ev=>{
+      if(ev.key==='Enter' || ev.key===' '){ ev.preventDefault(); state.key = tr.dataset.key; paint(); }
+    });
+  });
+  unitBox.querySelectorAll('.tbtn').forEach(b=>b.addEventListener('click', ()=>{ state.unit = b.dataset.u; paint(); }));
+  paint();
 }
 function cofTicks(lo, hi, n){
   const span = (hi - lo) || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), norm = raw / mag;
@@ -122,100 +142,115 @@ function cofTicks(lo, hi, n){
   for(let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) ticks.push(v);
   return ticks;
 }
-function drawCof(hist, gaps){
-  const box = document.getElementById('cof-chart');
+function drawInventoryColumns(opts, state){
+  const box = document.getElementById(opts.chartId);
   if(!box) return;
-  const byYear = {};
-  (hist || []).forEach(r=>{
-    if(!r || !r.as_of || !r.on_feed || r.on_feed.current==null) return;
-    const [y, m] = r.as_of.split('-').map(Number);
-    (byYear[y] = byYear[y] || {})[m] = r.on_feed.current;
+  const item = opts.items.find(([, key])=>key===state.key) || opts.items[0];
+  const pct = state.unit === 'pct';
+  const points = [];
+  (opts.hist || []).forEach(r=>{
+    if(!r || !r.as_of) return;
+    const cell = r[state.key];
+    const value = !cell ? null : (pct ? cell.pct_of_year_ago : cell.current);
+    points.push({as_of: r.as_of, value: value==null ? null : Number(value)});
   });
-  const years = Object.keys(byYear).map(Number).sort((a, b)=>a - b);
-  if(!years.length){ box.innerHTML = ''; return; }
-  const current = years[years.length - 1];
-  const last = current - 1;
-  const bandYears = [];
-  for(let y = current - 5; y < current; y++) if(byYear[y]) bandYears.push(y);
-  const months = [];
-  for(let m = 1; m <= 12; m++){
-    const vals = bandYears.map(y=>byYear[y][m]).filter(v=>v!=null);
-    months.push(vals.length ? {m, lo:Math.min(...vals), hi:Math.max(...vals)} : {m});
+  let windowed = opts.period === 'month' ? points.slice(-24) : points;
+  if(opts.period === 'month' && windowed.length){
+    const filled = [];
+    const start = windowed[0].as_of, end = windowed[windowed.length-1].as_of;
+    const by = {};
+    windowed.forEach(p=>{ by[p.as_of] = p; });
+    let [y, m] = start.split('-').map(Number);
+    while(`${y}-${String(m).padStart(2,'0')}-01` <= end){
+      const key = `${y}-${String(m).padStart(2,'0')}-01`;
+      filled.push(by[key] || {as_of:key, value:null});
+      m += 1;
+      if(m===13){ m=1; y+=1; }
+    }
+    windowed = filled;
   }
-  const seriesVals = [];
-  months.forEach(p=>{ if(p.lo!=null) seriesVals.push(p.lo, p.hi); });
-  [last, current].forEach(y=>{
-    const row = byYear[y] || {};
-    for(let m = 1; m <= 12; m++) if(row[m]!=null) seriesVals.push(row[m]);
-  });
-  if(!seriesVals.length){ box.innerHTML = ''; return; }
-  let lo = Math.min(...seriesVals), hi = Math.max(...seriesVals);
+  const vals = windowed.map(p=>p.value).filter(v=>v!=null);
+  if(!vals.length){ box.innerHTML = ''; return; }
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if(pct){
+    lo = Math.min(lo, 100);
+    hi = Math.max(hi, 100);
+    if(hi - lo < 10){
+      const mid = (hi + lo) / 2;
+      lo = Math.min(lo, mid - 5);
+      hi = Math.max(hi, mid + 5);
+    }
+  } else {
+    lo = Math.min(lo, 0);
+  }
   const pad = (hi - lo) * 0.08 || 1;
-  lo -= pad; hi += pad;
-  const W = 1000, H = 340, M = {l:86, r:14, t:10, b:32};
+  if(pct) lo -= pad;
+  hi += pad;
+  if(!pct && lo < 0) lo = 0;
+  const W = 1000, H = 360, M = {l:86, r:14, t:10, b:62};
   const plotW = W - M.l - M.r, plotH = H - M.t - M.b;
-  const x = m => M.l + (m - 1) / 11 * plotW;
+  const n = windowed.length;
+  const slot = plotW / Math.max(n, 1);
+  const bw = Math.max(4, Math.min(slot * 0.62, 28));
+  const x = i => M.l + (i + 0.5) * slot;
   const yOf = v => M.t + (hi - v) / (hi - lo) * plotH;
-  const bandLabel = bandYears.length ? `${bandYears[0]}–${bandYears[bandYears.length - 1]} min–max` : 'No prior years';
-  let html = `<div class="cof-chart"><div class="cof-hd">Cattle on feed, first of the month</div><div class="cof-src" title="Five earlier years form the range. Last year and this year are the lines. A month with no report is left blank.">USDA NASS Cattle on Feed · 000 head</div><div class="cof-legend"><span><i class="cof-sw-band"></i>${bandLabel}</span>${byYear[last] ? `<span><i class="cof-sw-ly"></i>${last}</span>` : ''}<span><i class="cof-sw-cy"></i>${current}</span></div>`;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="USDA NASS Cattle on Feed, cattle on feed, 000 head">`;
+  const unitLabel = pct ? '% of year ago' : '000 head';
+  let html = `<div class="cof-chart"><div class="cof-hd">${item[0]}</div><div class="cof-src" title="Each column is the printed reading for that ${opts.period}. A missing report is left blank.">${opts.source} · ${unitLabel}</div></div>`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${opts.source}, ${item[0]}, ${unitLabel}">`;
+  const ticks = [];
   cofTicks(lo, hi, 5).forEach(t=>{
+    const tick = pct ? Math.round(t) : Math.round(t);
+    if(!ticks.includes(tick)) ticks.push(tick);
+  });
+  ticks.forEach(t=>{
     svg += `<line x1="${M.l}" x2="${M.l + plotW}" y1="${yOf(t)}" y2="${yOf(t)}" style="stroke:var(--border2);stroke-width:1"/>`;
-    svg += `<text x="${M.l - 8}" y="${yOf(t) + 4}" text-anchor="end" style="fill:var(--text3);font-size:12px;font-family:Courier New,Courier,monospace">${Math.round(t).toLocaleString()}</text>`;
+    const tick = pct ? String(t) : t.toLocaleString();
+    svg += `<text x="${M.l - 8}" y="${yOf(t) + 4}" text-anchor="end" style="fill:var(--text3);font-size:12px;font-family:Courier New,Courier,monospace">${tick}</text>`;
   });
-  svg += `<text transform="rotate(-90)" x="${-(M.t + plotH / 2)}" y="16" text-anchor="middle" style="fill:var(--text3);font-size:12px;font-family:Courier New,Courier,monospace">000 head</text>`;
-  let run = [];
-  const flush = ()=>{
-    if(!run.length) return;
-    if(run.length === 1){
-      const p = run[0], w = 16, top = yOf(p.hi), bot = yOf(p.lo);
-      svg += `<rect x="${(x(p.m) - w / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${w}" height="${Math.max(2, bot - top).toFixed(1)}" fill="var(--amber)" fill-opacity="0.16" stroke="none"/>`;
-    } else {
-      const upper = run.map(p=>`${x(p.m).toFixed(1)},${yOf(p.hi).toFixed(1)}`);
-      const lower = run.slice().reverse().map(p=>`${x(p.m).toFixed(1)},${yOf(p.lo).toFixed(1)}`);
-      svg += `<polygon points="${upper.concat(lower).join(' ')}" fill="var(--amber)" fill-opacity="0.16" stroke="none"/>`;
-    }
-    run = [];
-  };
-  months.forEach(p=>{ if(p.lo==null) flush(); else run.push(p); });
-  flush();
-  const stroke = (year, color, width)=>{
-    const row = byYear[year];
-    if(!row) return;
-    let seg = [];
-    const draw = ()=>{
-      if(seg.length >= 2) svg += `<polyline fill="none" stroke="${color}" stroke-width="${width}" points="${seg.join(' ')}"/>`;
-      else if(seg.length === 1){
-        const [px, py] = seg[0].split(',');
-        svg += `<circle cx="${px}" cy="${py}" r="3.5" fill="${color}"/>`;
-      }
-      seg = [];
-    };
-    for(let m = 1; m <= 12; m++){
-      if(row[m]==null) draw();
-      else seg.push(`${x(m).toFixed(1)},${yOf(row[m]).toFixed(1)}`);
-    }
-    draw();
-  };
-  stroke(last, 'var(--text3)', 1.4);
-  stroke(current, 'var(--amber)', 2.2);
+  svg += `<text transform="rotate(-90)" x="${-(M.t + plotH / 2)}" y="16" text-anchor="middle" style="fill:var(--text3);font-size:12px;font-family:Courier New,Courier,monospace">${unitLabel}</text>`;
+  if(pct){
+    svg += `<line x1="${M.l}" x2="${M.l + plotW}" y1="${yOf(100)}" y2="${yOf(100)}" style="stroke:var(--text3);stroke-width:1;stroke-dasharray:4 4"/>`;
+  }
   const notes = {};
-  (gaps || []).forEach(g=>{
+  (opts.gaps || []).forEach(g=>{
     if(!g || !g.as_of || !g.reason) return;
-    const parts = g.as_of.split('-').map(Number);
-    (notes[parts[1]] = notes[parts[1]] || []).push(parts[0] + ': ' + g.reason);
+    notes[g.as_of] = g.reason;
   });
-  ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].forEach((name, i)=>{
-    const note = notes[i + 1] ? notes[i + 1].join(' ') : '';
-    const safe = note.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-    svg += `<text x="${x(i + 1)}" y="${H - 10}" text-anchor="middle" style="fill:var(--text3);font-size:12px;font-family:Courier New,Courier,monospace">${name}${safe ? `<title>${safe}</title>` : ''}</text>`;
-    if(safe) svg += `<rect x="${(x(i + 1) - 22).toFixed(1)}" y="${H - 26}" width="44" height="24" fill="transparent"><title>${safe}</title></rect>`;
+  windowed.forEach((p, i)=>{
+    const [y, m] = p.as_of.split('-').map(Number);
+    const label = opts.period === 'quarter'
+      ? ['','','','Mar','','','Jun','','','Sep','','','Dec'][m] + ' ' + String(y).slice(2)
+      : ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1] + ' ' + String(y).slice(2);
+    const labelY = H - 18;
+    const labelSvg = `<text transform="rotate(-40 ${x(i).toFixed(1)} ${labelY})" x="${x(i).toFixed(1)}" y="${labelY}" text-anchor="end" style="fill:var(--text3);font-size:12px;font-family:Courier New,Courier,monospace">${label}</text>`;
+    if(p.value==null){
+      const note = notes[p.as_of] || '';
+      const safe = note.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+      svg += labelSvg.replace('</text>', `${safe ? `<title>${safe}</title>` : ''}</text>`);
+      return;
+    }
+    // Columns rise from zero for head, and from the 100 line for percent of a year ago.
+    let y1, h;
+    if(pct){
+      const yVal = yOf(p.value), y100 = yOf(100);
+      y1 = Math.min(yVal, y100);
+      h = Math.max(2, Math.abs(yVal - y100));
+    } else {
+      y1 = yOf(p.value);
+      h = Math.max(2, yOf(0) - y1);
+    }
+    const fill = pct ? (p.value >= 100 ? 'var(--green)' : 'var(--red)') : 'var(--amber)';
+    svg += `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" fill-opacity="0.82"><title>${p.as_of}: ${pct ? p.value : p.value.toLocaleString()} ${unitLabel}</title></rect>`;
+    svg += labelSvg;
   });
-  svg += `</svg></div>`;
+  svg += `</svg>`;
   box.innerHTML = html + svg;
 }
 function ensureCattle(box){
   const go = ()=>renderCattle(box);
-  if(CATTLE){ go(); return; }
-  fetch('data/cattle.json').then(r=>r.ok?r.json():null).then(d=>{ CATTLE=d; go(); }).catch(go);
+  const jobs = [];
+  if(!CATTLE) jobs.push(fetch('data/cattle.json').then(r=>r.ok?r.json():null).then(d=>{ CATTLE=d; }).catch(()=>{}));
+  if(!HOGS) jobs.push(fetch('data/hogs.json').then(r=>r.ok?r.json():null).then(d=>{ HOGS=d; }).catch(()=>{}));
+  if(!jobs.length){ go(); return; }
+  Promise.all(jobs).then(go).catch(go);
 }
