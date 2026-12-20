@@ -373,38 +373,58 @@ def test_commodity_selector_sticks_under_the_header():
         httpd.shutdown()
 
 
-def _wx_metrics(page):
+def _cal_cot_metrics(page):
     return page.evaluate(
         """() => {
-          const panel = document.querySelector('#comm-weather .wx-cond');
+          const panel = document.querySelector('.cal-cot');
           const hdr = panel.querySelector('.panel-hdr');
-          const views = [...panel.querySelectorAll('.wx-cond-view')].map(el => ({
+          const views = [...panel.querySelectorAll('.cal-cot-view')].map(el => ({
             view: el.dataset.view,
             off: el.classList.contains('is-off'),
             display: getComputedStyle(el).display,
             height: Math.round(el.getBoundingClientRect().height)
           }));
-          const cond = document.querySelector('#wx-cond-toggle [data-view="conditions"]');
+          const weatherBtn = document.querySelector('#cal-cot-toggle [data-view="weather"]');
+          const title = panel.querySelector('.cftc-chart-title');
+          const mode = panel.querySelector('.cftc-mode') && panel.querySelector('.cftc-mode').closest('.toggle');
+          const name = panel.querySelector('.cftc-chart-name');
+          const sub = name && name.querySelector('small');
+          const overlap = (a, b) => {
+            if(!a || !b) return false;
+            const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+            return !(ar.right <= br.left + 1 || br.right <= ar.left + 1 || ar.bottom <= br.top + 1 || br.bottom <= ar.top + 1);
+          };
+          const balance = document.querySelector('#balance-sheet');
           return {
             hdr: Math.round(hdr.getBoundingClientRect().height),
             panel: Math.round(panel.getBoundingClientRect().height),
             views,
-            active: document.querySelector('#wx-cond-toggle .tbtn.active').dataset.view,
-            disabled: cond.disabled,
-            title: cond.getAttribute('title') || '',
-            note: !!panel.querySelector('.wx-note,.page-footnote'),
-            progressHdr: [...document.querySelectorAll('.sec-hdr')].some(el => /crop progress/i.test(el.textContent)),
+            active: document.querySelector('#cal-cot-toggle .tbtn.active').dataset.view,
+            weatherDisabled: weatherBtn ? weatherBtn.disabled : null,
+            weatherTitle: weatherBtn ? (weatherBtn.getAttribute('title') || '') : '',
+            standaloneWeather: !!document.querySelector('#comm-weather, .wx-cond, #wx-cond-toggle'),
+            cropConditions: [...document.querySelectorAll('button,.panel-title,.sec-hdr')].some(el => /crop conditions/i.test(el.textContent)),
+            table: !!panel.querySelector('#cot-table, table.cftc-table'),
+            chart: !!panel.querySelector('#cot-embed svg, #cot-embed .cftc-chart-name'),
+            legend: !!panel.querySelector('#cot-embed .cftc-legend'),
+            name: name ? name.textContent.trim() : '',
+            titleOverflow: !!(name && (name.scrollWidth > name.clientWidth + 1 || (sub && sub.getBoundingClientRect().right > name.getBoundingClientRect().right + 1))),
+            overlap: overlap(title, mode) || overlap(name, mode) || overlap(sub, mode),
+            headerGap: (title && mode) ? Math.round(mode.getBoundingClientRect().left - title.getBoundingClientRect().right) : null,
+            gap: balance ? Math.round(balance.getBoundingClientRect().top - panel.getBoundingClientRect().bottom) : null,
             scroll: document.documentElement.scrollWidth <= document.documentElement.clientWidth
           };
         }"""
     )
 
 
-def test_weather_and_crop_conditions_share_one_panel():
+def test_weather_shares_the_combined_fundamentals_panel():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     desk = (ROOT / "js" / "desk.js").read_text(encoding="utf-8")
-    assert "wx-cond:" in page
-    assert "Crop conditions cover corn, soybeans, wheat, canola, and cotton." in desk
+    assert "Crop conditions" not in page
+    assert "wx-cond" not in page
+    assert 'id="comm-weather"' not in page
+    assert "cropConditionsBundle" not in desk
     assert "function renderProgress()" in desk
     pytest.importorskip("playwright")
     from playwright.sync_api import sync_playwright
@@ -416,53 +436,43 @@ def test_weather_and_crop_conditions_share_one_panel():
             try:
                 page = browser.new_page(viewport={"width": 1280, "height": 900})
                 page.add_init_script("sessionStorage.setItem('pw-ok','1')")
-                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html?comm=Corn", wait_until="networkidle")
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
                 page.wait_for_selector("#comm-toggle .tbtn")
                 page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
-                page.wait_for_selector("#wx-cond-toggle [data-view='conditions']:not([disabled])")
-                page.wait_for_selector("#comm-weather .weather-table")
-                page.wait_for_selector("#comm-weather .cond-table", state="attached")
-                weather = _wx_metrics(page)
+                page.wait_for_selector(".cal-cot")
+                page.evaluate("() => { try { localStorage.setItem('cal-cot:Corn', 'calendar'); } catch (e) {} }")
+                page.reload(wait_until="networkidle")
+                page.wait_for_selector("#comm-toggle .tbtn")
+                page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
+                page.wait_for_selector(".cal-cot")
+                page.locator("#cal-cot-toggle").get_by_role("button", name="Weather", exact=True).click()
+                page.wait_for_selector(".cal-cot .weather-table")
+                weather = _cal_cot_metrics(page)
                 assert weather["active"] == "weather"
                 assert weather["hdr"] == 40
-                assert weather["disabled"] is False
-                assert weather["note"] is False
-                assert weather["progressHdr"] is False
+                assert weather["weatherDisabled"] is False
+                assert weather["standaloneWeather"] is False
+                assert weather["cropConditions"] is False
                 assert weather["scroll"] is True
                 shown = {row["view"]: row for row in weather["views"]}
                 assert shown["weather"]["display"] != "none"
-                assert shown["conditions"]["display"] == "none"
-                assert shown["conditions"]["height"] == 0
-                page.locator("#wx-cond-toggle").get_by_role("button", name="Crop conditions", exact=True).click()
-                cond = _wx_metrics(page)
-                assert cond["active"] == "conditions"
-                assert cond["hdr"] == weather["hdr"]
-                shown = {row["view"]: row for row in cond["views"]}
-                assert shown["conditions"]["display"] != "none"
-                assert shown["weather"]["display"] == "none"
-                assert shown["weather"]["height"] == 0
-                # Each view sizes the panel to its own table. The 2px amber rule sits under the body.
-                assert abs(cond["panel"] - (cond["hdr"] + shown["conditions"]["height"])) <= 2
-                weather_shown = {row["view"]: row for row in weather["views"]}
-                assert abs(weather["panel"] - (weather["hdr"] + weather_shown["weather"]["height"])) <= 2
-                assert cond["scroll"] is True
-                assert page.evaluate("() => localStorage.getItem('wx-cond:Corn')") == "conditions"
-                page.locator("#comm-toggle").get_by_role("button", name="Oats", exact=True).click()
-                page.wait_for_selector("#wx-cond-toggle [data-view='conditions'][disabled]")
-                oats = _wx_metrics(page)
-                assert oats["active"] == "weather"
-                assert oats["disabled"] is True
-                assert "corn, soybeans, wheat, canola, and cotton" in oats["title"]
-                assert oats["hdr"] == 40
-                assert oats["scroll"] is True
-                page.locator("#comm-toggle").get_by_role("button", name="Canola", exact=True).click()
-                page.wait_for_selector("#wx-cond-toggle [data-view='conditions'][disabled]")
-                canola = _wx_metrics(page)
-                assert "Not available" in canola["title"]
+                assert shown["calendar"]["display"] == "none"
+                assert shown["cftc"]["display"] == "none"
+                assert shown["calendar"]["height"] == 0
+                assert shown["cftc"]["height"] == 0
+                assert abs(weather["panel"] - (weather["hdr"] + shown["weather"]["height"])) <= 2
+                assert page.evaluate("() => localStorage.getItem('cal-cot:Corn')") == "weather"
+                page.locator("#comm-toggle").get_by_role("button", name="Energy", exact=True).click()
+                page.wait_for_selector("#cal-cot-toggle [data-view='weather'][disabled]")
+                energy = _cal_cot_metrics(page)
+                assert energy["weatherDisabled"] is True
+                assert "Not available" in energy["weatherTitle"]
+                assert energy["hdr"] == 40
+                assert energy["scroll"] is True
                 page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
-                page.wait_for_selector("#wx-cond-toggle [data-view='conditions']:not([disabled])")
-                remembered = _wx_metrics(page)
-                assert remembered["active"] == "conditions"
+                page.wait_for_selector(".cal-cot .weather-table")
+                remembered = _cal_cot_metrics(page)
+                assert remembered["active"] == "weather"
             finally:
                 browser.close()
     finally:
@@ -473,7 +483,6 @@ def test_fundamentals_cftc_view_is_the_chart_and_panels_fit_content():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     assert 'id="cot-table"' not in page
     assert ".cal-cot-view.is-off{display:none}" in page
-    assert ".wx-cond-view.is-off{display:none}" in page
     pytest.importorskip("playwright")
     from playwright.sync_api import sync_playwright
 
@@ -490,52 +499,58 @@ def test_fundamentals_cftc_view_is_the_chart_and_panels_fit_content():
                 page.reload(wait_until="networkidle")
                 page.wait_for_selector(".cal-cot")
 
-                def metrics():
-                    return page.evaluate(
-                        """() => {
-                          const panel = document.querySelector('.cal-cot');
-                          const hdr = panel.querySelector('.panel-hdr');
-                          const views = [...panel.querySelectorAll('.cal-cot-view')].map(el => ({
-                            view: el.dataset.view,
-                            display: getComputedStyle(el).display,
-                            height: Math.round(el.getBoundingClientRect().height)
-                          }));
-                          const balance = document.querySelector('#balance-sheet');
-                          return {
-                            hdr: Math.round(hdr.getBoundingClientRect().height),
-                            panel: Math.round(panel.getBoundingClientRect().height),
-                            views,
-                            table: !!panel.querySelector('#cot-table, table.cftc-table'),
-                            chart: !!panel.querySelector('#cot-embed svg, #cot-embed .cftc-chart-name'),
-                            gap: balance ? Math.round(balance.getBoundingClientRect().top - panel.getBoundingClientRect().bottom) : null,
-                            scroll: document.documentElement.scrollWidth <= 1280
-                          };
-                        }"""
-                    )
-
-                calendar = metrics()
+                calendar = _cal_cot_metrics(page)
                 assert calendar["hdr"] == 40
                 assert calendar["scroll"] is True
                 shown = {row["view"]: row for row in calendar["views"]}
                 assert shown["calendar"]["display"] != "none"
                 assert shown["cftc"]["display"] == "none"
+                assert shown["weather"]["display"] == "none"
                 assert shown["cftc"]["height"] == 0
+                assert shown["weather"]["height"] == 0
                 page.locator("#cal-cot-toggle").get_by_role("button", name="CFTC COT", exact=True).click()
                 page.wait_for_selector("#cot-embed .cftc-chart-name")
-                cftc = metrics()
+                cftc = _cal_cot_metrics(page)
                 assert cftc["hdr"] == 40
                 assert cftc["table"] is False
                 assert cftc["chart"] is True
+                assert cftc["legend"] is False
+                assert cftc["overlap"] is False
+                assert cftc["titleOverflow"] is False
+                assert cftc["headerGap"] is None or cftc["headerGap"] >= 8
                 shown = {row["view"]: row for row in cftc["views"]}
                 assert shown["cftc"]["display"] != "none"
                 assert shown["calendar"]["display"] == "none"
+                assert shown["weather"]["display"] == "none"
                 assert shown["calendar"]["height"] == 0
+                assert shown["weather"]["height"] == 0
                 assert cftc["scroll"] is True
-                # The panel follows the visible view, so the two views need not share a height.
+                # The panel follows the visible view, so the views need not share a height.
                 assert calendar["panel"] != cftc["panel"] or shown["calendar"]["height"] == shown["cftc"]["height"]
+                page.locator("#cot-embed .cftc-step").nth(1).click()
+                page.wait_for_selector("#cot-embed .cftc-chart-name")
+                stepped = _cal_cot_metrics(page)
+                assert "Wheat" in stepped["name"]
+                assert stepped["overlap"] is False
+                assert stepped["titleOverflow"] is False
+                assert stepped["headerGap"] is None or stepped["headerGap"] >= 8
+                page.locator("#comm-toggle").get_by_role("button", name="Energy", exact=True).click()
+                page.locator("#cal-cot-toggle").get_by_role("button", name="CFTC COT", exact=True).click()
+                page.wait_for_selector("#cot-embed .cftc-chart-name")
+                energy = _cal_cot_metrics(page)
+                assert energy["overlap"] is False
+                assert energy["titleOverflow"] is False
+                assert energy["legend"] is False
+                assert energy["scroll"] is True
+                page.set_viewport_size({"width": 768, "height": 900})
+                page.wait_for_timeout(100)
+                narrow = _cal_cot_metrics(page)
+                assert narrow["overlap"] is False
                 page.locator("button.page-tab[data-page=cftc]").click()
                 page.wait_for_selector("#cftc-root table")
                 assert page.locator("#cftc-root table").count() >= 1
+                page.wait_for_selector("#cftc-chart .cftc-legend")
+                assert page.locator("#cftc-chart .cftc-legend").count() == 1
             finally:
                 browser.close()
     finally:

@@ -1859,55 +1859,11 @@ function appendCanolaWeekly(root){
 function renderCommExports(comm){
   if(typeof renderDemand==='function') renderDemand(comm);
 }
-function wxStoredView(comm){
-  try{ return localStorage.getItem('wx-cond:'+comm)==='conditions' ? 'conditions' : 'weather'; }
-  catch(e){ return 'weather'; }
-}
-function renderCommWeather(comm){
-  const box = document.getElementById('comm-weather');
-  if(!box) return;
-  const names = WX_FOR[comm];
-  const hasWeather = !!(names && names.length);
-  const bundle = (typeof cropConditionsBundle==='function') ? cropConditionsBundle(comm) : {covered:false, ready:true, rows:[], lines:[], asof:'', reason:'Crop conditions cover corn, soybeans, wheat, canola, and cotton.'};
-  if(!hasWeather && !bundle.covered){ box.innerHTML = ''; return; }
-  if(bundle.covered && !bundle.ready && typeof processingState!=='undefined' && processingState==='idle' && typeof deskLoad==='function') deskLoad();
-  const condOn = !!(bundle.covered && (bundle.rows.length || !bundle.ready));
-  let view = wxStoredView(comm);
-  if(!condOn && view==='conditions') view = 'weather';
-  let weatherInner = `<p class="legend-line">${na()}</p>`;
-  if(hasWeather && !WEATHER_DATA) weatherInner = `<p class="legend-line">${weatherState==='failed' ? na() : 'Loading…'}</p>`;
-  else if(hasWeather) weatherInner = `<div class="tbl-wrap">${buildWeatherTable(names)}</div>`;
-  let condInner = '';
-  if(condOn && bundle.rows.length && typeof cropConditionsTable==='function') condInner = `<div class="tbl-wrap">${cropConditionsTable(bundle)}</div>`;
-  else if(condOn) condInner = `<p class="legend-line">${processingState==='failed' ? na() : 'Loading…'}</p>`;
-  const wxAsOf = (hasWeather && WEATHER_DATA && typeof weatherAsOf==='function') ? weatherAsOf() : '';
-  const wxProv = (hasWeather && WEATHER_DATA && typeof weatherProv==='function') ? weatherProv(wxAsOf) : '';
-  const condProv = (bundle.rows.length && typeof provMark==='function') ? provMark(bundle.lines, false, bundle.asof) : '';
-  const dis = condOn ? '' : ` disabled title="${escAttr(bundle.reason||'Not available.')}"`;
-  const off = (name)=> view===name ? '' : ' is-off';
-  box.innerHTML = `<div class="panel bal-panel wx-cond"><div class="panel-hdr"><span class="toggle" id="wx-cond-toggle"><button type="button" class="tbtn${view==='weather'?' active':''}" data-view="weather">Weather</button><button type="button" class="tbtn${view==='conditions'?' active':''}" data-view="conditions"${dis}>Crop conditions</button></span><span class="hdr-end"><span class="wx-meta${off('weather')}" data-view="weather">${wxProv}</span><span class="wx-meta${off('conditions')}" data-view="conditions">${condProv}</span></span></div><div class="wx-cond-stack"><div class="wx-cond-view${off('weather')}" data-view="weather" aria-hidden="${view!=='weather'}">${weatherInner}</div>${condOn?`<div class="wx-cond-view${off('conditions')}" data-view="conditions" aria-hidden="${view!=='conditions'}">${condInner}</div>`:''}</div></div>`;
-  box.querySelectorAll('#wx-cond-toggle .tbtn').forEach(b=>{
-    b.addEventListener('click', ()=>{
-      if(b.disabled || b.classList.contains('active')) return;
-      const next = b.dataset.view;
-      box.querySelectorAll('#wx-cond-toggle .tbtn').forEach(x=>x.classList.toggle('active', x===b));
-      box.querySelectorAll('.wx-cond-view,.wx-meta').forEach(el=>{
-        const show = el.dataset.view===next;
-        el.classList.toggle('is-off', !show);
-        if(el.classList.contains('wx-cond-view')) el.setAttribute('aria-hidden', show ? 'false' : 'true');
-      });
-      try{ localStorage.setItem('wx-cond:'+comm, next); }catch(e){}
-    });
-  });
-  if(hasWeather && !WEATHER_DATA && weatherState==='idle' && typeof ensureWeather==='function') ensureWeather();
-}
 function appendCommodityTail(root, comm){
   root.insertAdjacentHTML('beforeend', `<div id="comm-exports"></div>`);
   renderCommExports(comm);
   root.insertAdjacentHTML('beforeend', `<div id="comm-desk"></div>`);
   if(typeof renderDesk==='function') renderDesk(comm);
-  root.insertAdjacentHTML('beforeend', `<div id="comm-weather"></div>`);
-  renderCommWeather(comm);
 }
 function render(){
   const root = document.getElementById('root');
@@ -2446,12 +2402,14 @@ fetch('data/psd_data.json')
 .cftc-table tr.cftc-sel td:first-child{box-shadow:inset 3px 0 0 var(--amber);color:var(--amber)}
 #cftc-chart{margin-top:30px;border-top:2px solid var(--amber);padding-top:14px}
 .cot-embed{margin:0}
-.cot-embed .cftc-chart-title,.cot-embed .cftc-legend,.cot-embed .cftc-chart-title small{font-size:13px}
+.cot-embed .cftc-chart-title,.cot-embed .cftc-chart-title small{font-size:13px}
 .cof-hd,.cof-src,.cof-legend{font-size:13px;font-family:'Courier New',Courier,monospace}
 .cftc-chart-hdr{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-bottom:12px}
-.cftc-chart-title{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:900;color:var(--text);letter-spacing:.04em}
-.cftc-chart-name{display:inline-block;flex:0 0 auto;text-align:left;white-space:nowrap}
-.cftc-chart-title small{display:block;font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.04em}
+.cftc-chart-hdr .toggle{flex:0 0 auto}
+.cot-embed .cftc-chart-hdr{gap:12px 20px}
+.cftc-chart-title{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:900;color:var(--text);letter-spacing:.04em;flex:0 0 auto;max-width:100%}
+.cftc-chart-name{display:inline-block;flex:0 0 auto;width:max-content;text-align:left;white-space:nowrap}
+.cftc-chart-title small{display:block;font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.04em;white-space:nowrap}
 .cftc-chart-title .tbtn{border:1px solid var(--border2);border-radius:3px;padding:4px 10px;font-size:12px}
 .cftc-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11px;color:var(--text3);margin-left:auto}
 .cftc-legend i{display:inline-block;vertical-align:middle;margin-right:6px}
@@ -2482,17 +2440,12 @@ fetch('data/psd_data.json')
 .cftc-print-table th:first-child,.cftc-print-table td:first-child{text-align:left}
 .cftc-print-sec td{font-weight:800;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding-top:8px;border-bottom:none}
 .cal-table{border:1px solid var(--border2);background:var(--bg)}
-#comm-weather,#comm-weather .panel,#comm-weather .tbl-wrap,#comm-weather .weather-table,#comm-weather .cond-table{width:100%;max-width:100%}
-.wx-cond-stack{min-width:0}
-.wx-cond-view.is-off{display:none}
-.wx-meta.is-off{display:none}
+.cal-cot .tbl-wrap,.cal-cot .weather-table{width:100%;max-width:100%}
 .cal-cot-stack{min-width:0}
 .cal-cot-view.is-off{display:none}
 .cal-cot-meta.is-off{display:none}
 #cal-cot-toggle .tbtn:disabled{opacity:.4;cursor:default;color:var(--text3)}
 #cal-cot-toggle .tbtn:disabled:hover{color:var(--text3)}
-#wx-cond-toggle .tbtn:disabled{opacity:.4;cursor:default;color:var(--text3)}
-#wx-cond-toggle .tbtn:disabled:hover{color:var(--text3)}
 .weather-table{border:1px solid var(--border2);background:var(--bg);width:100%;table-layout:fixed}
 .weather-table th{background:var(--th-bg);padding:4px 3px;text-align:right;letter-spacing:.02em;color:var(--text);border-bottom:2px solid var(--border2);white-space:normal;overflow-wrap:anywhere}
 .weather-table th:first-child{text-align:left}
@@ -2851,8 +2804,8 @@ function cftcProductList(){
   }));
   return out;
 }
-function cftcNameWidth(){
-  let n = 0;
+function cftcNameWidth(extra){
+  let n = extra ? String(extra).length : 0;
   CFTC_GROUPS.forEach(g=>g.codes.forEach(e=>{ n = Math.max(n, String(e.label||'').length); }));
   return Math.max(n, 12);
 }
@@ -2933,13 +2886,14 @@ function renderCftcChart(target){
   const idx = list.findIndex(e=>e.code === selected);
   const toggle = (cls, items, active) => `<div class="toggle">${items.map(([v, t])=>`<button class="tbtn ${cls}${String(v)===String(active)?' active':''}" data-v="${v}">${t}</button>`).join('')}</div>`;
   const stepBtns = list.length>1;
+  const chartSub = `${rec.category || 'Managed Money'}${embed?' · 2-year history':''}`;
   let html = `<div class="cftc-chart-hdr">
     <div class="cftc-chart-title">${stepBtns?`<button class="tbtn cftc-step" data-d="-1" title="Previous contract">◀</button>`:''}
-      <span class="cftc-chart-name" style="width:${cftcNameWidth()}ch">${escHtml(entry.label)}<small>${rec.category || 'Managed Money'}${embed?' · 2-year history':''}</small></span>
+      <span class="cftc-chart-name" style="min-width:${cftcNameWidth(chartSub)}ch">${escHtml(entry.label)}<small>${escHtml(chartSub)}</small></span>
       ${stepBtns?`<button class="tbtn cftc-step" data-d="1" title="Next contract">▶</button>`:''}</div>
     ${toggle('cftc-mode', [['contracts','Contracts'], ['pct','% OI'], ['chg','Net chg']], chartMode)}
     ${embed?'':toggle('cftc-years', [[1,'1Y'], [2,'2Y'], [5,'5Y'], [10,'10Y']], chartYears)}
-    <div class="cftc-legend">${chartMode === 'chg' ? '<span><i class="lg-bar lg-g"></i>Net buying (net position up on the week)</span><span><i class="lg-bar lg-r"></i>Net selling (net position down)</span>' : `<span><i class="lg-line"></i>Net position</span><span><i class="lg-bar lg-g"></i>Gross long</span><span><i class="lg-bar lg-r"></i>Gross short (shown negative)</span><span><i class="lg-dash"></i>Historical max</span>`}</div>
+    ${embed?'':`<div class="cftc-legend">${chartMode === 'chg' ? '<span><i class="lg-bar lg-g"></i>Net buying (net position up on the week)</span><span><i class="lg-bar lg-r"></i>Net selling (net position down)</span>' : `<span><i class="lg-line"></i>Net position</span><span><i class="lg-bar lg-g"></i>Gross long</span><span><i class="lg-bar lg-r"></i>Gross short (shown negative)</span><span><i class="lg-dash"></i>Historical max</span>`}</div>`}
   </div>`;
   if(chartMode === 'chg'){ renderCftcChangeChart(box, html, full, cutIso, idx, list, chartYears, chartH); return; }
   if(pts.length < 2){
@@ -3722,19 +3676,41 @@ function commodityCalendarHtml(comm){
   ], null, scoreAsOf);
   return `<div class="tbl-wrap">${buildCropCalendarTable(hasCal?section:null, products)}</div>`;
 }
+function commodityWeatherBits(comm){
+  const names = (typeof WX_FOR!=='undefined' && WX_FOR[comm]) ? WX_FOR[comm] : null;
+  const hasWeather = !!(names && names.length);
+  let inner = `<p class="legend-line">${na()}</p>`;
+  if(hasWeather && !WEATHER_DATA) inner = `<p class="legend-line">${weatherState==='failed' ? na() : 'Loading…'}</p>`;
+  else if(hasWeather) inner = `<div class="tbl-wrap">${buildWeatherTable(names)}</div>`;
+  const wxAsOf = (hasWeather && WEATHER_DATA && typeof weatherAsOf==='function') ? weatherAsOf() : '';
+  const note = (hasWeather && WEATHER_DATA && typeof weatherProv==='function') ? weatherProv(wxAsOf) : '';
+  return {hasWeather, inner, note};
+}
 function calCotStored(comm){
-  try{ return localStorage.getItem('cal-cot:'+comm)==='cftc' ? 'cftc' : 'calendar'; }
-  catch(e){ return 'calendar'; }
+  try{
+    const saved = localStorage.getItem('cal-cot:'+comm);
+    if(saved==='cftc' || saved==='weather' || saved==='calendar') return saved;
+  }catch(e){}
+  return 'calendar';
+}
+function calCotFallback(hasCal, hasCot, hasWeather){
+  if(hasCal) return 'calendar';
+  if(hasCot) return 'cftc';
+  if(hasWeather) return 'weather';
+  return 'calendar';
 }
 function calCotPanelHtml(comm){
   const cal = commodityCalendarHtml(comm);
   const codes = COT_FOR[comm] || [];
+  const wx = commodityWeatherBits(comm);
   const hasCal = !!cal;
   const hasCot = !!codes.length;
-  if(!hasCal && !hasCot) return '';
+  const hasWeather = !!wx.hasWeather;
+  if(!hasCal && !hasCot && !hasWeather) return '';
   let view = calCotStored(comm);
-  if(view==='cftc' && !hasCot) view = 'calendar';
-  if(view==='calendar' && !hasCal && hasCot) view = 'cftc';
+  if(view==='cftc' && !hasCot) view = calCotFallback(hasCal, hasCot, hasWeather);
+  if(view==='weather' && !hasWeather) view = calCotFallback(hasCal, hasCot, hasWeather);
+  if(view==='calendar' && !hasCal) view = calCotFallback(hasCal, hasCot, hasWeather);
   const map = {Wheat:'Wheat', Corn:'Corn', Soybeans:'Soybeans', 'Rapeseed/Canola':'Canola', Cotton:'Cotton', Coffee:'Coffee', Sugar:'Sugar', Cocoa:'Cocoa', Oats:'Oats'};
   const section = map[comm];
   const products = SEASONAL_FOR[comm] || [];
@@ -3754,10 +3730,11 @@ function calCotPanelHtml(comm){
   ], null, cotWhen) : '';
   const calDis = hasCal ? '' : ` disabled title="Not available"`;
   const cotDis = hasCot ? '' : ` disabled title="Not available"`;
+  const wxDis = hasWeather ? '' : ` disabled title="Not available"`;
   const off = name => view===name ? '' : ' is-off';
   const calInner = hasCal ? cal : `<p class="legend-line">${na()}</p>`;
   const cotInner = hasCot ? cotSlot(comm) : `<p class="legend-line">${na()}</p>`;
-  return `<div class="panel bal-panel cal-cot"><div class="panel-hdr"><span class="toggle" id="cal-cot-toggle"><button type="button" class="tbtn${view==='calendar'?' active':''}" data-view="calendar"${calDis}>${escHtml(calLabel)}</button><button type="button" class="tbtn${view==='cftc'?' active':''}" data-view="cftc"${cotDis}>CFTC COT</button></span><span class="hdr-end"><span class="cal-cot-meta${off('calendar')}" data-view="calendar">${calNote}</span><span class="cal-cot-meta${off('cftc')}" data-view="cftc">${cotNote}</span></span></div><div class="cal-cot-stack"><div class="cal-cot-view${off('calendar')}" data-view="calendar" aria-hidden="${view!=='calendar'}">${calInner}</div><div class="cal-cot-view${off('cftc')}" data-view="cftc" aria-hidden="${view!=='cftc'}">${cotInner}</div></div></div>`;
+  return `<div class="panel bal-panel cal-cot"><div class="panel-hdr"><span class="toggle" id="cal-cot-toggle"><button type="button" class="tbtn${view==='calendar'?' active':''}" data-view="calendar"${calDis}>${escHtml(calLabel)}</button><button type="button" class="tbtn${view==='cftc'?' active':''}" data-view="cftc"${cotDis}>CFTC COT</button><button type="button" class="tbtn${view==='weather'?' active':''}" data-view="weather"${wxDis}>Weather</button></span><span class="hdr-end"><span class="cal-cot-meta${off('calendar')}" data-view="calendar">${calNote}</span><span class="cal-cot-meta${off('cftc')}" data-view="cftc">${cotNote}</span><span class="cal-cot-meta${off('weather')}" data-view="weather">${wx.note}</span></span></div><div class="cal-cot-stack"><div class="cal-cot-view${off('calendar')}" data-view="calendar" aria-hidden="${view!=='calendar'}">${calInner}</div><div class="cal-cot-view${off('cftc')}" data-view="cftc" aria-hidden="${view!=='cftc'}">${cotInner}</div><div class="cal-cot-view${off('weather')}" data-view="weather" aria-hidden="${view!=='weather'}">${wx.inner}</div></div></div>`;
 }
 function wireCalCot(root, comm){
   const box = root.querySelector('.cal-cot');
@@ -3774,6 +3751,7 @@ function wireCalCot(root, comm){
       });
       try{ localStorage.setItem('cal-cot:'+comm, next); }catch(e){}
       if(next==='cftc') renderCotEmbed();
+      if(next==='weather' && typeof ensureWeather==='function') ensureWeather();
     });
   });
 }
@@ -3783,6 +3761,7 @@ function appendCalCot(root, comm){
   root.insertAdjacentHTML('beforeend', html);
   wireCalCot(root, comm);
   renderCotEmbed();
+  if(WX_FOR[comm] && WX_FOR[comm].length && weatherState==='idle' && typeof ensureWeather==='function') ensureWeather();
 }
 function buildCropCalendarTable(onlySection, products){
   const curMonth = new Date().getMonth() + 1; // 1-12
@@ -3861,7 +3840,15 @@ function weatherProv(asof){
   return provMark(lines, weatherState==='ready' && st.stale===true, when);
 }
 function renderWeatherPage(){
-  if(typeof renderCommWeather==='function' && typeof currentComm!=='undefined') renderCommWeather(currentComm);
+  if(typeof currentComm==='undefined') return;
+  const panel = document.querySelector('.cal-cot');
+  if(!panel) return;
+  const view = panel.querySelector('.cal-cot-view[data-view="weather"]');
+  const meta = panel.querySelector('.cal-cot-meta[data-view="weather"]');
+  if(!view) return;
+  const wx = commodityWeatherBits(currentComm);
+  view.innerHTML = wx.inner;
+  if(meta) meta.innerHTML = wx.note;
 }
 </script>
 
