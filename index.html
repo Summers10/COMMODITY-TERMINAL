@@ -2407,11 +2407,12 @@ fetch('data/psd_data.json')
 .cftc-extreme-lo{background:rgba(184,56,56,.22) !important;font-weight:800 !important}
 .cftc-extreme-yellow{background:rgba(230,180,20,.32) !important;font-weight:800 !important}
 #cftc-err{padding:40px;text-align:center;color:var(--red);font-size:14px}
+.cftc-print{width:820px;max-width:100%}
 .cftc-print-title{font-size:15px;font-weight:900;letter-spacing:.04em;color:var(--text)}
 .cftc-print-sub{font-size:13px;font-weight:600;color:var(--text3);margin:2px 0 8px}
 .cftc-print-table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse}
-.cftc-print-table th,.cftc-print-table td{padding:2px 4px;text-align:right;border-bottom:1px solid var(--border);background:var(--bg);color:var(--text)}
-.cftc-print-table th{font-weight:800;white-space:normal;color:var(--text2)}
+.cftc-print-table th,.cftc-print-table td{padding:2px 3px;text-align:right;border-bottom:1px solid var(--border);background:var(--bg);color:var(--text)}
+.cftc-print-table th{font-weight:800;white-space:nowrap;color:var(--text2)}
 .cftc-print-table td{white-space:nowrap}
 .cftc-print-table th:first-child,.cftc-print-table td:first-child{text-align:left}
 .cftc-print-sec td{font-weight:800;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding-top:8px;border-bottom:none}
@@ -3061,12 +3062,13 @@ function normaliseCftc(data){
   return data;
 }
 const CFTC_PRINT_GROUPS = ['Grains','Oilseeds','Meats'];
+const CFTC_PRINT_SKIP_CODES = ['039601'];   // Rough Rice stays on the full CFTC tab only
 function buildCftcPrint(){
   const when = cftcAsOfText();
   const asof = when ? `As of ${escHtml(when)}` : `As of ${cftcDash()}`;
   let html = `<div class="cftc-print"><div class="cftc-print-title">Commitments of Traders - Managed Money, Aggregated</div>`;
   html += `<div class="cftc-print-sub">CFTC Disaggregated, futures and options combined. ${asof}</div>`;
-  html += `<table class="term-table cftc-print-table">${fitColgroup([2.4,1.15,1.25,1.15,1.15,1.35,1.15])}<thead><tr>`;
+  html += `<table class="term-table cftc-print-table">${fitColgroup([2.15,1.15,1.22,1.05,1.12,1.28,1.05])}<thead><tr>`;
   ['Market','Net position','Change in net','Gross long','Gross short','Open interest','OI change'].forEach(label=>{
     html += `<th>${label}</th>`;
   });
@@ -3074,6 +3076,7 @@ function buildCftcPrint(){
   CFTC_GROUPS.filter(g=>CFTC_PRINT_GROUPS.includes(g.label)).forEach(group=>{
     html += `<tr class="cftc-print-sec"><td colspan="7">${group.label}</td></tr>`;
     group.codes.forEach(entry=>{
+      if(CFTC_PRINT_SKIP_CODES.includes(entry.code)) return;
       const hist = (CFTC_DATA.codes && CFTC_DATA.codes[entry.code]) ? CFTC_DATA.codes[entry.code].history : null;
       const m = computeLatestMetrics(entry, hist);
       html += `<tr><td>${entry.label}</td>`;
