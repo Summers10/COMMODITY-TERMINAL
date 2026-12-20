@@ -262,6 +262,54 @@ def test_every_data_panel_header_has_an_as_of():
         httpd.shutdown()
 
 
+def test_unit_toggle_sits_in_the_supply_and_demand_header():
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    tools = page.split('id="usda-tools"', 1)[1].split('id="unit-toggle-hold"', 1)[0]
+    assert "unit-toggle" not in tools
+    assert 'id="comm-toggle"' in tools
+    assert 'id="unit-toggle"' in page
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    httpd = _server()
+    try:
+        with sync_playwright() as playwright:
+            browser = _launch(playwright)
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script("sessionStorage.setItem('pw-ok','1')")
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
+                page.wait_for_selector("#balance-sheet .sec-hdr")
+                placed = page.evaluate(
+                    """() => {
+                      const tools = document.getElementById('usda-tools');
+                      const hdr = document.querySelector('#balance-sheet .sec-hdr');
+                      const toggle = document.getElementById('unit-toggle');
+                      const headers = [...document.querySelectorAll('#root .sec-hdr, #comm-exports .sec-hdr, #comm-weather .sec-hdr')];
+                      return {
+                        inTools: !!(tools && tools.contains(toggle)),
+                        inHeader: !!(hdr && toggle && hdr.contains(toggle)),
+                        hdrH: Math.round(hdr.getBoundingClientRect().height),
+                        heights: headers.map(el => Math.round(el.getBoundingClientRect().height)),
+                        scroll: document.documentElement.scrollWidth <= 1280
+                      };
+                    }"""
+                )
+                assert placed["inTools"] is False
+                assert placed["inHeader"] is True
+                assert placed["scroll"] is True
+                assert placed["heights"]
+                assert max(placed["heights"]) - min(placed["heights"]) <= 1
+                page.locator("#unit-toggle").get_by_role("button", name="BU", exact=True).click()
+                page.wait_for_selector("#balance-sheet .sec-hdr")
+                assert page.evaluate("() => document.querySelector('#balance-sheet .sec-hdr').contains(document.getElementById('unit-toggle'))")
+                assert page.evaluate("() => document.documentElement.scrollWidth <= 1280")
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
+
+
 def test_commodity_selector_sticks_under_the_header():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     assert "position:sticky;top:48px;z-index:9" in page

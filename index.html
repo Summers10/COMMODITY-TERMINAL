@@ -48,8 +48,14 @@ body.light{
 .tbtn.active{background:var(--amber);color:#000}
 .tbtn:hover:not(.active){color:var(--amber)}
 #root{max-width:1280px;margin:0 auto;padding:22px}
-.sec-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:16px;font-size:15px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);padding:16px 0 9px;border-bottom:2px solid var(--amber);margin:24px 0 14px}
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:15px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);padding:16px 0 9px;border-bottom:2px solid var(--amber);margin:24px 0 14px;min-height:40px;box-sizing:border-box}
+.sec-hdr-end{margin-left:auto;display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;min-width:0;flex-wrap:nowrap}
 .sec-asof{font-size:13px;font-weight:500;letter-spacing:.04em;text-transform:none;color:var(--text3)}
+#sd-unit-slot{display:inline-flex;align-items:center;gap:10px;flex-wrap:nowrap;text-transform:none}
+#unit-toggle{flex:0 0 auto;text-transform:none}
+#unit-toggle .tbtn{padding:3px 10px;font-size:13px;line-height:18px}
+#conv-label{text-transform:none;white-space:nowrap}
+#unit-toggle-hold{display:none}
 .sec-score{letter-spacing:.04em;font-variant-numeric:tabular-nums;padding:1px 8px}
 #root > .sec-hdr:first-child{margin-top:0}
 .panel{border-bottom:2px solid var(--amber);margin-bottom:24px;overflow:visible}
@@ -217,12 +223,14 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
 <div id="usda-tools">
   <div id="usda-tools-inner">
   <div class="toggle" id="comm-toggle"></div>
+  </div>
+</div>
+<div id="unit-toggle-hold">
   <div class="toggle" id="unit-toggle">
     <button class="tbtn" data-u="mt">MT</button>
     <button class="tbtn" data-u="bu">BU</button>
   </div>
   <div id="conv-label"></div>
-  </div>
 </div>
 <div id="root"></div>
 </div>
@@ -1212,8 +1220,7 @@ function loadSd(){
   return window._sdPromise;
 }
 function renderCanolaCgcPage(root){
-  const unit = document.getElementById('unit-toggle');
-  if(unit) unit.style.display = 'none';
+  setUnitToggleVisible(false);
   const conv = document.getElementById('conv-label');
   if(conv) conv.textContent = 'Canada canola, thousand tonnes';
   if(!SD || !SD.crops || !SD.crops.canola){
@@ -1738,10 +1745,11 @@ function statcanBalanceHtml(){
 function refreshBalance(){
   const el = document.getElementById('balance-sheet');
   if(!el || !DATA || !DATA[currentComm]) return;
+  stashUnitToggle();
   const comm = currentComm;
   const countries = DATA[comm] || {};
   const opts = balanceOptions(comm);
-  if(!opts.length){ el.innerHTML = ''; return; }
+  if(!opts.length){ el.innerHTML = ''; placeUnitToggle(); return; }
   if(balancePick[comm]==='__us_class'){ balancePick[comm] = 'United States'; usWheatClass = true; }
   if(balancePick[comm]==='__cgc'){ balancePick[comm] = 'Canada'; canadaCgc = true; }
   if(!opts.some(o=>o.id===balancePick[comm])){
@@ -1753,7 +1761,7 @@ function refreshBalance(){
   const canCgc = comm==='Rapeseed/Canola' && selected.id==='Canada' && canadaCgc;
   const view = usClass ? {kind:'class'} : (canCgc ? {kind:'cgcbal'} : selected);
   const when = balanceAsOf(view);
-  let html = secHdr('Supply and demand', when)+`<div class="toggle" id="balance-toggle" style="flex-wrap:nowrap;overflow:hidden;margin:8px 0">`;
+  let html = secHdr('Supply and demand', when, '<span id="sd-unit-slot"></span>')+`<div class="toggle" id="balance-toggle" style="flex-wrap:nowrap;overflow:hidden;margin:8px 0">`;
   opts.forEach(o=>{
     const tip = o.kind==='cgcbal' ? ' title="Canada balance sheet - StatCan/AAFC"' : '';
     html += `<button type="button" class="tbtn${o.id===selected.id?' active':''}" data-bal="${o.id}"${tip}>${o.label}</button>`;
@@ -1765,15 +1773,19 @@ function refreshBalance(){
   const years = yearsAll.slice(-HIST_YEARS);
   if(usClass){
     el.innerHTML = html + wheatClassHtml();
+    placeUnitToggle();
     return;
   }
   if(canCgc){
+    setUnitToggleVisible(false);
     if(!SD){
       el.innerHTML = html + `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">Canada</span>${canadaSourceToggle()}</div><p class="legend-line">Loading…</p></div>`;
+      placeUnitToggle();
       loadSd().then(()=>{ if(currentComm==='Rapeseed/Canola' && canadaCgc && balancePick['Rapeseed/Canola']==='Canada') refreshBalance(); });
       return;
     }
     el.innerHTML = html + statcanBalanceHtml();
+    placeUnitToggle();
     return;
   }
   let inner = '';
@@ -1818,6 +1830,8 @@ function refreshBalance(){
   const subTip = (selected.kind==='origin' && allNamed.length>1) ? 'Products with non-zero production in a year shown.' : '';
   html += panelWrap(title, sub, inner, prov, subTip, when, tools, compareToggle());
   el.innerHTML = html;
+  setUnitToggleVisible(!(NO_BUSHEL_COMMS.has(comm) || comm==='Vegoils' || comm==='Meal'));
+  placeUnitToggle();
 }
 function appendCanolaWeekly(root){
   if(!root) return;
@@ -1897,14 +1911,16 @@ function appendCommodityTail(root, comm){
 }
 function render(){
   const root = document.getElementById('root');
+  stashUnitToggle();
   root.innerHTML = '';
   const comm = currentComm;
   updateUsdaMeta();
   if(comm==='Energy' || comm==='Cattle'){
     const convLabel = document.getElementById('conv-label');
     const unitToggleEl = document.getElementById('unit-toggle');
-    if(unitToggleEl) unitToggleEl.style.display = 'none';
+    setUnitToggleVisible(false);
     if(convLabel) convLabel.textContent = comm==='Energy' ? 'EIA weekly stocks' : 'USDA NASS livestock reports';
+    stashUnitToggle();
     appendCalCot(root, comm);
     const slot = document.createElement('div');
     root.appendChild(slot);
@@ -1921,7 +1937,7 @@ function render(){
   // rather than showing one commodity's own data, so it's handled as its own
   // render path rather than the shared World/Exporters/Importers/breakout template.
   if(comm === 'Vegoils'){
-    if(unitToggleEl) unitToggleEl.style.display = 'none';
+    setUnitToggleVisible(false);
     convLabel.textContent = '1000 MT — palm + soy + rapeseed + sunflower oil';
     appendCalCot(root, comm);
     renderVegoilsInto(root);
@@ -1929,14 +1945,14 @@ function render(){
     return;
   }
   if(comm === 'Meal'){
-    if(unitToggleEl) unitToggleEl.style.display = 'none';
+    setUnitToggleVisible(false);
     convLabel.textContent = '1000 MT — soy + rapeseed + sunflower meal';
     appendCalCot(root, comm);
     renderMealInto(root);
     appendCommodityTail(root, comm);
     return;
   }
-  if(unitToggleEl) unitToggleEl.style.display = NO_BUSHEL_COMMS.has(comm) ? 'none' : '';
+  setUnitToggleVisible(!NO_BUSHEL_COMMS.has(comm));
 
   const countries = DATA[comm];
 
@@ -2007,8 +2023,7 @@ function refreshOrigin(){
   const y = window.scrollY;
   el.innerHTML = originSheetHtml(currentComm);
   if(typeof syncCgcToggle==='function') syncCgcToggle();
-  const unit = document.getElementById('unit-toggle');
-  if(unit && currentComm==='Rapeseed/Canola' && typeof usdaSource!=='undefined' && usdaSource==='cgc') unit.style.display = 'none';
+  if(currentComm==='Rapeseed/Canola' && typeof usdaSource!=='undefined' && usdaSource==='cgc') setUnitToggleVisible(false);
   window.scrollTo(0, y);
 }
 function wireUsda(root){
@@ -2197,8 +2212,33 @@ function asofSpan(when){
   if(!when) return '';
   return `<span class="asof">As of ${escHtml(when)}</span>`;
 }
-function secHdr(title, when){
-  return `<div class="sec-hdr"><span class="sec-title">${escHtml(title)}</span>${asofSpan(when)}</div>`;
+function secHdr(title, when, extra){
+  return `<div class="sec-hdr"><span class="sec-title">${escHtml(title)}</span><span class="sec-hdr-end">${extra||''}${asofSpan(when)}</span></div>`;
+}
+function setUnitToggleVisible(on){
+  const unit = document.getElementById('unit-toggle');
+  if(!unit) return;
+  unit.style.display = '';
+  unit.style.visibility = on ? 'visible' : 'hidden';
+  unit.style.pointerEvents = on ? '' : 'none';
+}
+function stashUnitToggle(){
+  const hold = document.getElementById('unit-toggle-hold');
+  const toggle = document.getElementById('unit-toggle');
+  const conv = document.getElementById('conv-label');
+  if(!hold) return;
+  if(conv) hold.appendChild(conv);
+  if(toggle) hold.appendChild(toggle);
+}
+function placeUnitToggle(){
+  const hold = document.getElementById('unit-toggle-hold');
+  const slot = document.getElementById('sd-unit-slot');
+  const toggle = document.getElementById('unit-toggle');
+  const conv = document.getElementById('conv-label');
+  const dest = slot || hold;
+  if(!dest) return;
+  if(conv) dest.appendChild(conv);
+  if(toggle) dest.appendChild(toggle);
 }
 function balanceAsOf(selected){
   if(selected && selected.kind==='cgcbal'){
