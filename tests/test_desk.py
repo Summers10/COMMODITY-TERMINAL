@@ -476,6 +476,7 @@ def test_mpob_table_is_a_month_over_month_history():
     html = (root / "index.html").read_text()
     palm = (root / "data" / "palm.json").read_text()
     assert "id=\"palm-metric\"" in desk
+    assert 'panel-title">MPOB Malaysia</span>${toggle}<span class="hdr-end">${prov}' in desk
     assert "Closing stocks" in desk
     assert "drawPalmStocks" not in desk
     assert "palm-chart" not in desk
@@ -1126,5 +1127,121 @@ def test_canola_demand_tabs_fit_at_1280_and_stocks_show_weekly_yoy():
                 browser.close()
     finally:
         httpd.shutdown()
+
+
+def test_demand_and_mpob_toggles_sit_beside_the_panel_title():
+    """Demand and MPOB view toggles sit flush-left beside the title. As-of stays on the far right."""
+    import threading
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    root = Path(__file__).resolve().parents[1]
+    handler = partial(SimpleHTTPRequestHandler, directory=str(root))
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        with sync_playwright() as playwright:
+            import shutil
+            chrome = shutil.which("google-chrome") or shutil.which("chromium")
+            browser = playwright.chromium.launch(**({"executable_path": chrome, "headless": True} if chrome else {"headless": True}))
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script("sessionStorage.setItem('pw-ok','1'); localStorage.clear();")
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html?page=usda", wait_until="networkidle")
+
+                def header_place(panel_sel, toggle_sel):
+                    return page.evaluate(
+                        """([panelSel, toggleSel]) => {
+                          const panel = document.querySelector(panelSel);
+                          const hdr = panel.querySelector('.panel-hdr');
+                          const title = hdr.querySelector('.panel-title');
+                          const toggle = hdr.querySelector(toggleSel);
+                          const asof = hdr.querySelector('.asof');
+                          const info = hdr.querySelector('.prov-i');
+                          const hdrBox = hdr.getBoundingClientRect();
+                          const titleBox = title.getBoundingClientRect();
+                          const toggleBox = toggle.getBoundingClientRect();
+                          const asofBox = asof ? asof.getBoundingClientRect() : null;
+                          const infoBox = info ? info.getBoundingClientRect() : null;
+                          const end = hdr.querySelector('.hdr-end');
+                          const buttons = [...hdr.querySelectorAll('.tbtn')];
+                          const tops = buttons.map(b => Math.round(b.getBoundingClientRect().top));
+                          return {
+                            hdr: Math.round(hdrBox.height),
+                            titleRight: Math.round(titleBox.right),
+                            toggleLeft: Math.round(toggleBox.left),
+                            toggleRight: Math.round(toggleBox.right),
+                            asofLeft: asofBox ? Math.round(asofBox.left) : null,
+                            asofRight: asofBox ? Math.round(asofBox.right) : null,
+                            infoRight: infoBox ? Math.round(infoBox.right) : null,
+                            hdrLeft: Math.round(hdrBox.left),
+                            hdrRight: Math.round(hdrBox.right),
+                            gap: Math.round(toggleBox.left - titleBox.right),
+                            asofGap: asofBox ? Math.round(asofBox.left - toggleBox.right) : null,
+                            toggleInEnd: !!(end && end.contains(toggle)),
+                            wrap: tops.length ? Math.max(...tops) - Math.min(...tops) > 2 : false,
+                            overflow: buttons.some(b => {
+                              const box = b.getBoundingClientRect();
+                              return box.right > hdrBox.right + 1 || box.left < hdrBox.left - 1;
+                            }),
+                            scroll: document.documentElement.scrollWidth <= 1280,
+                            panelScroll: panel.scrollWidth <= panel.clientWidth + 1,
+                            dark: document.body.classList.contains('dark'),
+                            light: document.body.classList.contains('light')
+                          };
+                        }""",
+                        [panel_sel, toggle_sel],
+                    )
+
+                def assert_left_toggle(state, label):
+                    assert state["hdr"] == 40, (label, state)
+                    assert state["toggleInEnd"] is False, (label, state)
+                    assert 4 <= state["gap"] <= 16, (label, state)
+                    assert state["asofLeft"] is not None, (label, state)
+                    assert state["asofGap"] is not None and state["asofGap"] >= 24, (label, state)
+                    assert state["asofLeft"] > (state["hdrLeft"] + state["hdrRight"]) / 2, (label, state)
+                    assert state["infoRight"] is not None and state["hdrRight"] - state["infoRight"] <= 20, (label, state)
+                    assert state["wrap"] is False, (label, state)
+                    assert state["overflow"] is False, (label, state)
+                    assert state["scroll"] is True, (label, state)
+                    assert state["panelScroll"] is True, (label, state)
+
+                for theme in ("dark", "light"):
+                    page.evaluate(
+                        """theme => {
+                          document.body.classList.toggle('dark', theme==='dark');
+                          document.body.classList.toggle('light', theme==='light');
+                        }""",
+                        theme,
+                    )
+                    for comm, toggle_sel in (
+                        ("Canola", ".demand-items"),
+                        ("Corn", ".demand-items"),
+                        ("Meal", ".demand-items"),
+                        ("Vegoils", ".demand-items"),
+                    ):
+                        page.locator("#comm-toggle").get_by_role("button", name=comm, exact=True).click()
+                        page.wait_for_selector("#comm-exports .demand-panel .panel-hdr .demand-items")
+                        page.wait_for_function(
+                            """() => {
+                              const view = document.querySelector('#comm-exports .demand-view:not(.is-off)');
+                              return !!view && /\\d/.test((view.innerText || '').replace(/,/g, ''));
+                            }""",
+                            timeout=20000,
+                        )
+                        assert_left_toggle(header_place("#comm-exports .demand-panel", toggle_sel), (theme, comm))
+
+                    page.locator("#comm-toggle").get_by_role("button", name="Vegoils", exact=True).click()
+                    page.wait_for_selector(".palm-panel #palm-metric")
+                    page.wait_for_selector(".palm-panel table tbody tr")
+                    assert_left_toggle(header_place(".palm-panel", "#palm-metric"), (theme, "MPOB"))
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
+
 
 

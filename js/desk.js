@@ -342,10 +342,10 @@ function deskPanel(title, asof, sourceLines, inner, stale, flowId){
   const sub = asof ? `<span class="sec-asof">${escHtml(asof)}</span>` : '';
   const prov = (typeof provMark==='function') ? provMark(sourceLines, stale) : '';
   const toggle = flowId && typeof flowToggleHtml==='function' ? flowToggleHtml(flowId) : '';
-  const end = `<span class="hdr-end">${toggle}${prov}</span>`;
+  const end = `<span class="hdr-end">${prov}</span>`;
   const body = flowId ? `<div class="flow-body" data-flow-body="${escAttr(flowId)}"><div class="flow-table">${inner}</div></div>` : `<div class="tbl-wrap">${inner}</div>`;
   const mark = flowId ? ` data-flow="${escAttr(flowId)}"` : '';
-  return `<div class="panel"${mark}><div class="panel-hdr"><span class="panel-title">${escHtml(title)}</span>${sub}${end}</div>${body}</div>`;
+  return `<div class="panel"${mark}><div class="panel-hdr"><span class="panel-title">${escHtml(title)}</span>${toggle}${sub}${end}</div>${body}</div>`;
 }
 
 function renderProcessing(comm){
@@ -401,7 +401,7 @@ function renderPalm(){
   ];
   const prov = (typeof provMark==='function') ? provMark(lines, false, deskPeriod(latest)) : '';
   return `<div class="sec-hdr"><span>Palm oil</span><span class="sec-asof">${escHtml(deskPeriod(latest))}</span></div>`
-    + `<div class="panel bal-panel palm-panel"><div class="panel-hdr"><span class="panel-title">MPOB Malaysia</span><span class="hdr-end">${toggle}${prov}</span></div><div class="tbl-wrap">${table}</div></div>`;
+    + `<div class="panel bal-panel palm-panel"><div class="panel-hdr"><span class="panel-title">MPOB Malaysia</span>${toggle}<span class="hdr-end">${prov}</span></div><div class="tbl-wrap">${table}</div></div>`;
 }
 function bindPalmMetric(box){
   if(!box) return;
@@ -645,7 +645,7 @@ function renderDemand(comm){
     });
     seriesRow += `</div>`;
   }
-  box.innerHTML = `<div class="panel bal-panel demand-panel"><div class="panel-hdr"><span class="panel-title">Demand</span><span class="hdr-end">${lineToggle}${sliceToggle}<span class="demand-metas">${meta}</span></span></div>${seriesRow}<div class="demand-stack">${views.join('')}</div></div>`;
+  box.innerHTML = `<div class="panel bal-panel demand-panel"><div class="panel-hdr"><span class="panel-title">Demand</span>${lineToggle}${sliceToggle}<span class="hdr-end"><span class="demand-metas">${meta}</span></span></div>${seriesRow}<div class="demand-stack">${views.join('')}</div></div>`;
   function seriesOf(view){ return view.dataset.series || ''; }
   function apply(){
     const picked = demandChoice(comm, items);
