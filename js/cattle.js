@@ -57,7 +57,7 @@ function renderCattle(box){
   const lines = [
     'On feed: USDA NASS Cattle on Feed. Percents are the ones printed in the report.',
     'Click a row to plot that item. The chart toggle switches between thousand head and the printed percent of a year ago.',
-    'A month with no report is left blank.'
+    'The chart axis is scaled to the plotted readings so the change is visible. A month with no report is left blank.'
   ];
   const hist = C.on_feed || [];
   const latest = hist[hist.length-1];
@@ -93,7 +93,8 @@ function hogsBlock(book){
   const lines = [
     'USDA NASS Quarterly Hogs and Pigs, United States inventory. Percents are the ones printed in the report.',
     'Later reports revise earlier quarters. The table and chart keep the latest printed revision.',
-    'Click a row to plot that item. The chart toggle switches between thousand head and the printed percent of a year ago.'
+    'Click a row to plot that item. The chart toggle switches between thousand head and the printed percent of a year ago.',
+    'The chart axis is scaled to the plotted readings so the change is visible.'
   ];
   let html = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Hogs and Pigs</span>${provMark(lines, hogsStale(), stamp)}</div>`;
   if(!latest) return html + `<p class="legend-line">${na()}</p></div>`;
@@ -135,11 +136,45 @@ function bindInventoryChart(root, opts){
   unitBox.querySelectorAll('.tbtn').forEach(b=>b.addEventListener('click', ()=>{ state.unit = b.dataset.u; paint(); }));
   paint();
 }
-function cofTicks(lo, hi, n){
-  const span = (hi - lo) || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), norm = raw / mag;
-  const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
+function cofStep(span, n){
+  const raw = ((span) || 1) / n, mag = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1e-9)))), norm = raw / mag;
+  return (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
+}
+function cofAxis(vals, pct){
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if(pct){
+    lo = Math.min(lo, 100);
+    hi = Math.max(hi, 100);
+  }
+  let span = hi - lo;
+  const minSpan = pct ? 4 : Math.max(Math.abs((hi + lo) / 2) * 0.02, 1);
+  if(span < minSpan){
+    const mid = (hi + lo) / 2;
+    lo = mid - minSpan / 2;
+    hi = mid + minSpan / 2;
+    span = minSpan;
+  }
+  const pad = span * 0.1;
+  lo -= pad;
+  hi += pad;
+  // Head counts cannot be negative. This only clips a padded floor that would otherwise fall below zero.
+  if(!pct) lo = Math.max(0, lo);
+  const step = cofStep(hi - lo, 5);
+  lo = Math.floor((lo + step * 1e-9) / step) * step;
+  hi = Math.ceil((hi - step * 1e-9) / step) * step;
+  if(pct){
+    if(lo >= 100) lo = 100 - step;
+    if(hi <= 100) hi = 100 + step;
+  }
+  if(!pct && lo < 0) lo = 0;
+  if(hi <= lo) hi = lo + step;
+  return {lo, hi, step};
+}
+function cofTicks(lo, hi, step){
   const ticks = [];
-  for(let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) ticks.push(v);
+  for(let v = Math.ceil((lo - step * 1e-9) / step) * step; v <= hi + step * 1e-9; v += step){
+    ticks.push(Math.abs(v) < step * 1e-9 ? 0 : Math.round(v * 1e6) / 1e6);
+  }
   return ticks;
 }
 function drawInventoryColumns(opts, state){
@@ -171,23 +206,9 @@ function drawInventoryColumns(opts, state){
   }
   const vals = windowed.map(p=>p.value).filter(v=>v!=null);
   if(!vals.length){ box.innerHTML = ''; return; }
-  let lo = Math.min(...vals), hi = Math.max(...vals);
-  if(pct){
-    lo = Math.min(lo, 100);
-    hi = Math.max(hi, 100);
-    if(hi - lo < 10){
-      const mid = (hi + lo) / 2;
-      lo = Math.min(lo, mid - 5);
-      hi = Math.max(hi, mid + 5);
-    }
-  } else {
-    lo = Math.min(lo, 0);
-  }
-  const pad = (hi - lo) * 0.08 || 1;
-  if(pct) lo -= pad;
-  hi += pad;
-  if(!pct && lo < 0) lo = 0;
-  const W = 1000, H = 360, M = {l:86, r:14, t:10, b:62};
+  const axis = cofAxis(vals, pct);
+  const lo = axis.lo, hi = axis.hi;
+  const W = 1000, H = 384, M = {l:86, r:18, t:10, b:78};
   const plotW = W - M.l - M.r, plotH = H - M.t - M.b;
   const n = windowed.length;
   const slot = plotW / Math.max(n, 1);
@@ -198,7 +219,7 @@ function drawInventoryColumns(opts, state){
   let html = `<div class="cof-chart"><div class="cof-hd">${item[0]}</div><div class="cof-src" title="Each column is the printed reading for that ${opts.period}. A missing report is left blank.">${opts.source} · ${unitLabel}</div></div>`;
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${opts.source}, ${item[0]}, ${unitLabel}">`;
   const ticks = [];
-  cofTicks(lo, hi, 5).forEach(t=>{
+  cofTicks(lo, hi, axis.step).forEach(t=>{
     const tick = pct ? Math.round(t) : Math.round(t);
     if(!ticks.includes(tick)) ticks.push(tick);
   });
@@ -221,15 +242,15 @@ function drawInventoryColumns(opts, state){
     const label = opts.period === 'quarter'
       ? ['','','','Mar','','','Jun','','','Sep','','','Dec'][m] + ' ' + String(y).slice(2)
       : ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1] + ' ' + String(y).slice(2);
-    const labelY = H - 18;
-    const labelSvg = `<text transform="rotate(-40 ${x(i).toFixed(1)} ${labelY})" x="${x(i).toFixed(1)}" y="${labelY}" text-anchor="end" style="fill:var(--text3);font-size:12px;font-family:Courier New,Courier,monospace">${label}</text>`;
+    const labelY = M.t + plotH + 10;
+    const labelSvg = `<text transform="rotate(-90 ${x(i).toFixed(1)} ${labelY})" x="${x(i).toFixed(1)}" y="${labelY}" text-anchor="end" dominant-baseline="middle" style="fill:var(--text3);font-size:12px;font-family:Courier New,Courier,monospace">${label}</text>`;
     if(p.value==null){
       const note = notes[p.as_of] || '';
       const safe = note.replace(/&/g,'&amp;').replace(/</g,'&lt;');
       svg += labelSvg.replace('</text>', `${safe ? `<title>${safe}</title>` : ''}</text>`);
       return;
     }
-    // Columns rise from zero for head, and from the 100 line for percent of a year ago.
+    // Head columns rise from the scaled axis floor. Percent columns rise or fall from the 100 line.
     let y1, h;
     if(pct){
       const yVal = yOf(p.value), y100 = yOf(100);
@@ -237,7 +258,7 @@ function drawInventoryColumns(opts, state){
       h = Math.max(2, Math.abs(yVal - y100));
     } else {
       y1 = yOf(p.value);
-      h = Math.max(2, yOf(0) - y1);
+      h = Math.max(2, yOf(lo) - y1);
     }
     const fill = pct ? (p.value >= 100 ? 'var(--green)' : 'var(--red)') : 'var(--amber)';
     svg += `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" fill-opacity="0.82"><title>${p.as_of}: ${pct ? p.value : p.value.toLocaleString()} ${unitLabel}</title></rect>`;
