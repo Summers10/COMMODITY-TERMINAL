@@ -419,7 +419,7 @@ function demandLineItems(comm){
   if(comm==='Corn') return [{id:'exports', label:'Exports'}, {id:'ethanol', label:'Ethanol (EIA)'}, {id:'ethanol-nass', label:'Ethanol (NASS)'}];
   if(comm==='Meal' && hasExports) return [{id:'exports', label:'Exports'}, {id:'meal', label:'Production'}, {id:'meal-stocks', label:'Stocks'}];
   if(comm==='Vegoils' && hasExports) return [{id:'exports', label:'Exports'}, {id:'oil', label:'Soyoil production'}, {id:'oil-stocks', label:'Soyoil stocks'}];
-  if(comm==='Rapeseed/Canola') return [{id:'cgc', label:'CGC'}, {id:'australia', label:'Australia'}];
+  if(comm==='Rapeseed/Canola') return [{id:'cgc', label:'CGC'}, {id:'canada', label:'Canada exports'}, {id:'australia', label:'Australia exports'}];
   if(hasExports && (comm==='Wheat' || comm==='Cotton')) return [{id:'exports', label:'Exports'}];
   return [];
 }
@@ -591,7 +591,12 @@ function renderDemand(comm){
   }
   if(comm==='Rapeseed/Canola'){
     const cgcReady = typeof CGC!=='undefined' && CGC && CGC.latest_date;
-    add('cgc', '', cgcReady ? demandRowsTable(cgcDemandRows(), 'Week ending', '000 t') : `<p class="legend-line">${(typeof CGC!=='undefined' && CGC===null) ? na() : 'Loading…'}</p>`,
+    const cgcWait = `<p class="legend-line">${(typeof CGC!=='undefined' && CGC===null) ? na() : 'Loading…'}</p>`;
+    add('cgc', '', cgcReady && typeof renderCgc==='function' ? renderCgc() : cgcWait,
+      null,
+      typeof cgcWeeklyLines==='function' ? cgcWeeklyLines() : ['Canadian Grain Commission Grain Statistics Weekly, canola.'],
+      cgcReady ? deskDay(CGC.latest_date) : '');
+    add('canada', '', cgcReady ? demandRowsTable(cgcDemandRows(), 'Week ending', '000 t') : cgcWait,
       null,
       ['Canadian Grain Commission Grain Statistics Weekly, canola exports.', 'Thousand tonnes, as published.', 'Year ago and the cumulative columns are the published crop-year figures for the same week.', 'A missing week is not filled in.', 'Week-over-week colour is green when the figure is higher than the previous week and red when it is lower.'],
       cgcReady ? deskDay(CGC.latest_date) : '');

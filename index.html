@@ -1833,29 +1833,6 @@ function refreshBalance(){
   setUnitToggleVisible(!(NO_BUSHEL_COMMS.has(comm) || comm==='Vegoils' || comm==='Meal'));
   placeUnitToggle();
 }
-function appendCanolaWeekly(root){
-  if(!root) return;
-  let box = document.getElementById('canola-weekly');
-  if(!box){
-    root.insertAdjacentHTML('beforeend', `<div id="canola-weekly"></div>`);
-    box = document.getElementById('canola-weekly');
-  }
-  const paint = ()=>{
-    const weekly = (typeof renderCgc==='function') ? renderCgc() : '';
-    const live = document.getElementById('canola-weekly');
-    if(!live) return;
-    if(weekly){
-      live.innerHTML = weekly;
-      if(typeof bindFlowPanels==='function') bindFlowPanels(live);
-    } else live.remove();
-  };
-  if(!SD){
-    paint();
-    loadSd().then(()=>{ if(typeof currentComm!=='undefined' && currentComm==='Rapeseed/Canola') paint(); });
-    return;
-  }
-  paint();
-}
 function renderCommExports(comm){
   if(typeof renderDemand==='function') renderDemand(comm);
 }
@@ -1936,7 +1913,6 @@ function render(){
   root.insertAdjacentHTML('beforeend', `<div id="balance-sheet"></div>`);
   refreshBalance();
   wireUsda(root);
-  if(comm==='Rapeseed/Canola') appendCanolaWeekly(root);
   appendCommodityTail(root, comm);
   const want = new URLSearchParams(location.search).get('expand');
   if(want){
