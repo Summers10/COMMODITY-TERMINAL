@@ -496,7 +496,8 @@ def test_a_new_edition_passes_and_a_same_edition_change_fails():
 
 def test_saved_wheat_by_class_is_the_wasde_xml():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert "By class" in page and "All wheat" in page and "appendCanolaWeekly(root)" in page
+    assert "By class" in page and "All wheat" in page
+    assert "appendCanolaWeekly" not in page
     assert "sd-toggle" not in page
     assert "Ending stocks divided by total use." in page
     doc = json.loads((ROOT / "data" / "wheat_class.json").read_text())

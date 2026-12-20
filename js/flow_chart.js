@@ -446,29 +446,6 @@ function demandExportRows(name){
   });
 }
 
-function cgcExportSpec(cgc, forecast){
-  const g = cgc && cgc.grains && cgc.grains.canola;
-  if(!g) return {rows:[], seasons:0, weekly:true, unit:'thousand tonnes', label:'Canola exports'};
-  const bags = {};
-  Object.keys(g).forEach(label=>{
-    const s = g[label];
-    if(!s || !Array.isArray(s.exp_cy)) return;
-    const bag = {label:label, year:+label.slice(0,4), month:8, weeks:{}};
-    s.exp_cy.forEach((v,i)=>{
-      if(v==null || isNaN(v)) return;
-      const wk = s.exp_wk && s.exp_wk[i];
-      const date = (cgc.dates && cgc.dates[label] && cgc.dates[label][i]) || '';
-      bag.weeks[i] = {date:date, acc:Number(v), weekly: wk==null || isNaN(wk) ? null : Number(wk)};
-    });
-    bags[label] = bag;
-  });
-  const built = seasonalRows(bags, cgc.current, forecast);
-  return {
-    rows: built.rows, seasons: built.seasons, pace: built.pace, weekly: true, decimals: 1,
-    unit: 'thousand tonnes', barUnit: 'kt', label: 'Canola exports'
-  };
-}
-
 if(typeof module!=='undefined' && module.exports){
   module.exports = {
     fasWeekIndex:fasWeekIndex, parseMarketingYear:parseMarketingYear, fasYears:fasYears,

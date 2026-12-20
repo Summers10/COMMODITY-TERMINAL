@@ -183,10 +183,35 @@ def test_exports_tables_render_corn_and_soybean_rows():
                 page.locator("#comm-toggle").get_by_role("button", name="Canola", exact=True).click()
                 page.wait_for_function(
                     """() => {
-                      const title = [...document.querySelectorAll('.panel-title')].find(el => el.textContent.trim()==='CGC canola');
-                      if(!title) return false;
-                      const panel = title.closest('.panel');
-                      return panel && /\\d/.test((panel.innerText || '').replace(/,/g, ''));
+                      const panel = document.querySelector('#comm-exports .demand-panel');
+                      if(!panel) return false;
+                      const title = panel.querySelector('.panel-title');
+                      const view = panel.querySelector('.demand-view[data-item="cgc"]:not(.is-off)');
+                      const labels = [...panel.querySelectorAll('.demand-items .tbtn')].map(b => b.textContent.trim());
+                      return title && title.textContent.trim()==='Demand'
+                        && labels.join('|')==='CGC|Canada exports|Australia exports'
+                        && view && view.querySelector('table.cgc-wow')
+                        && /\\d/.test((view.innerText || '').replace(/,/g, ''))
+                        && ![...document.querySelectorAll('.panel-title')].some(el => el.textContent.trim()==='CGC canola')
+                        && panel.querySelectorAll('.flow-chart, [data-flow]').length===0
+                        && [...panel.querySelectorAll('button')].every(b => b.textContent.trim()!=='Chart' && b.textContent.trim()!=='Table');
+                    }"""
+                )
+                canola = _demand_frame(page)
+                assert canola["hdr"] == 40
+                assert canola["scroll"] is True
+                page.locator("#comm-exports .demand-items").get_by_role("button", name="Canada exports", exact=True).click()
+                page.wait_for_function(
+                    """() => {
+                      const view = document.querySelector('#comm-exports .demand-view[data-item="canada"]:not(.is-off)');
+                      return !!view && view.querySelectorAll('tbody tr').length >= 4 && /\\d/.test((view.innerText || '').replace(/,/g, ''));
+                    }"""
+                )
+                page.locator("#comm-exports .demand-items").get_by_role("button", name="Australia exports", exact=True).click()
+                page.wait_for_function(
+                    """() => {
+                      const view = document.querySelector('#comm-exports .demand-view[data-item="australia"]:not(.is-off)');
+                      return !!view && view.querySelectorAll('tbody tr').length >= 1 && /\\d/.test((view.innerText || '').replace(/,/g, ''));
                     }"""
                 )
 

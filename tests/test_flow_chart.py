@@ -85,4 +85,8 @@ def test_demand_panel_is_one_toggle_per_commodity():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     assert "renderDemand(comm)" in page
     cgc = (ROOT / "js" / "usda.js").read_text(encoding="utf-8")
-    assert 'panel-title">CGC canola' in cgc
+    assert 'panel-title">CGC canola' not in cgc
+    assert "flowToggleHtml" not in cgc
+    assert "cgc:exports" not in cgc
+    assert "Canada exports" in desk and "Australia exports" in desk
+    assert "appendCanolaWeekly" not in page
