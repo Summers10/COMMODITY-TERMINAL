@@ -18,7 +18,9 @@ def test_print_view_is_wired_to_the_disaggregated_report():
     assert "const CFTC_PRINT_GROUPS = ['Grains','Oilseeds','Meats']" in page
     assert "const CFTC_PRINT_SKIP_CODES = ['039601']" in page
     assert "id=\"cftc-print\"" in page
-    assert ".cftc-print{width:820px;max-width:100%}" in page
+    assert ".cftc-print{width:820px;max-width:100%;margin-left:auto;margin-right:auto}" in page
+    assert ".cftc-print-table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;margin-left:auto;margin-right:auto}" in page
+    assert "@media print{" in page
     assert ".cftc-print-table th,.cftc-print-table td{padding:2px 3px" in page
     assert "fitColgroup([2.15,1.15,1.22,1.05,1.12,1.28,1.05])" in page
 
@@ -54,6 +56,8 @@ def test_print_view_is_compact_and_plain_at_1280():
                       const box = document.querySelector('.cftc-print');
                       const table = box.querySelector('table');
                       const text = box.innerText;
+                      const rect = table.getBoundingClientRect();
+                      const vw = window.innerWidth;
                       return {
                         title: document.querySelector('.cftc-print-title').textContent,
                         sub: document.querySelector('.cftc-print-sub').textContent,
@@ -65,7 +69,7 @@ def test_print_view_is_compact_and_plain_at_1280():
                         markets: [...table.querySelectorAll('tbody tr:not(.cftc-print-sec) td:first-child')].map(td => td.textContent.trim()),
                         scroll: document.documentElement.scrollWidth > 1280,
                         tableScroll: table.scrollWidth > table.clientWidth + 1,
-                        tableW: Math.round(table.getBoundingClientRect().width),
+                        tableW: Math.round(rect.width),
                         rootW: Math.round(document.querySelector('#cftc-root').getBoundingClientRect().width),
                         padX: getComputedStyle(table.querySelector('tbody tr:not(.cftc-print-sec) td')).paddingLeft,
                         headerOneLine: [...table.querySelectorAll('thead th')].every(th => th.getBoundingClientRect().height <= 22 && th.scrollWidth <= th.clientWidth + 1),
@@ -83,7 +87,11 @@ def test_print_view_is_compact_and_plain_at_1280():
                           return false;
                         })(),
                         hasCorn: text.includes('Corn') && text.includes('Soybeans') && text.includes('Live Cattle'),
-                        hasSofts: text.includes('Cocoa') || text.includes('Crude Oil')
+                        hasSofts: text.includes('Cocoa') || text.includes('Crude Oil'),
+                        leftMargin: rect.left,
+                        rightMargin: vw - rect.right,
+                        marginDelta: Math.abs(rect.left - (vw - rect.right)),
+                        viewport: vw
                       };
                     }"""
                 )
@@ -111,9 +119,84 @@ def test_print_view_is_compact_and_plain_at_1280():
                 assert info["padX"] == "3px"
                 assert info["tableW"] <= 820
                 assert info["tableW"] < info["rootW"] * 0.75
+                assert info["viewport"] == 1280
+                assert info["marginDelta"] <= 2
+                assert info["leftMargin"] > 100
+                page.emulate_media(media="print")
+                printed = page.evaluate(
+                    """() => {
+                      const table = document.querySelector('.cftc-print-table');
+                      const r = table.getBoundingClientRect();
+                      const vw = window.innerWidth;
+                      return {
+                        width: Math.round(r.width),
+                        marginDelta: Math.abs(r.left - (vw - r.right)),
+                        scroll: document.documentElement.scrollWidth > vw
+                      };
+                    }"""
+                )
+                assert printed["width"] <= 820
+                assert printed["marginDelta"] <= 2
+                assert printed["scroll"] is False
+                page.emulate_media(media="screen")
+                page.locator('.global-theme-btn[data-t="dark"]').click()
+                page.wait_for_function("() => document.body.classList.contains('dark')")
+                page.wait_for_function(
+                    "() => getComputedStyle(document.body).backgroundColor === 'rgb(17, 20, 24)'"
+                )
+                dark = page.evaluate(
+                    """() => {
+                      const table = document.querySelector('.cftc-print-table');
+                      const r = table.getBoundingClientRect();
+                      const vw = window.innerWidth;
+                      return {
+                        bg: getComputedStyle(document.body).backgroundColor,
+                        cellBg: getComputedStyle(table.querySelector('td')).backgroundColor,
+                        marginDelta: Math.abs(r.left - (vw - r.right)),
+                        scroll: document.documentElement.scrollWidth > vw
+                      };
+                    }"""
+                )
+                assert dark["bg"] == "rgb(17, 20, 24)"
+                assert dark["cellBg"] == "rgb(17, 20, 24)"
+                assert dark["marginDelta"] <= 2
+                assert dark["scroll"] is False
+                page.locator('.global-theme-btn[data-t="light"]').click()
+                page.wait_for_function("() => document.body.classList.contains('light')")
+                page.wait_for_function(
+                    "() => getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)'"
+                )
+                light = page.evaluate(
+                    """() => {
+                      const table = document.querySelector('.cftc-print-table');
+                      const r = table.getBoundingClientRect();
+                      const vw = window.innerWidth;
+                      return {
+                        bg: getComputedStyle(document.body).backgroundColor,
+                        marginDelta: Math.abs(r.left - (vw - r.right)),
+                        scroll: document.documentElement.scrollWidth > vw
+                      };
+                    }"""
+                )
+                assert light["bg"] == "rgb(255, 255, 255)"
+                assert light["marginDelta"] <= 2
+                assert light["scroll"] is False
                 page.locator("#cftc-print").click()
                 page.wait_for_selector("#cftc-root table.cftc-table")
+                full = page.evaluate(
+                    """() => {
+                      const table = document.querySelector('#cftc-root table.cftc-table');
+                      const root = document.querySelector('#cftc-root');
+                      return {
+                        tableW: Math.round(table.getBoundingClientRect().width),
+                        rootW: Math.round(root.getBoundingClientRect().width),
+                        scroll: document.documentElement.scrollWidth > 1280
+                      };
+                    }"""
+                )
                 assert "Rough Rice" in page.locator("#cftc-root").inner_text()
+                assert full["tableW"] > full["rootW"] * 0.9
+                assert full["scroll"] is False
             finally:
                 browser.close()
     finally:
