@@ -21,5 +21,7 @@ def test_as_of_stamps_use_the_info_control():
     usda = (ROOT / "js" / "usda.js").read_text(encoding="utf-8")
     desk = (ROOT / "js" / "desk.js").read_text(encoding="utf-8")
     assert "function cgcWeeklyLines" in usda
-    assert "cgcWeeklyLines()" in desk
     assert "deskDay(CGC.latest_date)" in desk
+    assert "canola producer deliveries" in desk
+    assert "canola domestic disappearance" in desk
+    assert "canola visible stocks" in desk

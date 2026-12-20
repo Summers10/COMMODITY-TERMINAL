@@ -89,4 +89,6 @@ def test_demand_panel_is_one_toggle_per_commodity():
     assert "flowToggleHtml" not in cgc
     assert "cgc:exports" not in cgc
     assert "Canada exports" in desk and "Australia exports" in desk
+    assert "label:'Deliveries'" in desk and "label:'Domestic'" in desk and "label:'Stocks'" in desk
+    assert "label:'CGC'" not in desk
     assert "appendCanolaWeekly" not in page

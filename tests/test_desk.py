@@ -909,3 +909,222 @@ def test_demand_tabs_fit_at_1280_and_stocks_show_monthly_yoy():
     finally:
         httpd.shutdown()
 
+
+def test_canola_demand_rows_use_published_cgc_fields():
+    """Deliveries, domestic disappearance, exports, and stocks come from the CGC JSON, with no filled-in weeks."""
+    import json
+    import subprocess
+
+    root = Path(__file__).resolve().parents[1]
+    proc = subprocess.run(
+        ["node", "-e", r"""
+global.CGC = JSON.parse(require('fs').readFileSync('data/cgc.json','utf8'));
+const api = require('./js/desk.js');
+const deliveries = api.cgcDemandRows('del_wk', 'del_cy');
+const domestic = api.cgcDemandRows('dom_wk', 'dom_cy');
+const exports = api.cgcDemandRows('exp_wk', 'exp_cy');
+const stocks = api.cgcDemandRows('stk', null, true);
+process.stdout.write(JSON.stringify({
+  deliveries: deliveries[0],
+  domestic: domestic[0],
+  exports: exports[0],
+  stocks: stocks[0],
+  stocksBlank: stocks.every(r => r.ytd==null && r.lyYtd==null),
+  stocksHaveYoy: stocks.filter(r => r.value!=null && r.ly!=null).every(r => r.yoy!=null),
+  n: deliveries.length
+}));
+"""],
+        cwd=root, check=True, capture_output=True, text=True,
+    )
+    got = json.loads(proc.stdout)
+    raw = json.loads((root / "data" / "cgc.json").read_text(encoding="utf-8"))
+    cur = raw["current"]
+    prev = str(int(cur[:4]) - 1) + "-" + str(int(cur[5:]) - 1)
+    i = raw["latest_week"] - 1
+    series = raw["grains"]["canola"][cur]
+    prior = raw["grains"]["canola"][prev]
+    assert got["n"] == raw["latest_week"]
+    for key, week, cy in (
+        ("deliveries", "del_wk", "del_cy"),
+        ("domestic", "dom_wk", "dom_cy"),
+        ("exports", "exp_wk", "exp_cy"),
+    ):
+        row = got[key]
+        assert row["value"] == series[week][i]
+        assert row["ly"] == prior[week][i]
+        assert row["ytd"] == series[cy][i]
+        assert row["lyYtd"] == prior[cy][i]
+        assert abs(row["yoy"] - (series[cy][i] - prior[cy][i]) / prior[cy][i] * 100) < 1e-9
+    stocks = got["stocks"]
+    assert stocks["value"] == series["stk"][i]
+    assert stocks["ly"] == prior["stk"][i]
+    assert stocks["ytd"] is None and stocks["lyYtd"] is None
+    assert abs(stocks["yoy"] - (series["stk"][i] - prior["stk"][i]) / prior["stk"][i] * 100) < 1e-9
+    assert got["stocksBlank"] is True
+    assert got["stocksHaveYoy"] is True
+    desk = (root / "js" / "desk.js").read_text(encoding="utf-8")
+    assert "crush_wk" not in desk
+    assert "cgcDemandRows('dom_wk', 'dom_cy')" in desk
+    assert "This week versus the same week last year, from the published levels." in desk
+
+
+def test_canola_demand_tabs_fit_at_1280_and_stocks_show_weekly_yoy():
+    """Canola Demand stays on one header line, and stocks keep cumulative columns blank with weekly YoY."""
+    import json
+    import threading
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    root = Path(__file__).resolve().parents[1]
+    handler = partial(SimpleHTTPRequestHandler, directory=str(root))
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        with sync_playwright() as playwright:
+            import shutil
+            chrome = shutil.which("google-chrome") or shutil.which("chromium")
+            browser = playwright.chromium.launch(**({"executable_path": chrome, "headless": True} if chrome else {"headless": True}))
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script("sessionStorage.setItem('pw-ok','1'); localStorage.clear();")
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html?page=usda", wait_until="networkidle")
+                page.locator("#comm-toggle").get_by_role("button", name="Canola", exact=True).click()
+                page.wait_for_selector("#comm-exports .demand-items .tbtn")
+                page.wait_for_function(
+                    """() => {
+                      const view = document.querySelector('#comm-exports .demand-view[data-item="deliveries"]:not(.is-off)');
+                      return !!view && /\\d/.test((view.innerText || '').replace(/,/g, ''));
+                    }""",
+                    timeout=20000,
+                )
+
+                def header_state():
+                    return page.evaluate(
+                        """() => {
+                          const panel = document.querySelector('#comm-exports .demand-panel');
+                          const hdr = panel.querySelector('.panel-hdr');
+                          const items = [...panel.querySelectorAll('.demand-items .tbtn')].map(b => b.textContent.trim());
+                          const ids = [...panel.querySelectorAll('.demand-items .tbtn')].map(b => b.dataset.item);
+                          const buttons = [...panel.querySelectorAll('.panel-hdr .tbtn')];
+                          const tops = buttons.map(b => Math.round(b.getBoundingClientRect().top));
+                          const hdrBox = hdr.getBoundingClientRect();
+                          const overflow = buttons.some(b => {
+                            const box = b.getBoundingClientRect();
+                            return box.right > hdrBox.right + 1 || box.left < hdrBox.left - 1;
+                          });
+                          const view = panel.querySelector('.demand-view:not(.is-off)');
+                          const table = view && view.querySelector('table');
+                          const heads = table ? [...table.querySelectorAll('thead th')].map(th => Math.round(th.getBoundingClientRect().height)) : [];
+                          const headText = table ? [...table.querySelectorAll('thead th')].map(th => th.textContent.replace(/\\s+/g, ' ').trim()) : [];
+                          return {
+                            hdr: Math.round(hdrBox.height),
+                            items,
+                            ids,
+                            wrap: tops.length ? Math.max(...tops) - Math.min(...tops) > 2 : false,
+                            overflow,
+                            scroll: document.documentElement.scrollWidth <= 1280,
+                            panelScroll: panel.scrollWidth <= panel.clientWidth + 1,
+                            tableScroll: table ? table.scrollWidth <= table.clientWidth + 1 : false,
+                            heads,
+                            headText,
+                            charts: panel.querySelectorAll('.flow-chart, [data-flow]').length,
+                            modeButtons: [...panel.querySelectorAll('button')].map(b => b.textContent.trim()).filter(t => t==='Chart' || t==='Table')
+                          };
+                        }"""
+                    )
+
+                def table_state():
+                    return page.evaluate(
+                        """() => {
+                          const view = document.querySelector('#comm-exports .demand-view[data-mode="table"]:not(.is-off)');
+                          const table = view && view.querySelector('table');
+                          if(!table) return null;
+                          const rows = [...table.querySelectorAll('tbody tr')].map(tr => {
+                            const cells = [...tr.querySelectorAll('td')];
+                            const dash = td => !!td.querySelector('.na');
+                            return {
+                              week: cells[0].textContent.trim(),
+                              value: cells[1].textContent.trim(),
+                              ly: cells[2].textContent.trim(),
+                              ytdDash: dash(cells[3]),
+                              lyYtdDash: dash(cells[4]),
+                              ytd: cells[3].textContent.trim(),
+                              lyYtd: cells[4].textContent.trim(),
+                              yoyDash: dash(cells[5]),
+                              yoy: cells[5].textContent.trim(),
+                              yoyTitle: cells[5].getAttribute('title') || '',
+                              yoyClass: cells[5].className,
+                              valueClass: cells[1].className
+                            };
+                          });
+                          return {rows};
+                        }"""
+                    )
+
+                labels = ["Deliveries", "Domestic", "Canada exports", "Stocks", "Australia exports"]
+                ids = ["deliveries", "domestic", "canada", "stocks", "australia"]
+                raw = json.loads((root / "data" / "cgc.json").read_text(encoding="utf-8"))
+                series = raw["grains"]["canola"][raw["current"]]
+                prior = raw["grains"]["canola"]["2025-2026"]
+                i = raw["latest_week"] - 1
+                expected_week = {
+                    "Deliveries": f"{series['del_wk'][i]:,.1f}",
+                    "Domestic": f"{series['dom_wk'][i]:,.1f}",
+                    "Canada exports": f"{series['exp_wk'][i]:,.1f}",
+                    "Stocks": f"{series['stk'][i]:,.1f}",
+                }
+                for label in labels:
+                    page.locator("#comm-exports .demand-items").get_by_role("button", name=label, exact=True).click()
+                    page.wait_for_timeout(50)
+                    page.wait_for_function(
+                        """() => {
+                          const view = document.querySelector('#comm-exports .demand-view:not(.is-off)');
+                          return !!view && /\\d/.test((view.innerText || '').replace(/,/g, ''));
+                        }""",
+                        timeout=20000,
+                    )
+                    state = header_state()
+                    assert state["items"] == labels, state
+                    assert state["ids"] == ids, state
+                    assert state["hdr"] == 40, (label, state)
+                    assert state["wrap"] is False, (label, state)
+                    assert state["overflow"] is False, (label, state)
+                    assert state["scroll"] is True, (label, state)
+                    assert state["panelScroll"] is True, (label, state)
+                    assert state["tableScroll"] is True, (label, state)
+                    assert state["charts"] == 0, (label, state)
+                    assert state["modeButtons"] == [], (label, state)
+                    if label != "Australia exports":
+                        assert state["headText"] == ["Week ending", "000 t", "Year ago", "MY cumulative", "LY cumulative", "YoY"], (label, state)
+                        assert max(state["heads"]) == min(state["heads"]), (label, state)
+                        table = table_state()
+                        latest = table["rows"][0]
+                        assert latest["value"] == expected_week[label]
+                        if label == "Stocks":
+                            pct = (series["stk"][i] - prior["stk"][i]) / prior["stk"][i] * 100
+                            signed = ("+" if pct >= 0 else "") + f"{pct:.1f}%"
+                            assert latest["ytdDash"] is True and latest["lyYtdDash"] is True
+                            assert latest["yoyDash"] is False
+                            assert latest["yoy"] == signed
+                            assert "same week last year" in latest["yoyTitle"]
+                            assert latest["yoyClass"] in ("cftc-up", "cftc-dn")
+                            for row in table["rows"]:
+                                assert row["ytdDash"] is True and row["lyYtdDash"] is True
+                                if not row["yoyDash"]:
+                                    assert row["yoy"].endswith("%")
+                        else:
+                            cy = {"Deliveries": "del_cy", "Domestic": "dom_cy", "Canada exports": "exp_cy"}[label]
+                            ly_cy = {"Deliveries": "del_cy", "Domestic": "dom_cy", "Canada exports": "exp_cy"}[label]
+                            pct = (series[cy][i] - prior[ly_cy][i]) / prior[ly_cy][i] * 100
+                            signed = ("+" if pct >= 0 else "") + f"{pct:.1f}%"
+                            assert latest["ytdDash"] is False and latest["lyYtdDash"] is False
+                            assert latest["yoy"] == signed
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
+
+
