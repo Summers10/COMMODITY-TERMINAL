@@ -16,10 +16,10 @@ body{
   transition:background .15s,color .15s;
 }
 body.dark{
-  --bg:#000;--bg1:#060606;--bg2:#0a0a0a;--border:#141414;--border2:#1e1e1e;
-  --text:#d4b896;--text2:#8a7a68;--text3:#6a5a4a;--na:#8d8478;
+  --bg:#111418;--bg1:#181c22;--bg2:#1e232b;--border:#282f3a;--border2:#343d4a;
+  --text:#e6eaf0;--text2:#8a7a68;--text3:#6a5a4a;--na:#8d8478;
   --amber:#f5a623;--green:#2e8f52;--red:#b83838;
-  --th-bg:#040404;--section-bg:#050505;--row-alt:#030303;--row-latest:#0c0800;--grp-line:#4a4034;--sig-split:#f0e2cc;--ref-color:#8496bd;--ref-bg:rgba(132,150,189,.07);
+  --th-bg:#1e232b;--section-bg:#1e232b;--row-alt:#15191f;--row-latest:#26231a;--grp-line:#4a4034;--sig-split:#f0e2cc;--ref-color:#8496bd;--ref-bg:rgba(132,150,189,.07);
 }
 body.light{
   --bg:#FFFFFF;--bg1:#F7F8FA;--bg2:#F0F1F4;--border:#E0E2E8;--border2:#C8CCD4;
@@ -140,11 +140,11 @@ td.pctile-neutral,td.latest.pctile-neutral{color:var(--text2) !important;font-we
 </style>
 </head>
 <body class="light">
-<div id="pw-gate" style="position:fixed;top:0;left:0;width:100%;height:100%;background:#000;z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column">
+<div id="pw-gate" style="position:fixed;top:0;left:0;width:100%;height:100%;background:var(--bg);z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column">
   <div style="text-align:center">
     <div style="font-size:20px;font-weight:900;letter-spacing:.14em;color:#f5a623;margin-bottom:20px">WINNIPEG COMMODITY TRADING</div>
     <input id="pw-input" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')checkPw()"
-      style="background:#111;border:1px solid #333;color:#f5a623;font-family:'Courier New',Courier,monospace;font-size:16px;padding:10px 16px;width:240px;text-align:center;letter-spacing:.1em;outline:none;border-radius:3px">
+      style="background:var(--bg1);border:1px solid var(--border2);color:#f5a623;font-family:'Courier New',Courier,monospace;font-size:16px;padding:10px 16px;width:240px;text-align:center;letter-spacing:.1em;outline:none;border-radius:3px">
     <br><button onclick="checkPw()" style="margin-top:12px;background:#f5a623;border:none;color:#000;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;padding:8px 24px;cursor:pointer;letter-spacing:.1em;border-radius:3px">ENTER</button>
     <div id="pw-err" style="color:#b83838;font-size:12px;margin-top:10px;height:16px"></div>
   </div>
@@ -161,15 +161,15 @@ function checkPw(){
 }
 if(sessionStorage.getItem('pw-ok') === '1') document.getElementById('pw-gate').style.display = 'none';
 </script>
-<div id="site-header" style="padding:14px 20px;border-bottom:1px solid #f5a623;background:#000;display:flex;align-items:center">
+<div id="site-header" style="padding:14px 20px;border-bottom:1px solid #f5a623;background:var(--bg);display:flex;align-items:center">
   <h1 style="font-size:18px;font-weight:900;letter-spacing:.12em;color:#f5a623;white-space:nowrap;font-family:'Courier New',Courier,monospace">WINNIPEG COMMODITY TRADING</h1>
 </div>
-<div id="page-tabs" style="display:flex;align-items:center;border-bottom:2px solid #f5a623;background:#000">
+<div id="page-tabs" style="display:flex;align-items:center;border-bottom:2px solid #f5a623;background:var(--bg)">
   <button class="page-tab active" data-page="usda" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#f5a623;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">FUNDAMENTALS</button>
   <button class="page-tab" data-page="cftc" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">CFTC REPORT</button>
   <div style="margin-left:auto;padding-right:16px;display:flex;align-items:center;gap:10px">
   <button class="page-tab" data-page="summary" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">DATA</button>
-  <div style="display:flex;border:1px solid #1e1e1e;border-radius:3px;overflow:hidden">
+  <div style="display:flex;border:1px solid var(--border2);border-radius:3px;overflow:hidden">
     <button class="global-theme-btn" data-t="dark" style="padding:7px 15px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Dark</button>
     <button class="global-theme-btn" data-t="light" style="padding:7px 15px;background:#f5a623;border:none;color:#000;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Light</button>
   </div>
