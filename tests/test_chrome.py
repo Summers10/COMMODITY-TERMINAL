@@ -18,10 +18,11 @@ def test_page_headers_share_one_fixed_height():
     assert "<h1>Fundamentals</h1>" in page
     assert "height:48px;min-height:48px;max-height:48px" in page
     assert "flex-wrap:nowrap" in page
-    # The commodity controls are under the bar, so they cannot change its height.
-    top = page.split('id="topbar"', 1)[1].split("</div>", 1)[0]
-    assert "comm-toggle" not in top
-    assert "id=\"meta\"" in top
+    # The commodity selector sits in the Fundamentals bar and cannot change its height.
+    top = page.split('id="topbar"', 1)[1].split('id="unit-toggle-hold"', 1)[0]
+    assert 'id="comm-toggle"' in top
+    assert 'id="meta"' in top
+    assert 'id="usda-tools"' not in page
 
 
 def test_data_tab_sits_left_of_the_theme_toggle():
