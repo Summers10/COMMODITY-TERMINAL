@@ -419,7 +419,7 @@ function demandLineItems(comm){
   if(comm==='Corn') return [{id:'exports', label:'Exports'}, {id:'ethanol', label:'Ethanol (EIA)'}, {id:'ethanol-nass', label:'Ethanol (NASS)'}];
   if(comm==='Meal' && hasExports) return [{id:'exports', label:'Exports'}, {id:'meal', label:'Production'}, {id:'meal-stocks', label:'Stocks'}];
   if(comm==='Vegoils' && hasExports) return [{id:'exports', label:'Exports'}, {id:'oil', label:'Soyoil production'}, {id:'oil-stocks', label:'Soyoil stocks'}];
-  if(comm==='Rapeseed/Canola') return [{id:'cgc', label:'CGC'}, {id:'canada', label:'Canada exports'}, {id:'australia', label:'Australia exports'}];
+  if(comm==='Rapeseed/Canola') return [{id:'deliveries', label:'Deliveries'}, {id:'domestic', label:'Domestic'}, {id:'canada', label:'Canada exports'}, {id:'stocks', label:'Stocks'}, {id:'australia', label:'Australia exports'}];
   if(hasExports && (comm==='Wheat' || comm==='Cotton')) return [{id:'exports', label:'Exports'}];
   return [];
 }
@@ -432,8 +432,15 @@ function cgcPrevYear(year){
   if(!m) return '';
   return (Number(m[1])-1)+'-'+(Number(m[2])-1);
 }
-function cgcDemandRows(){
+function cgcAt(arr, i){
+  if(!arr || i<0 || i>=arr.length || arr[i]==null || arr[i]==='') return null;
+  const n = Number(arr[i]);
+  return isNaN(n) ? null : n;
+}
+function cgcDemandRows(weekKey, cyKey, stocks){
   if(typeof CGC==='undefined' || !CGC || !CGC.current) return [];
+  const weekField = weekKey || 'exp_wk';
+  const cyField = cyKey || 'exp_cy';
   const cur = CGC.current;
   const prev = cgcPrevYear(cur);
   const dates = (CGC.dates||{})[cur] || [];
@@ -442,16 +449,20 @@ function cgcDemandRows(){
   const prior = (((CGC.grains||{}).canola)||{})[prev] || {};
   const n = CGC.latest_week || dates.length;
   const rows = [];
+  const stockYoy = 'This week versus the same week last year, from the published levels.';
   for(let w=n; w>=1; w--){
     const i = w-1;
-    const value = series.exp_wk && series.exp_wk[i]!=null ? Number(series.exp_wk[i]) : null;
-    const ytd = series.exp_cy && series.exp_cy[i]!=null ? Number(series.exp_cy[i]) : null;
-    const ly = prior.exp_wk && prior.exp_wk[i]!=null ? Number(prior.exp_wk[i]) : null;
-    const lyYtd = prior.exp_cy && prior.exp_cy[i]!=null ? Number(prior.exp_cy[i]) : null;
-    const yoy = (ytd==null || lyYtd==null || lyYtd===0) ? null : (ytd-lyYtd)/lyYtd*100;
+    const value = cgcAt(series[weekField], i);
+    const ytd = stocks ? null : cgcAt(series[cyField], i);
+    const ly = cgcAt(prior[weekField], i);
+    const lyYtd = stocks ? null : cgcAt(prior[cyField], i);
+    const yoy = stocks
+      ? ((value==null || ly==null || ly===0) ? null : (value-ly)/ly*100)
+      : ((ytd==null || lyYtd==null || lyYtd===0) ? null : (ytd-lyYtd)/lyYtd*100);
     rows.push({
       label: dates[i] ? deskDay(dates[i]) : '',
       value: value, ly: ly, ytd: ytd, lyYtd: lyYtd, yoy: yoy,
+      yoyTitle: stocks ? stockYoy : undefined,
       lyLabel: prevDates[i] ? ('week '+w+', '+deskDay(prevDates[i])) : '',
       dec: 1, valueTitle: 'Thousand tonnes, CGC Grain Statistics Weekly.'
     });
@@ -592,14 +603,24 @@ function renderDemand(comm){
   if(comm==='Rapeseed/Canola'){
     const cgcReady = typeof CGC!=='undefined' && CGC && CGC.latest_date;
     const cgcWait = `<p class="legend-line">${(typeof CGC!=='undefined' && CGC===null) ? na() : 'Loading…'}</p>`;
-    add('cgc', '', cgcReady && typeof renderCgc==='function' ? renderCgc() : cgcWait,
+    const cgcAsOf = cgcReady ? deskDay(CGC.latest_date) : '';
+    const wowNote = 'Week-over-week colour is green when the figure is higher than the previous week and red when it is lower.';
+    add('deliveries', '', cgcReady ? demandRowsTable(cgcDemandRows('del_wk', 'del_cy'), 'Week ending', '000 t') : cgcWait,
       null,
-      typeof cgcWeeklyLines==='function' ? cgcWeeklyLines() : ['Canadian Grain Commission Grain Statistics Weekly, canola.'],
-      cgcReady ? deskDay(CGC.latest_date) : '');
-    add('canada', '', cgcReady ? demandRowsTable(cgcDemandRows(), 'Week ending', '000 t') : cgcWait,
+      ['Canadian Grain Commission Grain Statistics Weekly, canola producer deliveries.', 'Thousand tonnes, as published.', 'Year ago is the same crop-year week last year. MY cumulative and LY cumulative are the published crop-year figures for the same week.', 'A missing week is not filled in.', wowNote, 'Year-on-year is this crop-year cumulative versus last year.'],
+      cgcAsOf);
+    add('domestic', '', cgcReady ? demandRowsTable(cgcDemandRows('dom_wk', 'dom_cy'), 'Week ending', '000 t') : cgcWait,
       null,
-      ['Canadian Grain Commission Grain Statistics Weekly, canola exports.', 'Thousand tonnes, as published.', 'Year ago and the cumulative columns are the published crop-year figures for the same week.', 'A missing week is not filled in.', 'Week-over-week colour is green when the figure is higher than the previous week and red when it is lower.'],
-      cgcReady ? deskDay(CGC.latest_date) : '');
+      ['Canadian Grain Commission Grain Statistics Weekly, canola domestic disappearance.', 'Thousand tonnes, as published. Domestic disappearance only.', 'Year ago is the same crop-year week last year. MY cumulative and LY cumulative are the published crop-year figures for the same week.', 'A missing week is not filled in.', wowNote, 'Year-on-year is this crop-year cumulative versus last year.'],
+      cgcAsOf);
+    add('canada', '', cgcReady ? demandRowsTable(cgcDemandRows('exp_wk', 'exp_cy'), 'Week ending', '000 t') : cgcWait,
+      null,
+      ['Canadian Grain Commission Grain Statistics Weekly, canola exports.', 'Thousand tonnes, as published.', 'Year ago and the cumulative columns are the published crop-year figures for the same week.', 'A missing week is not filled in.', wowNote],
+      cgcAsOf);
+    add('stocks', '', cgcReady ? demandRowsTable(cgcDemandRows('stk', null, true), 'Week ending', '000 t', 'This week versus the same week last year, from the published levels.') : cgcWait,
+      null,
+      ['Canadian Grain Commission Grain Statistics Weekly, canola visible stocks.', 'Thousand tonnes, as published.', 'Year ago is the same crop-year week last year. A stocks row has no year-to-date. MY cumulative and LY cumulative stay blank.', 'Year-on-year is this week versus the same week last year, from the published levels.', 'A missing week is not filled in.', wowNote],
+      cgcAsOf);
     const absReady = typeof ABS_CANOLA!=='undefined' && ABS_CANOLA && ABS_CANOLA.months;
     add('australia', '', absReady ? demandRowsTable(historyRows(absCanolaPoints(), 1, false, 0, ABS_CANOLA.unit_note||'', false), 'Month', 'Tonnes') : `<p class="legend-line">${processingState==='failed' || (processingState==='ready' && !ABS_CANOLA) ? na() : 'Loading…'}</p>`,
       null,
@@ -699,5 +720,5 @@ if(typeof renderCommExports==='function' && typeof currentComm!=='undefined'){
   try{ renderCommExports(currentComm); }catch(e){}
 }
 if(typeof module!=='undefined' && module.exports){
-  module.exports = {deskCompareRows:deskCompareRows, deskWeekOn:deskWeekOn, deskWeekIndex:deskWeekIndex, historyRows:historyRows, deskPrevMonth:deskPrevMonth};
+  module.exports = {deskCompareRows:deskCompareRows, deskWeekOn:deskWeekOn, deskWeekIndex:deskWeekIndex, historyRows:historyRows, deskPrevMonth:deskPrevMonth, cgcDemandRows:cgcDemandRows, cgcPrevYear:cgcPrevYear};
 }
