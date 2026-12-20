@@ -3,7 +3,7 @@ name: Fetch production shares
 on:
   schedule:
     # The annual summaries move in January and through the spring revisions.
-    - cron: '40 16 15 * *'
+    - cron: '40 16 15-20 * *'
   workflow_dispatch: {}
   push:
     branches: [main]

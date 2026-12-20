@@ -6,6 +6,7 @@ on:
     # session, and one later pass if that run did not land.
     - cron: '15 11 * * *'
     - cron: '15 16 * * *'
+    - cron: '15 21 * * *'
   workflow_dispatch: {}
   push:
     branches: [main]

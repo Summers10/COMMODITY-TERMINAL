@@ -10,17 +10,14 @@ import json
 import os
 import re
 import sys
-import urllib.request
 from datetime import datetime, timezone
 
-import xlrd
-
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from http_get import get_bytes  # noqa: E402
 from not_released import placeholder_reason, skip_if_unreleased  # noqa: E402
 from desk_parse import (  # noqa: E402
     absorb,
     eia_changes,
-    eia_weekly_column,
     pace_vs_forecast,
     parse_fats_oils,
     parse_grain_crushings,
@@ -34,15 +31,32 @@ ESMIS = "https://esmis.nal.usda.gov"
 FATS = "fats-and-oils-oilseed-crushings-production-consumption-and-stocks"
 CRUSH = "grain-crushings-and-co-products-production"
 WASDE = "world-agricultural-supply-and-demand-estimates"
-EIA_PROD = "https://www.eia.gov/dnav/pet/xls/PET_PNP_WPRODE_S1_W.xls"
-EIA_STK = "https://www.eia.gov/dnav/pet/xls/PET_SUM_SNDW_A_EPOOXE_SAE_MBBL_W.xls"
-UA = {"User-Agent": "Mozilla/5.0", "Accept": "*/*"}
+# EIA retired the DNAV xls files on 9 December 2026; those URLs now answer 403.
+# Ethanol production and stocks are in the current WPSR workbooks.
+EIA_WPSR = "https://ir.eia.gov/wpsr/psw01.2.xlsx"
+EIA_PROD = EIA_WPSR
+EIA_STK = EIA_WPSR
+ETHANOL_STOCK_KEY = "W_EPOOXE_SAE_NUS_MBBL"
+ETHANOL_PROD_KEY = "W_EPOOXE_YOP_NUS_MBBLD"
 
 
 def get(url):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=90) as resp:
-        return resp.read()
+    return get_bytes(url, timeout=90)
+
+
+def ethanol_from_wpsr(blob):
+    """Published weekly ethanol production and stocks from psw01.2.xlsx."""
+    from fetch_energy import levels_from_sheet
+
+    production = levels_from_sheet(blob, "Data 2", (ETHANOL_PROD_KEY,), scale=1, decimals=0)[ETHANOL_PROD_KEY]
+    stocks = levels_from_sheet(blob, "Data 1", (ETHANOL_STOCK_KEY,), scale=1, decimals=0)[ETHANOL_STOCK_KEY]
+    prod_rows = [(day, value) for day, value in production]
+    stk_rows = [(day, value) for day, value in stocks]
+    if not prod_rows or prod_rows[-1][1] is None:
+        raise ValueError("WPSR ethanol production has no latest value")
+    if not stk_rows or stk_rows[-1][1] is None:
+        raise ValueError("WPSR ethanol stocks has no latest value")
+    return prod_rows, stk_rows
 
 
 def esmis_txt(slug, name_re, limit=None):
@@ -236,22 +250,28 @@ def main():
     wasde["url"] = wasde_urls[0]
 
     print("EIA", flush=True)
-    prod_blob = get(EIA_PROD)
-    stk_blob = get(EIA_STK)
-    skip_if_unreleased(prod_blob, "EIA ethanol production")
-    skip_if_unreleased(stk_blob, "EIA ethanol stocks")
-    prod_book = xlrd.open_workbook(file_contents=prod_blob)
-    stk_book = xlrd.open_workbook(file_contents=stk_blob)
-    production = eia_weekly_column(prod_book, "W_EPOOXE_YOP_NUS_MBBLD")
-    stocks = eia_weekly_column(stk_book, "W_EPOOXE_SAE_NUS_MBBL")
-    prod_now = eia_changes(production)
-    stk_now = eia_changes(stocks)
-    contents = prod_book.sheet_by_index(0)
+    previous = None
+    if os.path.exists(OUT):
+        with open(OUT, encoding="utf-8") as handle:
+            previous = json.load(handle)
     eia_release = None
-    for r in range(contents.nrows):
-        if contents.cell_value(r, 1) == "Release Date:":
-            eia_release = str(contents.cell_value(r, 2))
-            break
+    try:
+        wpsr_blob = get(EIA_WPSR)
+        skip_if_unreleased(wpsr_blob, "EIA ethanol")
+        production, stocks = ethanol_from_wpsr(wpsr_blob)
+        prod_now = eia_changes(production)
+        stk_now = eia_changes(stocks)
+    except Exception as exc:
+        print(f"EIA ethanol not updated ({exc})", file=sys.stderr)
+        kept = (previous or {}).get("ethanol")
+        if not kept:
+            raise
+        production = [(row["week"], row["value"]) for row in kept.get("weeks") or []]
+        stocks = []
+        prod_now = kept.get("production")
+        stk_now = kept.get("stocks")
+        eia_release = kept.get("release")
+        print("Previous EIA ethanol figures left in place.", file=sys.stderr)
 
     crush = convert_series(fats["crush_tons"], soy_tons_to_million_bu)
     oil = convert_series(fats["oil_klb"], lambda v: v / 1000.0)
@@ -312,7 +332,7 @@ def main():
             "production": prod_now,
             "weeks": [{"week": day, "value": value} for day, value in production if value is not None],
             "stocks": stk_now,
-            "implied_grind": grind,
+            "implied_grind": grind if production else ((previous or {}).get("ethanol") or {}).get("implied_grind"),
             "production_unit": "thousand barrels per day",
             "stocks_unit": "thousand barrels",
         },

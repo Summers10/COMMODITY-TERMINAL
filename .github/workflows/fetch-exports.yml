@@ -10,6 +10,7 @@ on:
     - cron: '30 19 * * 4'
     - cron: '45 13 * * 5'
     - cron: '15 16 * * 5'
+    - cron: '45 13 * * 1'
   workflow_dispatch: {}
   push:
     branches: [main]

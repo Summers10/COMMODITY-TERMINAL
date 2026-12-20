@@ -2,12 +2,14 @@ name: Fetch crush and ethanol
 
 on:
   schedule:
-    # EIA weekly ethanol is in the Wednesday WPSR. Thursday and Friday catch a late file.
-    - cron: '45 15 * * 3-5'
+    # EIA weekly ethanol is in the Wednesday WPSR at 10:30 a.m. Eastern.
+    # 15:50 UTC is 10:50 a.m. EST / 11:50 a.m. EDT. Thursday and Friday catch a late file.
+    - cron: '50 15 * * 3-5'
     - cron: '30 18 * * 3-5'
-    # NASS fats and crushings land around the first of the month.
-    # A not-yet-released page is a skip.
-    - cron: '30 16 1-4 * *'
+    # NASS fats and crushings are 3:00 p.m. Eastern around the first of the month.
+    # 20:20 UTC is 3:20 p.m. EST / 4:20 p.m. EDT. A not-yet-released page is a skip.
+    - cron: '20 20 1-5 * *'
+    - cron: '20 22 1-5 * *'
   workflow_dispatch: {}
   push:
     branches: [main]

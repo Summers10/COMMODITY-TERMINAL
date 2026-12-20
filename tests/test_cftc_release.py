@@ -24,7 +24,7 @@ SCHEDULE = """
 <tr><td>September</td><td>04 11 18 25</td></tr>
 <tr><td>October</td><td>02 09 16 23 30</td></tr>
 <tr><td>November</td><td>06 16* 20 30*</td></tr>
-<tr><td>December</td><td>04 11 18 28*</td></tr>
+<tr><td>December</td><td>04 11 16 18 23 30</td></tr>
 </table>
 """
 
@@ -39,8 +39,29 @@ def test_a_holiday_week_uses_the_delayed_date_on_the_calendar():
     releases = parse_release_schedule(SCHEDULE)
     # June 19 2026 is a Friday holiday. The calendar releases that week on Monday 22.
     assert release_for_positions(date(2026, 6, 16), releases) == date(2026, 6, 22)
-    assert release_for_positions(date(2026, 12, 22), releases) == date(2026, 12, 28)
     assert release_for_positions(date(2026, 11, 24), releases) == date(2026, 11, 30)
+
+
+def test_semiweekly_monday_and_wednesday_positions_use_the_listed_release():
+    releases = parse_release_schedule(SCHEDULE)
+    assert release_for_positions(date(2026, 12, 14), releases) == date(2026, 12, 16)
+    assert release_for_positions(date(2026, 12, 16), releases) == date(2026, 12, 18)
+    assert release_for_positions(date(2026, 12, 21), releases) == date(2026, 12, 23)
+
+
+def test_two_year_schedule_tables_keep_each_year():
+    page = """
+    <p>tentative schedule of releases through 2027</p>
+    <h3>2026 Release Schedule</h3>
+    <table><tr><td>December</td><td>16</td><td>18</td></tr></table>
+    <h3>2027 Release Schedule</h3>
+    <table><tr><td>January</td><td>04*</td><td>06</td></tr></table>
+    """
+    releases = parse_release_schedule(page)
+    assert date(2026, 12, 16) in releases
+    assert date(2027, 1, 4) in releases
+    assert date(2027, 12, 16) not in releases
+    assert release_for_positions(date(2026, 12, 30), releases) == date(2027, 1, 4)
 
 
 def test_an_unlisted_or_ambiguous_date_is_not_invented():

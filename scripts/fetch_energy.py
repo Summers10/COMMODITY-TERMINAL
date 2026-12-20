@@ -17,9 +17,11 @@ import io
 import json
 import os
 import sys
-import urllib.request
 
 import xlrd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from http_get import get_bytes  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "energy.json")
@@ -41,9 +43,7 @@ NG_STATS = "https://ir.eia.gov/ngs/ngsstats.xls"
 
 
 def get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=90) as resp:
-        return resp.read()
+    return get_bytes(url, timeout=90)
 
 
 def fnum(raw):
@@ -372,8 +372,17 @@ def main():
         except Exception as e:
             ngh = []
             print(f"NG history file not used ({e})", file=sys.stderr)
-        if ngh and ngh[-1][0] == ng["period"] and ngh[-1][1] != ng["value"]:
+        if not ngh:
+            kept = (previous.get("ng_storage") or {}).get("history") or []
+            if kept:
+                ngh = [list(row) for row in kept]
+                print("NG history kept from the previous saved file", file=sys.stderr)
+        if ngh and ng["period"] not in {row[0] for row in ngh}:
+            ngh.append([ng["period"], ng["value"]])
+        elif ngh and ngh[-1][0] == ng["period"] and ngh[-1][1] != ng["value"]:
             raise ValueError(f"NG history {ngh[-1]} != WNGSR {ng['value']}")
+        if len(ngh) < 200:
+            raise ValueError(f"natural gas history is too short ({len(ngh)})")
         ng["avg5_computed"] = None if not ngh else (
             None if same_week_avg5(ngh, ng["period"]) is None else round(same_week_avg5(ngh, ng["period"]))
         )

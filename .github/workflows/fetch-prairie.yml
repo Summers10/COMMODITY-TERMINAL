@@ -3,7 +3,9 @@ name: Fetch prairie crop reports
 on:
   schedule:
     # Weekly through the growing season. A missed week is caught by the next run.
-    - cron: '30 18 * * 2,5'
+    # Provincial reports usually land Tuesday or Thursday afternoon Eastern.
+    - cron: '30 18 * * 2,4,5'
+    - cron: '30 21 * * 2,4'
   workflow_dispatch: {}
   push:
     branches: [main]

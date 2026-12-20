@@ -46,16 +46,16 @@ Each source has its own workflow in `.github/workflows`. A failure in one leaves
 
 | Workflow | When it runs (UTC) | Files |
 | --- | --- | --- |
-| Fetch PSD and WASDE | 17:20, 19:20, and 21:20 on the 8th–13th (12:20, 2:20, and 4:20 p.m. Eastern in winter); 17:20 on the 15th and 20th. Noon Eastern release. Later passes the same day cover the PSD file and a delayed or skipped GitHub cron slot. | `data/psd_data.json`, `data/wheat_class.json` |
-| Fetch CFTC | 20:45 and 22:30 Friday, 15:30 Saturday, 20:45 Monday, 15:30 Tuesday. Friday 3:30 p.m. Eastern release. | `data/cftc_data.json` |
-| Fetch export sales | 13:45, 16:15, and 19:30 Thursday; 13:45 and 16:15 Friday. Thursday 8:30 a.m. Eastern release. | `data/export_sales.json`, `data/export_sales_history.json` |
-| Fetch weather | 11:15 and 16:15 daily. | `data/weather_data.json`, `data/weather_normals.json` |
-| Fetch EIA energy | 15:45, 20:45, and 22:15 on weekdays; 16:30 Monday and Thursday; 18:30 Saturday. Wednesday petroleum and Thursday gas. | `data/energy.json` |
-| Fetch CGC canola | 22:30 Thursday, 14:30 Friday, 16:30 Saturday, 15:30 Monday; 16:30 on the 20th and 27th for AAFC. | `data/cgc.json`, `data/sd.json`, `data/aafc/` |
-| Fetch cattle | 21:20 weekdays, 16:20 Friday, 18:20 Saturday, 16:30 Monday and Tuesday. | `data/cattle.json` |
-| Fetch crush and ethanol | 15:45 and 18:30 Wednesday to Friday; 16:30 on the 1st–4th. EIA weekly ethanol, then the NASS month. | `data/processing.json` |
-| Fetch crop progress | 21:30 Monday and 14:30 Tuesday for NASS; 16:30 Tuesday and Friday for Conab and FranceAgriMer. | `data/crop_progress.json` |
-| Fetch production shares | 16:40 on the 15th. NASS annual summary, StatCan, and Eurostat. | `data/region_shares.json` |
-| Fetch yield model | 17:10 on the 12th, after WASDE, and 18:00 Monday in season. | `data/yield_model.json` |
-| Fetch MPOB palm | 04:20 on the 10th–14th. | `data/palm.json` |
-| Fetch prairie crop reports | 18:30 Tuesday and Friday. Saskatchewan, Alberta, and Manitoba canola yield. | `data/prairie_crop_reports.json` |
+| Fetch PSD and WASDE | 17:20, 19:20, and 21:20 on the 8th–14th (12:20, 2:20, and 4:20 p.m. Eastern in winter); 17:20 on the 15th and 20th. Noon Eastern release. Later passes the same day cover the PSD file and a delayed or skipped GitHub cron slot. | `data/psd_data.json`, `data/wheat_class.json` |
+| Fetch CFTC | 20:50, 21:15, and 22:30 Wednesday and Friday; 20:50 Thursday; 15:30 Saturday; 20:50 Monday; 15:30 Tuesday. Wednesday and Friday 3:30 p.m. Eastern release. | `data/cftc_data.json` |
+| Fetch export sales | 13:45, 16:15, and 19:30 Thursday; 13:45 and 16:15 Friday; 13:45 Monday. Thursday 8:30 a.m. Eastern release. | `data/export_sales.json`, `data/export_sales_history.json` |
+| Fetch weather | 11:15, 16:15, and 21:15 daily. | `data/weather_data.json`, `data/weather_normals.json` |
+| Fetch EIA energy | 15:50, 17:20, and 20:45 Wednesday; 15:50 Thursday; 16:30 Monday; 18:30 Saturday. Wednesday 10:30 a.m. Eastern petroleum. | `data/energy.json` |
+| Fetch CGC canola | 21:20 Thursday, 14:30 Friday, 16:30 Saturday, 15:30 Monday; 17:20 and 21:20 on the 15th–25th for AAFC. | `data/cgc.json`, `data/sd.json`, `data/aafc/` |
+| Fetch cattle | 20:20 and 21:20 weekdays, 16:20 Friday, 18:20 Saturday, 16:30 Monday and Tuesday. Cattle on Feed is 3:00 p.m. Eastern. | `data/cattle.json` |
+| Fetch crush and ethanol | 15:50 and 18:30 Wednesday to Friday; 20:20 and 22:20 on the 1st–5th. EIA weekly ethanol, then the NASS month at 3:00 p.m. Eastern. | `data/processing.json` |
+| Fetch crop progress | 21:20 Monday and 14:30 Tuesday for NASS; 16:30 Tuesday and Friday for Conab and FranceAgriMer. | `data/crop_progress.json` |
+| Fetch production shares | 16:40 on the 15th–20th. NASS annual summary, StatCan, and Eurostat. | `data/region_shares.json` |
+| Fetch yield model | 18:40 on the 8th–14th, after WASDE, and 18:20 Monday in season. | `data/yield_model.json` |
+| Fetch MPOB palm | 04:50, 10:20, and 16:20 on the 10th–14th; 16:20 on the 15th. 12:30 Malaysia time is 04:30 UTC. | `data/palm.json` |
+| Fetch prairie crop reports | 18:30 Tuesday, Thursday, and Friday; 21:30 Tuesday and Thursday. Saskatchewan, Alberta, and Manitoba canola yield. | `data/prairie_crop_reports.json` |

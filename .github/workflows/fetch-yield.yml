@@ -3,8 +3,8 @@ name: Fetch yield model
 on:
   schedule:
     # After the usual WASDE week, and a Monday check while crop ratings are out.
-    - cron: '10 17 12 * *'
-    - cron: '0 18 * * 1'
+    - cron: '40 18 8-14 * *'
+    - cron: '20 18 * * 1'
   workflow_dispatch: {}
   push:
     branches: [main]

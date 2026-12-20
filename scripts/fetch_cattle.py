@@ -22,9 +22,9 @@ UA = {"User-Agent": "Mozilla/5.0"}
 
 
 def get(url, timeout=40):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read()
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from http_get import get_bytes
+    return get_bytes(url, timeout=timeout, headers=UA)
 
 
 def num(raw):

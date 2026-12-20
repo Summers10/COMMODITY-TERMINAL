@@ -2,13 +2,15 @@ name: Fetch CGC canola
 
 on:
   schedule:
-    - cron: '30 22 * * 4'
+    # Grain Statistics Weekly is Thursday afternoon Eastern.
+    # 21:20 UTC is 4:20 p.m. EST / 5:20 p.m. EDT.
+    - cron: '20 21 * * 4'
     - cron: '30 14 * * 5'
     - cron: '30 16 * * 6'
     - cron: '30 15 * * 1'
-    # AAFC's monthly outlook usually lands in the second half of the month.
-    - cron: '30 16 20 * *'
-    - cron: '30 16 27 * *'
+    # AAFC's monthly outlook is around noon Eastern, typically the 15th–25th.
+    - cron: '20 17 15-25 * *'
+    - cron: '20 21 15-25 * *'
   workflow_dispatch: {}
   push:
     branches: [main]

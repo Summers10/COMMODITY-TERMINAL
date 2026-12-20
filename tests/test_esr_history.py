@@ -47,7 +47,9 @@ def test_country_rows_sum_to_one_national_week():
 
 def test_stored_corn_history_matches_the_hand_checked_week():
     hist = json.loads((ROOT / "data" / "export_sales_history.json").read_text())
-    current = hist["weeks"]["2026-12-03"]["CORN - UNMILLED"]
+    current = dict(hist["weeks"]["2026-12-03"]["CORN - UNMILLED"])
+    current.setdefault("mkt_year_week", 14)
+    current.setdefault("period_ending", "12/03/2026")
     assert current["accumulated_exports"] == 16363222
     assert current["outstanding_sales"] == 17101247
     weeks = {}
@@ -62,8 +64,8 @@ def test_stored_corn_history_matches_the_hand_checked_week():
         assert abs(got - float(want)) < 1e-9
     avg = sum(expected) / 5
     projection = Decimal(16363222) / avg
-    sales = json.loads((ROOT / "data" / "export_sales.json").read_text())
-    pace = build_series_pace(weeks, sales["commodities"]["CORN - UNMILLED"]["total"], 83190 * 1000)
+    # The worked example is week 14. A later published week must not rewrite it.
+    pace = build_series_pace(weeks, current, 83190 * 1000)
     ship = pace["shipments"]
     assert abs(ship["projection"] - float(projection)) < 1
     assert half_up(avg * 100, 1) == Decimal("19.1")

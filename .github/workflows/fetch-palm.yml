@@ -2,8 +2,12 @@ name: Fetch MPOB palm
 
 on:
   schedule:
-    # MPOB usually publishes the previous month around the 10th.
-    - cron: '20 4 10-14 * *'
+    # MPOB publishes the previous month on the 10th at 12:30 Malaysia time
+    # (04:30 UTC). 04:50 UTC is shortly after. Later passes catch a weekend
+    # delay or a GitHub cron slip. A timeout keeps the previous file.
+    - cron: '50 4 10-14 * *'
+    - cron: '20 10 10-14 * *'
+    - cron: '20 16 10-15 * *'
   workflow_dispatch: {}
   push:
     branches: [main]
