@@ -156,7 +156,7 @@ def test_exports_tables_render_corn_and_soybean_rows():
                 )
                 corn = _export_rows(page)
                 assert corn["rows"] >= 8 and corn["digits"]
-                page.locator("#comm-exports .demand-items").get_by_role("button", name="Ethanol", exact=True).click()
+                page.locator("#comm-exports .demand-items").get_by_role("button", name="Ethanol (EIA)", exact=True).click()
                 page.wait_for_selector("#comm-exports .demand-view[data-item='ethanol'][data-mode='table']:not(.is-off) tbody tr")
 
                 page.evaluate(
