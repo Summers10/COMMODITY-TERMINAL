@@ -92,3 +92,7 @@ def test_demand_panel_is_one_toggle_per_commodity():
     assert "label:'Deliveries'" in desk and "label:'Domestic'" in desk and "label:'Stocks'" in desk
     assert "label:'CGC'" not in desk
     assert "appendCanolaWeekly" not in page
+    assert 'panel-title">Demand</span>${lineToggle}${sliceToggle}<span class="hdr-end">' in desk
+    assert 'hdr-end">${lineToggle}' not in desk
+    assert 'panel-title">MPOB Malaysia</span>${toggle}<span class="hdr-end">${prov}' in desk
+    assert 'hdr-end">${toggle}${prov}' not in desk
