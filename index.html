@@ -27,20 +27,19 @@ body.light{
   --amber:#B8720A;--green:#0E7A3A;--red:#C4302B;
   --th-bg:#F2F3F6;--section-bg:#ECEDF0;--row-alt:#F7F8FA;--row-latest:#FFF3DC;--grp-line:#9AA1AD;--sig-split:#1A1D24;--ref-color:#5b6f94;--ref-bg:rgba(91,111,148,.07);
 }
-/* Every page title bar is this one row. Controls sit under it, so a stamp cannot change the height. */
+/* Every page title bar is this one row. The Fundamentals commodity selector sits in that row. */
 .page-topbar{position:sticky;top:0;z-index:10;box-sizing:border-box;height:48px;min-height:48px;max-height:48px;padding:0 20px;border-bottom:1px solid var(--amber);background:var(--bg);display:flex;align-items:center;gap:16px;flex-wrap:nowrap;overflow:hidden;max-width:100%}
-.page-topbar h1{font-size:18px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);white-space:nowrap;line-height:1}
-.page-stamp{margin-left:auto;font-size:13px;font-weight:600;color:var(--text3);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.page-topbar h1{font-size:18px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);white-space:nowrap;line-height:1;flex:0 0 auto}
+.page-stamp{margin-left:auto;font-size:13px;font-weight:600;color:var(--text3);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto}
 .print-toggle{flex:0 0 auto;margin-left:14px;background:none;border:none;padding:0;color:var(--text3);font:600 13px 'Courier New',Courier,monospace;letter-spacing:.04em;cursor:pointer}
 .print-toggle:hover,.print-toggle[aria-pressed="true"]{color:var(--text2)}
 #page-tabs{flex-wrap:nowrap;max-width:100%}
-/* Commodity row sticks flush under the 48px page bar. It stays in flow, so sticking does not shift layout. */
-#usda-tools{position:sticky;top:48px;z-index:9;background:var(--bg);width:100%;margin:0;padding:0}
-#usda-tools-inner{max-width:1280px;margin:0 auto;padding:12px 22px 0;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
-#comm-toggle{flex-wrap:wrap;max-width:100%}
+#topbar{gap:12px}
+#topbar #comm-toggle{flex:0 0 auto;flex-wrap:nowrap;max-width:none}
+#topbar #comm-toggle .tbtn{padding:0 7px;height:34px;line-height:32px;font-size:13px;letter-spacing:.04em;white-space:nowrap;box-sizing:border-box}
 #usda-page #root,
 #usda-page .sec-hdr,
-#usda-page .panel{scroll-margin-top:calc(48px + var(--comm-bar, 0px))}
+#usda-page .panel,
 #cftc-page .panel,#summary-page .panel,#summary-page .sec-hdr{scroll-margin-top:48px}
 #conv-label{font-size:13px;color:var(--text3);letter-spacing:.04em;white-space:nowrap}
 .toggle{display:flex;border:1px solid var(--border2);border-radius:3px;overflow:hidden}
@@ -218,12 +217,8 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
 <div id="usda-page">
 <div id="topbar" class="page-topbar">
   <h1>Fundamentals</h1>
-  <div id="meta" class="page-stamp"></div>
-</div>
-<div id="usda-tools">
-  <div id="usda-tools-inner">
   <div class="toggle" id="comm-toggle"></div>
-  </div>
+  <div id="meta" class="page-stamp"></div>
 </div>
 <div id="unit-toggle-hold">
   <div class="toggle" id="unit-toggle">
@@ -2019,13 +2014,7 @@ function wireUsda(root){
   });
 }
 
-function syncCommBar(){
-  const bar = document.getElementById('usda-tools');
-  if(!bar) return;
-  document.documentElement.style.setProperty('--comm-bar', bar.offsetHeight+'px');
-}
 function scrollToCommodity(){
-  syncCommBar();
   const root = document.getElementById('root');
   if(!root) return;
   void document.documentElement.offsetHeight;
@@ -2040,7 +2029,6 @@ function initToggles(){
     render();
     scrollToCommodity();
   }));
-  syncCommBar();
 
   const ut = document.getElementById('unit-toggle');
   ut.querySelectorAll('.tbtn').forEach(b=>{
@@ -2349,7 +2337,6 @@ fetch('data/psd_data.json')
     updateUsdaMeta();
     initToggles();
     render();
-    syncCommBar();
     if(typeof loadPaceExtras==='function') loadPaceExtras();
     usdaReady = true;
     if(typeof checkSummaryReady === 'function') checkSummaryReady();
@@ -4536,7 +4523,6 @@ function openPage(page, comm){
   if(page==='cattle' && typeof ensureCattle==='function') ensureCattle();
   if(page==='cftc' && typeof fitCftcTable==='function') fitCftcTable();
 }
-window.addEventListener('resize', function(){ if(typeof syncCommBar==='function') syncCommBar(); });
 setTimeout(function(){
   if((location.hash||'').replace(/^#/,'')==='exports'){
     try{ history.replaceState(null, '', location.pathname+location.search); }catch(e){}

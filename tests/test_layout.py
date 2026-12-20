@@ -75,7 +75,10 @@ def test_balance_sheet_columns_and_table_top_do_not_move():
                 page.locator("button.page-tab[data-page=cftc]").click()
                 page.wait_for_selector("#cftc-topbar")
                 cftc = page.locator("#cftc-topbar").bounding_box()
-                assert fund["height"] == cftc["height"] == 48
+                page.locator("button.page-tab[data-page=summary]").click()
+                page.wait_for_selector("#summary-topbar")
+                data = page.locator("#summary-topbar").bounding_box()
+                assert fund["height"] == cftc["height"] == data["height"] == 48
                 page.locator("button.page-tab[data-page=usda]").click()
                 page.wait_for_selector("#balance-sheet table")
 
@@ -264,10 +267,11 @@ def test_every_data_panel_header_has_an_as_of():
 
 def test_unit_toggle_sits_in_the_supply_and_demand_header():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
-    tools = page.split('id="usda-tools"', 1)[1].split('id="unit-toggle-hold"', 1)[0]
-    assert "unit-toggle" not in tools
-    assert 'id="comm-toggle"' in tools
+    top = page.split('id="topbar"', 1)[1].split('id="unit-toggle-hold"', 1)[0]
+    assert "unit-toggle" not in top
+    assert 'id="comm-toggle"' in top
     assert 'id="unit-toggle"' in page
+    assert 'id="usda-tools"' not in page
     pytest.importorskip("playwright")
     from playwright.sync_api import sync_playwright
 
@@ -282,12 +286,12 @@ def test_unit_toggle_sits_in_the_supply_and_demand_header():
                 page.wait_for_selector("#balance-sheet .sec-hdr")
                 placed = page.evaluate(
                     """() => {
-                      const tools = document.getElementById('usda-tools');
+                      const top = document.getElementById('topbar');
                       const hdr = document.querySelector('#balance-sheet .sec-hdr');
                       const toggle = document.getElementById('unit-toggle');
                       const headers = [...document.querySelectorAll('#root .sec-hdr, #comm-exports .sec-hdr, #comm-weather .sec-hdr')];
                       return {
-                        inTools: !!(tools && tools.contains(toggle)),
+                        inTools: !!(top && top.contains(toggle)),
                         inHeader: !!(hdr && toggle && hdr.contains(toggle)),
                         hdrH: Math.round(hdr.getBoundingClientRect().height),
                         heights: headers.map(el => Math.round(el.getBoundingClientRect().height)),
@@ -310,10 +314,10 @@ def test_unit_toggle_sits_in_the_supply_and_demand_header():
         httpd.shutdown()
 
 
-def test_commodity_selector_sticks_under_the_header():
+def test_commodity_selector_sits_in_the_fundamentals_header():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert "position:sticky;top:48px;z-index:9" in page
-    assert "scroll-margin-top:calc(48px + var(--comm-bar, 0px))" in page
+    assert 'id="usda-tools"' not in page
+    assert "scroll-margin-top:48px" in page
     pytest.importorskip("playwright")
     from playwright.sync_api import sync_playwright
 
@@ -326,47 +330,101 @@ def test_commodity_selector_sticks_under_the_header():
                 page.add_init_script("sessionStorage.setItem('pw-ok','1')")
                 page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
                 page.wait_for_selector("#comm-toggle .tbtn")
+                page.evaluate("() => setGlobalTheme('dark')")
+
+                def header_fit():
+                    return page.evaluate(
+                        """() => {
+                          const head = document.getElementById('topbar');
+                          const title = head.querySelector('h1');
+                          const toggle = document.getElementById('comm-toggle');
+                          const meta = document.getElementById('meta');
+                          const buttons = [...toggle.querySelectorAll('.tbtn')];
+                          const hb = head.getBoundingClientRect();
+                          const tb = title.getBoundingClientRect();
+                          const gb = toggle.getBoundingClientRect();
+                          const mb = meta.getBoundingClientRect();
+                          const first = buttons[0].getBoundingClientRect();
+                          const last = buttons[buttons.length - 1].getBoundingClientRect();
+                          return {
+                            inHeader: head.contains(toggle),
+                            labels: buttons.map(b => b.textContent.trim()),
+                            barH: Math.round(hb.height),
+                            btnH: Math.round(first.height),
+                            wrap: buttons.some(b => Math.abs(b.getBoundingClientRect().top - first.top) > 1),
+                            titleRight: tb.right,
+                            toggleLeft: gb.left,
+                            toggleRight: gb.right,
+                            metaLeft: mb.left,
+                            lastRight: last.right,
+                            metaRight: mb.right,
+                            metaText: meta.textContent.trim(),
+                            metaClipped: meta.scrollWidth > meta.clientWidth + 1,
+                            overflow: head.scrollWidth > head.clientWidth + 1,
+                            scroll: document.documentElement.scrollWidth <= 1280,
+                            rootTop: Math.round(document.getElementById('root').getBoundingClientRect().top),
+                            active: document.querySelector('#comm-toggle .tbtn.active').textContent.trim()
+                          };
+                        }"""
+                    )
+
+                fit = header_fit()
+                assert fit["inHeader"] is True
+                assert fit["labels"] == ["Wheat", "Corn", "Soybeans", "Canola", "Oats", "Meal", "Vegoils", "Cotton", "Coffee", "Sugar", "Energy", "Livestock"]
+                assert fit["barH"] == 48
+                assert fit["btnH"] >= 32
+                assert fit["wrap"] is False
+                assert fit["toggleLeft"] >= fit["titleRight"] + 8
+                assert fit["metaLeft"] >= fit["toggleRight"] + 8
+                assert fit["metaRight"] <= 1280
+                assert fit["lastRight"] <= fit["metaLeft"]
+                assert fit["metaText"].startswith("USDA PSD and WASDE")
+                assert fit["metaClipped"] is False
+                assert fit["overflow"] is False
+                assert fit["scroll"] is True
+
                 header = page.locator("#topbar").bounding_box()
                 assert header["height"] == 48
                 page.evaluate("() => window.scrollTo(0, document.body.scrollHeight)")
                 page.wait_for_timeout(100)
                 stuck = page.evaluate(
                     """() => {
-                      const bar = document.getElementById('usda-tools');
                       const head = document.getElementById('topbar');
                       const hb = head.getBoundingClientRect();
-                      const bb = bar.getBoundingClientRect();
-                      const bg = getComputedStyle(bar).backgroundColor;
+                      const bg = getComputedStyle(head).backgroundColor;
                       return {
                         headTop: Math.round(hb.top),
-                        headBottom: Math.round(hb.bottom),
-                        barTop: Math.round(bb.top),
-                        z: getComputedStyle(bar).zIndex,
+                        z: getComputedStyle(head).zIndex,
                         bg,
+                        inHeader: head.contains(document.getElementById('comm-toggle')),
                         scroll: document.documentElement.scrollWidth <= document.documentElement.clientWidth
                       };
                     }"""
                 )
                 assert stuck["headTop"] == 0
-                assert stuck["barTop"] == stuck["headBottom"]
-                assert stuck["z"] == "9"
+                assert stuck["z"] == "10"
                 assert stuck["bg"] not in ("rgba(0, 0, 0, 0)", "transparent")
+                assert stuck["inHeader"] is True
                 assert stuck["scroll"]
+
+                page.evaluate("() => window.scrollTo(0, 0)")
+                page.wait_for_timeout(50)
+                wheat = header_fit()
                 page.locator("#comm-toggle").get_by_role("button", name="Canola", exact=True).click()
                 page.wait_for_selector("#canada-source")
-                placed = page.evaluate(
-                    """() => {
-                      const root = document.getElementById('root');
-                      const bar = document.getElementById('usda-tools');
-                      return {
-                        rootTop: Math.round(root.getBoundingClientRect().top),
-                        barBottom: Math.round(bar.getBoundingClientRect().bottom),
-                        active: document.querySelector('#comm-toggle .tbtn.active').textContent.trim()
-                      };
-                    }"""
-                )
-                assert placed["active"] == "Canola"
-                assert abs(placed["rootTop"] - placed["barBottom"]) <= 2
+                canola = header_fit()
+                assert canola["active"] == "Canola"
+                assert canola["barH"] == wheat["barH"]
+                assert canola["btnH"] == wheat["btnH"]
+                assert canola["wrap"] is False
+                assert canola["scroll"] is True
+                page.locator("#comm-toggle").get_by_role("button", name="Livestock", exact=True).click()
+                page.wait_for_timeout(200)
+                livestock = header_fit()
+                assert livestock["active"] == "Livestock"
+                assert livestock["barH"] == wheat["barH"]
+                assert livestock["wrap"] is False
+                assert livestock["scroll"] is True
             finally:
                 browser.close()
     finally:
