@@ -2405,7 +2405,7 @@ fetch('data/psd_data.json')
 .cftc-table tr.cftc-sel td{background-image:linear-gradient(rgba(245,166,35,.13),rgba(245,166,35,.13))}
 .cftc-table tr.cftc-sel td:first-child{box-shadow:inset 3px 0 0 var(--amber);color:var(--amber)}
 #cftc-chart{margin-top:30px;border-top:2px solid var(--amber);padding-top:14px}
-.cot-embed{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--border2)}
+.cot-embed{margin:0}
 .cot-embed .cftc-chart-title,.cot-embed .cftc-legend,.cot-embed .cftc-chart-title small{font-size:13px}
 .cof-hd,.cof-src,.cof-legend{font-size:13px;font-family:'Courier New',Courier,monospace}
 .cftc-chart-hdr{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-bottom:12px}
@@ -2443,13 +2443,11 @@ fetch('data/psd_data.json')
 .cftc-print-sec td{font-weight:800;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding-top:8px;border-bottom:none}
 .cal-table{border:1px solid var(--border2);background:var(--bg)}
 #comm-weather,#comm-weather .panel,#comm-weather .tbl-wrap,#comm-weather .weather-table,#comm-weather .cond-table{width:100%;max-width:100%}
-.wx-cond-stack{display:grid;min-width:0}
-.wx-cond-stack>.wx-cond-view{grid-area:1/1;min-width:0}
-.wx-cond-view.is-off{visibility:hidden}
+.wx-cond-stack{min-width:0}
+.wx-cond-view.is-off{display:none}
 .wx-meta.is-off{display:none}
-.cal-cot-stack{display:grid;min-width:0}
-.cal-cot-stack>.cal-cot-view{grid-area:1/1;min-width:0}
-.cal-cot-view.is-off{visibility:hidden}
+.cal-cot-stack{min-width:0}
+.cal-cot-view.is-off{display:none}
 .cal-cot-meta.is-off{display:none}
 #cal-cot-toggle .tbtn:disabled{opacity:.4;cursor:default;color:var(--text3)}
 #cal-cot-toggle .tbtn:disabled:hover{color:var(--text3)}
@@ -3644,25 +3642,22 @@ const COT_FOR = {
 function cotSlot(comm){
   const codes = COT_FOR[comm] || [];
   if(!codes.length) return '';
-  return `<div id="cot-table"></div><div id="cot-embed" class="cot-embed" data-codes="${codes.join(',')}"></div>`;
+  return `<div id="cot-embed" class="cot-embed" data-codes="${codes.join(',')}"></div>`;
 }
 function renderCotEmbed(){
   const box = document.getElementById('cot-embed');
-  const table = document.getElementById('cot-table');
   if(!box) return;
   const codes = (box.dataset.codes||'').split(',').filter(Boolean);
   if(!CFTC_DATA || !CFTC_DATA.codes || !codes.length){
-    if(table) table.innerHTML = `<p class="legend-line">${CFTC_DATA ? na() : 'Loading…'}</p>`;
+    box.innerHTML = `<p class="legend-line">${CFTC_DATA ? na() : 'Loading…'}</p>`;
     return;
   }
   const all = typeof cftcProductList==='function' ? cftcProductList() : [];
   const list = codes.map(code=>all.find(e=>e.code===code)).filter(Boolean);
   if(!list.length){
-    box.innerHTML = '';
-    if(table) table.innerHTML = `<p class="legend-line">${na()}</p>`;
+    box.innerHTML = `<p class="legend-line">${na()}</p>`;
     return;
   }
-  if(table && typeof buildCftcCommodityTable==='function') table.innerHTML = buildCftcCommodityTable(codes);
   const meta = document.querySelector('.cal-cot-meta[data-view="cftc"] .asof');
   const when = cotAsOf(codes);
   if(meta && when) meta.textContent = 'As of '+when;
@@ -3671,11 +3666,6 @@ function renderCotEmbed(){
   box._cot.years = 2;
   if(!list.some(e=>e.code===box._cot.selected)) box._cot.selected = list[0].code;
   if(typeof renderCftcChart==='function') renderCftcChart(box);
-  if(table) table.querySelectorAll('tr.cftc-click').forEach(tr=>tr.addEventListener('click', ()=>{
-    box._cot.selected = tr.dataset.code;
-    table.querySelectorAll('tr.cftc-click').forEach(row=>row.classList.toggle('cftc-sel', row.dataset.code===tr.dataset.code));
-    if(typeof renderCftcChart==='function') renderCftcChart(box);
-  }));
 }
 function commodityCalendarHtml(comm){
   const map = {Wheat:'Wheat', Corn:'Corn', Soybeans:'Soybeans', 'Rapeseed/Canola':'Canola', Cotton:'Cotton', Coffee:'Coffee', Sugar:'Sugar', Cocoa:'Cocoa', Oats:'Oats'};
@@ -3720,7 +3710,7 @@ function calCotPanelHtml(comm){
   const cotNote = hasCot ? provMark([
     'CFTC Disaggregated, futures and options combined.',
     'Managed Money net position, week change, and open interest for this commodity.',
-    'Click a row to chart that contract.'
+    'The arrows step through this commodity’s contracts. The full CFTC table is on the CFTC tab.'
   ], null, cotWhen) : '';
   const calDis = hasCal ? '' : ` disabled title="Not available"`;
   const cotDis = hasCot ? '' : ` disabled title="Not available"`;
