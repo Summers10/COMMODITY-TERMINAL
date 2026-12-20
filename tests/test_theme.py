@@ -1,4 +1,4 @@
-"""Dark mode uses the Deep Slate palette, and light-mode colours stay put."""
+"""Dark mode uses the Deep Slate palette, and light mode uses a high-contrast bronze accent."""
 from __future__ import annotations
 
 import re
@@ -38,7 +38,7 @@ LIGHT = {
     "--text2": "#3A3F4A",
     "--text3": "#6B7280",
     "--na": "#8b909a",
-    "--amber": "#B8720A",
+    "--amber": "#9A5B00",
     "--green": "#0E7A3A",
     "--red": "#C4302B",
     "--th-bg": "#F2F3F6",
@@ -69,22 +69,39 @@ def test_dark_mode_uses_the_deep_slate_palette():
     assert "#000" not in _block("body.dark{")
 
 
-def test_light_mode_colours_are_unchanged():
+def test_light_mode_uses_the_high_contrast_palette():
     values = _vars(_block("body.light{"))
     for name, expected in LIGHT.items():
         assert values[name].strip() == expected, (name, values[name])
+    assert "#f5a623" not in _block("body.light{").lower()
+    assert "#B8720A" not in _block("body.light{")
 
 
 def test_chrome_backgrounds_follow_theme_variables():
     gate = PAGE.split('id="pw-gate"', 1)[1].split(">", 1)[0]
+    assert "background:var(--bg)" in gate
+    assert "background:#000" not in gate
+    assert "#site-header{padding:14px 20px;border-bottom:1px solid var(--amber);background:var(--bg)" in PAGE
+    assert "#page-tabs{display:flex;align-items:center;border-bottom:2px solid var(--amber);background:var(--bg)}" in PAGE
+    assert "#site-header h1{" in PAGE and "color:var(--amber)" in PAGE.split("#site-header h1{", 1)[1].split("}", 1)[0]
+    assert ".page-tab.active{color:var(--amber)}" in PAGE
+    assert ".global-theme-btn.active{background:var(--amber);color:#000}" in PAGE
+    assert "body.light .global-theme-btn.active{color:#FFFFFF}" in PAGE
+    assert "body.light .tbtn.active{color:#FFFFFF}" in PAGE
     header = PAGE.split('id="site-header"', 1)[1].split(">", 1)[0]
     tabs = PAGE.split('id="page-tabs"', 1)[1].split(">", 1)[0]
-    assert "background:var(--bg)" in gate
-    assert "background:var(--bg)" in header
-    assert "background:var(--bg)" in tabs
-    assert "background:#000" not in gate
+    assert "#f5a623" not in header
+    assert "#f5a623" not in tabs
     assert "background:#000" not in header
     assert "background:#000" not in tabs
+
+
+def test_light_mode_never_hardcodes_dark_gold():
+    dark = _block("body.dark{")
+    rest = PAGE.replace("body.dark{" + dark + "}", "", 1)
+    assert "#f5a623" not in rest.lower()
+    assert "#f5a623" in dark.lower()
+    assert PAGE.lower().count("#f5a623") == 1
 
 
 def test_repo_has_no_jet_black_backgrounds():
@@ -170,6 +187,131 @@ def test_dark_and_light_chrome_paint_the_theme_background():
                 light_bg = "rgb(255, 255, 255)"
                 for sel in ("body", "#site-header", "#page-tabs", "#cftc-topbar"):
                     assert _rgb(page, sel) == light_bg, (sel, _rgb(page, sel))
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def _lin(channel: float) -> float:
+    value = channel / 255
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def _luminance(rgb: str) -> float:
+    parts = [float(n) for n in re.findall(r"[\d.]+", rgb)[:3]]
+    red, green, blue = (_lin(n) for n in parts)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def _contrast(fg: str, bg: str) -> float:
+    lighter, darker = sorted((_luminance(fg), _luminance(bg)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+LIGHT_ACCENT = "rgb(154, 91, 0)"
+DARK_GOLD = "rgb(245, 166, 35)"
+WHITE = "rgb(255, 255, 255)"
+BLACK = "rgb(0, 0, 0)"
+
+
+def test_light_and_dark_accents_keep_strong_contrast():
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    httpd = _server()
+    script = """() => {
+      const pick = (sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return null;
+        const style = getComputedStyle(el);
+        return {color: style.color, background: style.backgroundColor, borderBottom: style.borderBottomColor, borderTop: style.borderTopColor};
+      };
+      return {
+        title: pick('#site-header h1'),
+        header: pick('#site-header'),
+        tabs: pick('#page-tabs'),
+        activeTab: pick('#page-tabs .page-tab.active'),
+        lightToggle: pick('.global-theme-btn[data-t="light"]'),
+        darkToggle: pick('.global-theme-btn[data-t="dark"]'),
+        pageTitle: pick('#topbar h1, #cftc-topbar h1, #summary-topbar h1'),
+        section: pick('.sec-hdr'),
+        commodity: pick('#comm-toggle .tbtn.active'),
+        unit: pick('#unit-toggle .tbtn.active'),
+        panelToggle: pick('#balance-toggle .tbtn.active'),
+        body: getComputedStyle(document.body).backgroundColor,
+        amber: getComputedStyle(document.body).getPropertyValue('--amber').trim()
+      };
+    }"""
+    try:
+        with sync_playwright() as playwright:
+            browser = _launch(playwright)
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script("sessionStorage.setItem('pw-ok','1')")
+                page.goto(
+                    f"http://127.0.0.1:{httpd.server_address[1]}/index.html",
+                    wait_until="networkidle",
+                )
+                page.wait_for_selector("#balance-sheet table")
+                page.wait_for_selector("#unit-toggle .tbtn.active")
+
+                def assert_light(label, sample):
+                    assert sample["amber"].lower() == "#9a5b00", (label, sample["amber"])
+                    assert sample["title"]["color"] == LIGHT_ACCENT, (label, sample["title"])
+                    assert sample["activeTab"]["color"] == LIGHT_ACCENT, (label, sample["activeTab"])
+                    assert sample["pageTitle"]["color"] == LIGHT_ACCENT, (label, sample["pageTitle"])
+                    assert sample["header"]["borderBottom"] == LIGHT_ACCENT, (label, sample["header"])
+                    assert sample["tabs"]["borderBottom"] == LIGHT_ACCENT, (label, sample["tabs"])
+                    assert sample["lightToggle"]["background"] == LIGHT_ACCENT, (label, sample["lightToggle"])
+                    assert sample["lightToggle"]["color"] == WHITE, (label, sample["lightToggle"])
+                    for key in ("title", "activeTab", "pageTitle"):
+                        ratio = _contrast(sample[key]["color"], sample["body"])
+                        assert ratio >= 4.5, (label, key, ratio, sample[key])
+                    toggle_ratio = _contrast(sample["lightToggle"]["color"], sample["lightToggle"]["background"])
+                    assert toggle_ratio >= 4.5, (label, "LIGHT toggle", toggle_ratio)
+                    blob = str(sample).lower()
+                    assert "245, 166, 35" not in blob, (label, sample)
+                    assert "#f5a623" not in blob, (label, sample)
+
+                light = page.evaluate(script)
+                assert_light("fundamentals", light)
+                assert light["section"]["color"] == LIGHT_ACCENT
+                assert light["commodity"]["background"] == LIGHT_ACCENT
+                assert light["commodity"]["color"] == WHITE
+                assert _contrast(light["commodity"]["color"], light["commodity"]["background"]) >= 4.5
+                assert light["unit"]["background"] == LIGHT_ACCENT
+                assert light["unit"]["color"] == WHITE
+                assert light["panelToggle"]["background"] == LIGHT_ACCENT
+                assert light["panelToggle"]["color"] == WHITE
+                assert _contrast(light["section"]["color"], light["body"]) >= 4.5
+
+                page.locator("button.page-tab[data-page=cftc]").click()
+                page.wait_for_selector("#cftc-topbar h1")
+                cftc = page.evaluate(script)
+                assert_light("cftc", cftc)
+                assert page.locator("#cftc-topbar h1").inner_text().strip().upper() == "CFTC COMMITMENT OF TRADERS"
+
+                page.locator("button.page-tab[data-page=summary]").click()
+                page.wait_for_selector("#summary-topbar h1")
+                data = page.evaluate(script)
+                assert_light("data", data)
+
+                page.locator('.global-theme-btn[data-t="dark"]').click()
+                page.wait_for_function("() => document.body.classList.contains('dark')")
+                page.locator("button.page-tab[data-page=usda]").click()
+                page.wait_for_selector("#topbar h1")
+                dark = page.evaluate(script)
+                assert dark["amber"].lower() == "#f5a623"
+                assert dark["title"]["color"] == DARK_GOLD
+                assert dark["activeTab"]["color"] == DARK_GOLD
+                assert dark["pageTitle"]["color"] == DARK_GOLD
+                assert dark["darkToggle"]["background"] == DARK_GOLD
+                assert dark["darkToggle"]["color"] == BLACK
+                assert dark["commodity"]["background"] == DARK_GOLD
+                assert dark["commodity"]["color"] == BLACK
+                assert dark["header"]["borderBottom"] == DARK_GOLD
             finally:
                 browser.close()
     finally:
