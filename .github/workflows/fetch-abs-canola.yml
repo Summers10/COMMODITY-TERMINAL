@@ -1,0 +1,53 @@
+name: Fetch ABS canola exports
+
+on:
+  schedule:
+    # ABS International Trade in Goods is monthly. The detailed exports file
+    # is updated after that release, often around the middle of the month.
+    - cron: '40 18 8-16 * *'
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fetch-abs-canola.yml'
+      - 'scripts/fetch_abs_canola.py'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: fetch-abs-canola
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: ABS canola exports
+        id: fetch
+        run: python scripts/fetch_abs_canola.py
+      - name: Build signals
+        if: steps.fetch.outcome == 'success'
+        run: python scripts/build_signals.py
+      - name: Trust audit
+        id: trust
+        if: steps.fetch.outcome == 'success'
+        run: python -m pytest -q tests
+      - name: Commit
+        id: commit
+        if: steps.trust.outcome == 'success' && github.ref == 'refs/heads/main'
+        run: bash scripts/commit_fetch.sh "Update ABS canola exports $(date -u +%Y-%m-%dT%H:%MZ)" data/abs_canola.json
+      - name: Publish the data commit
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main
+# Manual run.

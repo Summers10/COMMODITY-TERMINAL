@@ -24,9 +24,9 @@ A cell older than its cadence (WASDE and AAFC 45 days, the monthly Cattle on Fee
 
 ## Pages
 
-- Fundamentals opens first. The crop calendar and the monthly seasonal scores are at the top. One supply-and-demand table switches among World, the major exporters, and each origin. Export sales for that commodity sit underneath, then the processing table where one is published (soybean crush, soybean oil and meal, corn for ethanol), then crop progress for the United States, Brazil, and France, then the weather for its regions. Canola can switch the Canada sheet between USDA and CGC, and the CGC weekly table stays on the page. Canola crush stays on the CGC sheet.
+- Fundamentals opens first. The crop calendar, including the monthly seasonal scores, shares one panel with the CFTC COT table for that commodity. One supply-and-demand table switches among World, the major exporters, and each origin. Demand sits underneath as tables only: export sales, and processing where one is published (soybean crush, soybean oil and meal, corn for ethanol). Canola demand switches between CGC weekly exports and ABS monthly canola exports. Then the weather for its regions. Canola can switch the Canada sheet between USDA and CGC, and the CGC weekly table stays on the page. Canola crush stays on the CGC sheet. Vegoils shows the MPOB month-over-month table, one metric at a time.
 - CFTC
-- Data is the last tab: the freshness table and the typed seasonal scores.
+- Data sits on the top right, immediately left of the dark/light toggle: the freshness table and the typed seasonal scores.
 
 The Livestock sheet shows Cattle on Feed, Quarterly Hogs and Pigs, lean-hog and cattle seasonals, and CFTC positioning for live cattle, feeder cattle, and lean hogs.
 
@@ -60,3 +60,4 @@ Each source has its own workflow in `.github/workflows`. A failure in one leaves
 | Fetch yield model | 18:40 on the 8th–14th, after WASDE, and 18:20 Monday in season. | `data/yield_model.json` |
 | Fetch MPOB palm | 04:50, 10:20, and 16:20 on the 10th–14th; 16:20 on the 15th. 12:30 Malaysia time is 04:30 UTC. | `data/palm.json` |
 | Fetch prairie crop reports | 18:30 Tuesday, Thursday, and Friday; 21:30 Tuesday and Thursday. Saskatchewan, Alberta, and Manitoba canola yield. | `data/prairie_crop_reports.json` |
+| Fetch ABS canola exports | 18:40 on the 8th–16th. | `data/abs_canola.json` |

@@ -21,6 +21,7 @@ function shareCell(comm, region){
 
 let CROP_PROGRESS = null;
 let PALM = null;
+let ABS_CANOLA = null;
 let processingState = 'idle';
 
 function deskLoad(){
@@ -30,12 +31,14 @@ function deskLoad(){
     fetch('data/processing.json').then(r=>r.ok?r.json():null).catch(()=>null),
     fetch('data/crop_progress.json').then(r=>r.ok?r.json():null).catch(()=>null),
     fetch('data/yield_model.json').then(r=>r.ok?r.json():null).catch(()=>null),
-    fetch('data/palm.json').then(r=>r.ok?r.json():null).catch(()=>null)
+    fetch('data/palm.json').then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch('data/abs_canola.json').then(r=>r.ok?r.json():null).catch(()=>null)
   ]).then(pair=>{
     PROCESSING = pair[0];
     CROP_PROGRESS = pair[1];
     YIELD_MODEL = pair[2];
     PALM = pair[3];
+    ABS_CANOLA = pair[4];
     processingState = (PROCESSING || CROP_PROGRESS) ? 'ready' : 'failed';
     if(typeof render==='function') render();
   });
@@ -268,6 +271,10 @@ function deskRunTable(points, header, startMonth, weekly, valueTitle){
   html += `</tbody></table>`;
   return html;
 }
+function deskWowClass(cur, prev){
+  if(cur==null || prev==null || isNaN(cur) || isNaN(prev) || Number(cur)===Number(prev)) return '';
+  return Number(cur)>Number(prev) ? 'cftc-up' : 'cftc-dn';
+}
 function demandRowsTable(rows, periodHeader, unit){
   let html = `<table class="term-table exp-table">${fitColgroup([1.45,1.05,1,1.15,1.15,1.05])}<thead><tr>`;
   html += `<th>${periodHeader}</th><th>${unit}</th>`;
@@ -280,17 +287,29 @@ function demandRowsTable(rows, periodHeader, unit){
     return html;
   }
   rows.forEach((r,k)=>{
+    const prev = rows[k+1];
     const lyTitle = r.ly==null ? '' : (r.lyLabel ? 'Same period last year, '+r.lyLabel+'.' : 'Same period last year.');
     html += `<tr class="${k===0?'exp-latest':''}"><td>${escHtml(r.label)}</td>`;
-    html += `<td title="${escAttr(r.value==null?'Not available':(r.valueTitle||''))}">${r.value==null?na():deskNum(r.value, r.dec==null?0:r.dec)}</td>`;
+    html += `<td class="${deskWowClass(r.value, prev && prev.value)}" title="${escAttr(r.value==null?'Not available':(r.valueTitle||''))}">${r.value==null?na():deskNum(r.value, r.dec==null?0:r.dec)}</td>`;
     html += `<td title="${escAttr(r.ly==null?'Not available':lyTitle)}">${r.ly==null?na():deskNum(r.ly, r.dec==null?0:r.dec)}</td>`;
-    html += `<td title="${escAttr(r.ytd==null?'Not available':'Marketing-year cumulative.')}">${r.ytd==null?na():deskNum(r.ytd, r.dec==null?0:r.dec)}</td>`;
+    html += `<td class="${deskWowClass(r.ytd, prev && prev.ytd)}" title="${escAttr(r.ytd==null?'Not available':'Marketing-year cumulative.')}">${r.ytd==null?na():deskNum(r.ytd, r.dec==null?0:r.dec)}</td>`;
     html += `<td title="${escAttr(r.lyYtd==null?'Not available':'Marketing-year cumulative last year.')}">${r.lyYtd==null?na():deskNum(r.lyYtd, r.dec==null?0:r.dec)}</td>`;
     html += r.yoy==null ? `<td>${na()}</td>` : `<td class="${r.yoy>=0?'cftc-up':'cftc-dn'}" title="This marketing-year cumulative versus last year's cumulative.">${deskSignedPct(r.yoy)}</td>`;
     html += `</tr>`;
   });
   html += `</tbody></table>`;
   return html;
+}
+function historyRows(points, startMonth, weekly, dec, valueTitle, stocks){
+  return deskCompareRows(points, startMonth, weekly).map(r=>({
+    label: weekly ? deskDay(r.period) : deskPeriod(r.period),
+    value: r.value, ly: r.ly,
+    ytd: stocks ? null : r.ytd,
+    lyYtd: stocks ? null : r.lyYtd,
+    yoy: stocks ? null : r.yoy,
+    lyLabel: r.lyPeriod ? (weekly ? ('week '+r.weekNo+', '+deskDay(r.lyPeriod)) : deskPeriod(r.lyPeriod)) : '',
+    dec: dec, valueTitle: valueTitle || ''
+  }));
 }
 function deskPanel(title, asof, sourceLines, inner, stale, flowId){
   const sub = asof ? `<span class="sec-asof">${escHtml(asof)}</span>` : '';
@@ -303,35 +322,7 @@ function deskPanel(title, asof, sourceLines, inner, stale, flowId){
 }
 
 function renderProcessing(comm){
-  const hasProcessing = comm==='Soybeans' || comm==='Corn' || comm==='Vegoils' || comm==='Meal';
-  if(!hasProcessing) return '';
-  if(!PROCESSING){
-    return `<div class="sec-hdr"><span>Processing</span></div><p class="legend-line">${processingState==='failed'?na():'Loading…'}</p>`;
-  }
-  const blocks = [];
-  const soy = PROCESSING.soy;
-  const wasde = PROCESSING.wasde || {};
-  const wasdeLine = wasde.wasde ? `WASDE-${wasde.wasde} ${wasde.month||''} ${wasde.year||''}`.trim() : 'WASDE';
-  if(soy && (comm==='Vegoils' || comm==='Meal')){
-    const want = {
-      Vegoils: ['Crude soybean oil', 'Crude soybean oil stocks'],
-      Meal: ['Soybean meal', 'Soybean meal stocks']
-    }[comm];
-    const rows = (soy.rows||[]).filter(r=>want.indexOf(r.label)>=0);
-    if(rows.length){
-      const lines = [
-        soy.source,
-        'Release '+ (soy.release||'—') +'.',
-        'Monthly. Marketing year September to August.',
-        'Pace is the implied full year: year to date divided by the average share of the year done by this month in up to five complete years, set against '+wasdeLine+'.',
-        'A stocks row has no year-to-date and no pace.',
-        soy.url || ''
-      ];
-      blocks.push(`<div class="sec-hdr"><span>Processing</span><span class="sec-asof">${escHtml(deskPeriod(rows[0].latest_period))}</span></div>`);
-      blocks.push(deskPanel('NASS fats and oils', deskDay(soy.release), lines, deskFlowTable(rows, false), false));
-    }
-  }
-  return blocks.join('');
+  return '';
 }
 
 function deskPctLevel(v){
@@ -408,59 +399,51 @@ function palmPoint(series, period){
   const v = series[period];
   return v==null ? null : v;
 }
+const PALM_METRICS = [
+  {id:'production', label:'Production'},
+  {id:'exports', label:'Exports'},
+  {id:'imports', label:'Imports'},
+  {id:'stocks', label:'Closing stocks'}
+];
+function palmMetric(){
+  try{
+    const v = localStorage.getItem('palm-metric');
+    return PALM_METRICS.some(m=>m.id===v) ? v : 'production';
+  }catch(e){ return 'production'; }
+}
+function palmPoints(key){
+  const series = (PALM && PALM.series && PALM.series[key]) || {};
+  return Object.keys(series).sort().map(period=>({period:period, value: series[period]==null ? null : Number(series[period])}));
+}
 function renderPalm(){
   if(!PALM || !PALM.series) return '';
   const latest = PALM.latest_period;
   if(!latest) return '';
-  const y = +latest.slice(0,4), m = +latest.slice(5,7);
-  const prior = m>1 ? latest.slice(0,5)+String(m-1).padStart(2,'0') : (y-1)+'-12';
-  const ago = (y-1)+'-'+latest.slice(5,7);
+  const metric = palmMetric();
+  const stocks = metric==='stocks';
+  const points = palmPoints(metric);
+  const rows = historyRows(points, 1, false, 0, 'Tonnes, as published by MPOB.', stocks);
+  const table = demandRowsTable(rows, 'Month', 'Tonnes');
+  const toggle = `<span class="toggle flow-toggle" id="palm-metric">${PALM_METRICS.map(m=>`<button type="button" class="tbtn${m.id===metric?' active':''}" data-metric="${m.id}">${m.label}</button>`).join('')}</span>`;
   const lines = [
-    ['Production', 'production'],
-    ['Exports', 'exports'],
-    ['Imports', 'imports'],
-    ['Closing stocks', 'stocks']
-  ];
-  let table = `<table class="term-table bal-table">${fitColgroup([1.8,1.1,1.1,1.1,0.9,0.9])}<thead><tr>`;
-  table += `<th style="text-align:left">Item</th><th>${escHtml(deskPeriod(latest))}</th><th>${escHtml(deskPeriod(prior))}</th><th>Year ago</th><th>m/m</th><th>y/y</th></tr></thead><tbody>`;
-  lines.forEach(([label, key])=>{
-    const s = PALM.series[key]||{};
-    const cur = palmPoint(s, latest), prev = palmPoint(s, prior), old = palmPoint(s, ago);
-    const mom = (cur!=null && prev) ? (cur-prev)/prev*100 : null;
-    const yoy = (cur!=null && old) ? (cur-old)/old*100 : null;
-    table += `<tr><td style="text-align:left">${label}</td><td class="latest">${deskNum(cur,0)}</td><td>${deskNum(prev,0)}</td><td>${deskNum(old,0)}</td>`;
-    table += `<td class="${chgClass(mom,1)}">${deskPct(mom)}</td><td class="${chgClass(yoy,1)}">${deskPct(yoy)}</td></tr>`;
-  });
-  table += `</tbody></table>`;
-  const sourceLines = [
     PALM.source||'Malaysian Palm Oil Board',
-    'Published monthly closing stocks, thousand tonnes. '+(PALM.note||''),
-    'Lines: this year, last year, 5-yr avg. Band: 5-yr range.',
-    'A month MPOB has not published is left blank.',
+    'Tonnes, as published. '+(PALM.note||''),
+    'One metric at a time. Month over month is the published month versus the previous published month.',
+    'Year ago is the same month last year. Calendar-year cumulative. A missing month is not filled in.',
+    'A stocks row has no year-to-date.',
     PALM.url||''
   ];
-  const prov = (typeof provMark==='function') ? provMark(sourceLines, false, deskPeriod(latest)) : '';
-  const chart = `<div class="panel"><div class="panel-hdr"><span class="panel-title">Closing stocks</span>${prov}</div><div id="palm-chart"></div></div>`;
+  const prov = (typeof provMark==='function') ? provMark(lines, false, deskPeriod(latest)) : '';
   return `<div class="sec-hdr"><span>Palm oil</span><span class="sec-asof">${escHtml(deskPeriod(latest))}</span></div>`
-    + deskPanel('MPOB Malaysia', deskDay(PALM.fetched_at), [
-      PALM.source||'Malaysian Palm Oil Board',
-      'Tonnes, as published. '+(PALM.note||''),
-      PALM.url||''
-    ], table, false)
-    + chart;
+    + `<div class="panel bal-panel palm-panel"><div class="panel-hdr"><span class="panel-title">MPOB Malaysia</span><span class="hdr-end">${toggle}${prov}</span></div><div class="tbl-wrap">${table}</div></div>`;
 }
-function drawPalmStocks(){
-  const box = document.getElementById('palm-chart');
-  if(!box || !PALM || !PALM.series || typeof palmStockRows!=='function' || typeof drawSeasonalChart!=='function') return;
-  const built = palmStockRows(PALM.series.stocks||{});
-  drawSeasonalChart(box, {
-    rows: built.rows,
-    unit: 'thousand tonnes',
-    label: 'Palm oil closing stocks',
-    decimals: 3,
-    tipId: 'palm-tip',
-    guideId: 'palm-guide'
-  });
+function bindPalmMetric(box){
+  if(!box) return;
+  box.querySelectorAll('#palm-metric .tbtn').forEach(b=>b.addEventListener('click', ()=>{
+    if(b.classList.contains('active')) return;
+    try{ localStorage.setItem('palm-metric', b.dataset.metric); }catch(e){}
+    if(typeof renderDesk==='function' && typeof currentComm!=='undefined') renderDesk(currentComm);
+  }));
 }
 
 function demandLineItems(comm){
@@ -468,8 +451,46 @@ function demandLineItems(comm){
   const hasExports = series.some(name=>typeof EXPORTS_DATA!=='undefined' && EXPORTS_DATA && EXPORTS_DATA.commodities && EXPORTS_DATA.commodities[name]);
   if(comm==='Soybeans') return [{id:'exports', label:'Exports'}, {id:'crush', label:'Crush'}];
   if(comm==='Corn') return [{id:'exports', label:'Exports'}, {id:'ethanol', label:'Ethanol'}, {id:'ethanol-nass', label:'Ethanol (NASS)'}];
-  if(hasExports && (comm==='Wheat' || comm==='Meal' || comm==='Vegoils' || comm==='Cotton')) return [{id:'exports', label:'Exports'}];
+  if(comm==='Meal' && hasExports) return [{id:'exports', label:'Exports'}, {id:'meal', label:'Meal'}, {id:'meal-stocks', label:'Meal stocks'}];
+  if(comm==='Vegoils' && hasExports) return [{id:'exports', label:'Exports'}, {id:'oil', label:'Oil'}, {id:'oil-stocks', label:'Oil stocks'}];
+  if(comm==='Rapeseed/Canola') return [{id:'cgc', label:'CGC'}, {id:'australia', label:'Australia'}];
+  if(hasExports && (comm==='Wheat' || comm==='Cotton')) return [{id:'exports', label:'Exports'}];
   return [];
+}
+function absCanolaPoints(){
+  const months = (typeof ABS_CANOLA!=='undefined' && ABS_CANOLA && ABS_CANOLA.months) || [];
+  return months.map(row=>({period: row.period, value: row.tonnes==null ? null : Number(row.tonnes)}));
+}
+function cgcPrevYear(year){
+  const m = /^(\d{4})-(\d{4})$/.exec(String(year||''));
+  if(!m) return '';
+  return (Number(m[1])-1)+'-'+(Number(m[2])-1);
+}
+function cgcDemandRows(){
+  if(typeof CGC==='undefined' || !CGC || !CGC.current) return [];
+  const cur = CGC.current;
+  const prev = cgcPrevYear(cur);
+  const dates = (CGC.dates||{})[cur] || [];
+  const prevDates = (CGC.dates||{})[prev] || [];
+  const series = (((CGC.grains||{}).canola)||{})[cur] || {};
+  const prior = (((CGC.grains||{}).canola)||{})[prev] || {};
+  const n = CGC.latest_week || dates.length;
+  const rows = [];
+  for(let w=n; w>=1; w--){
+    const i = w-1;
+    const value = series.exp_wk && series.exp_wk[i]!=null ? Number(series.exp_wk[i]) : null;
+    const ytd = series.exp_cy && series.exp_cy[i]!=null ? Number(series.exp_cy[i]) : null;
+    const ly = prior.exp_wk && prior.exp_wk[i]!=null ? Number(prior.exp_wk[i]) : null;
+    const lyYtd = prior.exp_cy && prior.exp_cy[i]!=null ? Number(prior.exp_cy[i]) : null;
+    const yoy = (ytd==null || lyYtd==null || lyYtd===0) ? null : (ytd-lyYtd)/lyYtd*100;
+    rows.push({
+      label: dates[i] ? deskDay(dates[i]) : '',
+      value: value, ly: ly, ytd: ytd, lyYtd: lyYtd, yoy: yoy,
+      lyLabel: prevDates[i] ? ('week '+w+', '+deskDay(prevDates[i])) : '',
+      dec: 1, valueTitle: 'Thousand tonnes, CGC Grain Statistics Weekly.'
+    });
+  }
+  return rows;
 }
 function demandStored(comm, key, fallback){
   try{
@@ -487,12 +508,8 @@ function demandChoice(comm, items){
     item = ids[0];
     demandRemember(comm, 'item', item);
   }
-  let mode = demandStored(comm, 'mode', 'table');
-  if(mode!=='table' && mode!=='chart'){
-    mode = 'table';
-    demandRemember(comm, 'mode', mode);
-  }
-  return {item:item, mode:mode};
+  demandRemember(comm, 'mode', 'table');
+  return {item:item, mode:'table'};
 }
 function demandSlice(comm){
   let slice = demandStored(comm, 'slice', 'weeks');
@@ -523,7 +540,6 @@ function renderDemand(comm){
     if(spec && typeof registerFlow==='function') registerFlow(flowId, spec);
     const sAttr = seriesName ? ` data-series="${escAttr(seriesName)}"` : '';
     views.push(`<div class="demand-view" data-item="${escAttr(id)}" data-mode="table"${sAttr}>${table||''}</div>`);
-    views.push(`<div class="demand-view" data-item="${escAttr(id)}" data-mode="chart"${sAttr}><div class="flow-chart" data-flow-id="${escAttr(flowId)}"></div></div>`);
     if(!metas.some(m=>m.id===id)) metas.push({id:id, html:(typeof provMark==='function') ? provMark(lines, false, asof) : ''});
   }
   function pushExport(name, slice, mode, html){
@@ -539,14 +555,13 @@ function renderDemand(comm){
     if(typeof exportFlowSpec==='function' && typeof registerFlow==='function') registerFlow(flowId, exportFlowSpec(name));
     pushExport(name, 'destinations', 'table', dest);
     pushExport(name, 'weeks', 'table', `<div class="flow-body"><div class="flow-table">${fas}</div></div>${note}`);
-    pushExport(name, 'weeks', 'chart', `<div class="flow-chart" data-flow-id="${escAttr(flowId)}"></div>`);
     const st = (typeof exportsStatus==='function') ? exportsStatus() : {parts:[]};
     if(!metas.some(m=>m.id==='exports')) metas.push({id:'exports', html:(typeof provMark==='function') ? provMark(st.parts.concat([
       'Metric tons (cotton: running bales). Current marketing year.',
       'Destinations are the published country rows, largest accumulated exports first.',
       'Week over week is one row per weekly report: net sales, outstanding sales, accumulated exports and total commitment.',
       'Net sales are new sales this week, net of cancellations. Outstanding is sold and not yet shipped. Accumulated exports are shipped year to date. Total commitment is accumulated plus outstanding.',
-      'Chart: this year, last year, and the min-max of up to five earlier seasons. The pace line is the WASDE export forecast times the five-year average seasonal share, when five complete seasons are on file.'
+      'Week-over-week colour is green when the figure is higher than the previous week and red when it is lower. Year-ago columns stay as published.'
     ]), false, deskDay((EXPORTS_DATA.commodities[name].total||{}).period_ending)) : ''});
   });
   if(comm==='Soybeans' && typeof PROCESSING!=='undefined' && PROCESSING && PROCESSING.soy){
@@ -594,6 +609,32 @@ function renderDemand(comm){
         deskPeriod(row.latest_period)+(alcohol.release ? ', released '+deskDay(alcohol.release) : ''));
     }
   }
+  if((comm==='Meal' || comm==='Vegoils') && typeof PROCESSING!=='undefined' && PROCESSING && PROCESSING.soy){
+    const want = comm==='Meal'
+      ? [['meal','Soybean meal', false], ['meal-stocks','Soybean meal stocks', true]]
+      : [['oil','Crude soybean oil', false], ['oil-stocks','Crude soybean oil stocks', true]];
+    want.forEach(([id, label, stocks])=>{
+      const row = (PROCESSING.soy.rows||[]).find(r=>r.label===label);
+      if(!row) return;
+      const unit = row.unit==='million lb' ? 'Million lb' : (row.unit || '');
+      add(id, '', demandRowsTable(historyRows(row.months, 9, false, 1, row.unit_note||'', stocks), 'Month', unit),
+        null,
+        [PROCESSING.soy.source, 'Release '+(PROCESSING.soy.release||'—')+'.', 'Monthly, September to August.', stocks ? 'A stocks row has no year-to-date.' : 'Year ago is the same month last year. A missing month is not filled in.', 'Period-over-period colour is green when the figure is higher than the previous month and red when it is lower.', row.unit_note||'', PROCESSING.soy.url||''],
+        deskPeriod(row.latest_period)+(PROCESSING.soy.release ? ', released '+deskDay(PROCESSING.soy.release) : ''));
+    });
+  }
+  if(comm==='Rapeseed/Canola'){
+    const cgcReady = typeof CGC!=='undefined' && CGC && CGC.latest_date;
+    add('cgc', '', cgcReady ? demandRowsTable(cgcDemandRows(), 'Week ending', '000 t') : `<p class="legend-line">${(typeof CGC!=='undefined' && CGC===null) ? na() : 'Loading…'}</p>`,
+      null,
+      ['Canadian Grain Commission Grain Statistics Weekly, canola exports.', 'Thousand tonnes, as published.', 'Year ago and the cumulative columns are the published crop-year figures for the same week.', 'A missing week is not filled in.', 'Week-over-week colour is green when the figure is higher than the previous week and red when it is lower.'],
+      cgcReady ? deskDay(CGC.latest_date) : '');
+    const absReady = typeof ABS_CANOLA!=='undefined' && ABS_CANOLA && ABS_CANOLA.months;
+    add('australia', '', absReady ? demandRowsTable(historyRows(absCanolaPoints(), 1, false, 0, ABS_CANOLA.unit_note||'', false), 'Month', 'Tonnes') : `<p class="legend-line">${processingState==='failed' || (processingState==='ready' && !ABS_CANOLA) ? na() : 'Loading…'}</p>`,
+      null,
+      absReady ? [ABS_CANOLA.source, 'SITC '+ABS_CANOLA.sitc+', '+ABS_CANOLA.sitc_name+'.', ABS_CANOLA.unit_note, 'Calendar-year cumulative. A missing month is not filled in.', 'Month-over-month colour is green when the figure is higher than the previous month and red when it is lower.', ABS_CANOLA.url||''] : ['Australian canola exports.'],
+      absReady ? deskPeriod(ABS_CANOLA.latest_period) : '');
+  }
   const slice = demandSlice(comm);
   const lineToggle = items.length>1
     ? `<span class="toggle flow-toggle demand-items">${items.map(it=>`<button type="button" class="tbtn${it.id===item?' active':''}" data-item="${escAttr(it.id)}">${escHtml(it.label)}</button>`).join('')}</span>`
@@ -602,7 +643,6 @@ function renderDemand(comm){
   const sliceToggle = series.length
     ? `<span class="toggle flow-toggle demand-slice">${slices.map(s=>`<button type="button" class="tbtn${item==='exports'&&slice===s.id?' active':''}" data-slice="${s.id}">${s.label}</button>`).join('')}</span>`
     : '';
-  const modeToggle = `<span class="toggle flow-toggle demand-mode"><button type="button" class="tbtn${mode==='table'?' active':''}" data-mode="table">Table</button><button type="button" class="tbtn${mode==='chart'?' active':''}" data-mode="chart">Chart</button></span>`;
   const meta = metas.map(m=>`<span class="demand-meta${m.id===item?'':' is-off'}" data-item="${escAttr(m.id)}">${m.html}</span>`).join('');
   let seriesRow = '';
   if(comm==='Wheat' && series.length>1 && typeof wheatClassLabel==='function'){
@@ -613,7 +653,7 @@ function renderDemand(comm){
     });
     seriesRow += `</div>`;
   }
-  box.innerHTML = `<div class="panel bal-panel demand-panel"><div class="panel-hdr"><span class="panel-title">Demand</span><span class="hdr-end">${lineToggle}${sliceToggle}${modeToggle}<span class="demand-metas">${meta}</span></span></div>${seriesRow}<div class="demand-stack">${views.join('')}</div></div>`;
+  box.innerHTML = `<div class="panel bal-panel demand-panel"><div class="panel-hdr"><span class="panel-title">Demand</span><span class="hdr-end">${lineToggle}${sliceToggle}<span class="demand-metas">${meta}</span></span></div>${seriesRow}<div class="demand-stack">${views.join('')}</div></div>`;
   function seriesOf(view){ return view.dataset.series || ''; }
   function apply(){
     const picked = demandChoice(comm, items);
@@ -622,16 +662,16 @@ function renderDemand(comm){
     const sliceNow = demandSlice(comm);
     const chosen = (typeof commExportPick!=='undefined' && commExportPick[comm]) || pick;
     box.querySelectorAll('.demand-items .tbtn').forEach(b=>b.classList.toggle('active', b.dataset.item===item));
+    box.querySelectorAll('.demand-slice').forEach(el=>{ el.style.visibility = item==='exports' ? '' : 'hidden'; });
     box.querySelectorAll('.demand-slice .tbtn').forEach(b=>b.classList.toggle('active', item==='exports' && b.dataset.slice===sliceNow));
-    box.querySelectorAll('.demand-mode .tbtn').forEach(b=>b.classList.toggle('active', b.dataset.mode===mode));
     box.querySelectorAll('.demand-meta').forEach(el=>el.classList.toggle('is-off', el.dataset.item!==item));
     box.querySelectorAll('.demand-view').forEach(view=>{
       const seriesOk = !view.dataset.series || view.dataset.series===chosen;
       let on = view.dataset.item===item && seriesOk;
       if(view.dataset.item==='exports'){
-        on = on && (mode==='chart' ? view.dataset.mode==='chart' : view.dataset.mode==='table' && view.dataset.slice===sliceNow);
+        on = on && view.dataset.mode==='table' && view.dataset.slice===sliceNow;
       }else{
-        on = on && view.dataset.mode===mode;
+        on = on && view.dataset.mode==='table';
       }
       view.classList.toggle('is-off', !on);
     });
@@ -644,15 +684,7 @@ function renderDemand(comm){
         demandRemember(comm, 'mode', mode);
         fallback.classList.remove('is-off');
         box.querySelectorAll('.demand-items .tbtn').forEach(b=>b.classList.toggle('active', b.dataset.item===item));
-        box.querySelectorAll('.demand-mode .tbtn').forEach(b=>b.classList.toggle('active', b.dataset.mode==='table'));
         box.querySelectorAll('.demand-meta').forEach(el=>el.classList.toggle('is-off', el.dataset.item!==item));
-      }
-    }
-    if(mode==='chart'){
-      const shown = [...box.querySelectorAll('.demand-view')].find(view=>!view.classList.contains('is-off'));
-      const chart = shown && shown.querySelector('.flow-chart');
-      if(chart && typeof drawFlowChart==='function'){
-        drawFlowChart(chart, (typeof FLOW!=='undefined' && FLOW[chart.dataset.flowId]) || {rows:[]});
       }
     }
   }
@@ -665,12 +697,6 @@ function renderDemand(comm){
     if(b.classList.contains('active')) return;
     demandRemember(comm, 'item', 'exports');
     demandRemember(comm, 'slice', b.dataset.slice);
-    if(mode==='chart') demandRemember(comm, 'mode', 'table');
-    apply();
-  }));
-  box.querySelectorAll('.demand-mode .tbtn').forEach(b=>b.addEventListener('click', ()=>{
-    if(b.classList.contains('active')) return;
-    demandRemember(comm, 'mode', b.dataset.mode);
     apply();
   }));
   box.querySelectorAll('.exp-series-btn').forEach(b=>b.addEventListener('click', ()=>{
@@ -696,8 +722,7 @@ function renderDesk(comm){
   }
   if(!html){ box.remove(); return; }
   box.innerHTML = html;
-  if(comm==='Vegoils') drawPalmStocks();
-  if(typeof bindFlowPanels==='function') bindFlowPanels(box);
+  if(comm==='Vegoils') bindPalmMetric(box);
 }
 if(typeof renderCommExports==='function' && typeof currentComm!=='undefined'){
   try{ renderCommExports(currentComm); }catch(e){}

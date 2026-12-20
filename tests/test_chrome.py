@@ -24,6 +24,15 @@ def test_page_headers_share_one_fixed_height():
     assert "id=\"meta\"" in top
 
 
+def test_data_tab_sits_left_of_the_theme_toggle():
+    page = (ROOT / "index.html").read_text(encoding="utf-8")
+    tabs = page.split('id="page-tabs"', 1)[1].split("</div>", 2)[0]
+    assert tabs.find("CFTC REPORT") < tabs.find("DATA")
+    assert tabs.find("DATA") < tabs.find("global-theme-btn")
+    left = page.split('id="page-tabs"', 1)[1].split("margin-left:auto", 1)[0]
+    assert "DATA" not in left
+
+
 def test_major_sections_use_the_same_gap():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     assert "margin:24px 0 14px" in page

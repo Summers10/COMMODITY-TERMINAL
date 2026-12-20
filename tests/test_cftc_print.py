@@ -73,6 +73,7 @@ def test_print_view_is_compact_and_plain_at_1280():
                 assert info["heads"] == ["Market", "Net position", "Change in net", "Gross long", "Gross short", "Open interest", "OI change"]
                 assert info["sections"] == ["Grains", "Oilseeds", "Meats"]
                 assert info["hasCorn"] is True
+                assert "Rough Rice" in page.locator(".cftc-print").inner_text()
                 assert info["hasSofts"] is False
                 assert info["scroll"] is False
                 assert info["tableScroll"] is False
