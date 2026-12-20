@@ -3525,9 +3525,9 @@ function buildWeatherTable(onlyNames){
   const outlookLabel = wxMeta.outlook_label || '3 mo';
   const groups = [
     {label:'Historical', tip:'Trailing windows ending today. Precip is millimetres, coloured by percent of the 10-year ERA5 normal. 7D is the high/low in °C, coloured by the departure of the daily mean.', cols:['90D mm','30D mm','7D']},
-    {label:'Days 1–7', tip:'Forecast days 1 to 7. High/low in °C, coloured by the departure from the ERA5 normal. Precip is millimetres, coloured by percent of normal.', cols:['Hi/lo','mm']},
-    {label:'Days 8–14', tip:'Forecast days 8 to 14. High/low in °C, coloured by the departure from the ERA5 normal. Precip is millimetres, coloured by percent of normal.', cols:['Hi/lo','mm']},
-    {label:'SEAS5 '+outlookLabel, tip:'ECMWF SEAS5 ensemble mean versus the model climate over the next three months. Departure from normal, not a daily high or low.', cols:['Temp','Precip']},
+    {label:'Days 1–7', tip:'Forecast days 1 to 7. Precip is millimetres, coloured by percent of normal. High/low in °C, coloured by the departure from the ERA5 normal.', cols:['mm','Hi/lo']},
+    {label:'Days 8–14', tip:'Forecast days 8 to 14. Precip is millimetres, coloured by percent of normal. High/low in °C, coloured by the departure from the ERA5 normal.', cols:['mm','Hi/lo']},
+    {label:'SEAS5 '+outlookLabel, tip:'ECMWF SEAS5 ensemble mean versus the model climate over the next three months. Precip then temperature, both as departure from normal, not a daily high or low.', cols:['Precip','Temp']},
   ];
   const totalCols = 2 + groups.reduce((sum,g)=>sum+g.cols.length,0);
   const pcts = colPercents([1.8, 0.7, ...Array(totalCols-2).fill(1)]);
@@ -3558,12 +3558,12 @@ function buildWeatherTable(onlyNames){
     html += `<td class="grp-l ${wxPrecipClass(d.precip_90d_pct_normal)}">${fmtMm(d.precip_90d_mm)}</td>`;
     html += `<td class="${wxPrecipClass(d.precip_30d_pct_normal)}">${fmtMm(d.precip_30d_mm)}</td>`;
     html += `<td class="${wxTempClass(d.temp_dep_7d_c, 1, 3)}">${fmtHiLo(d.temp_7d_hi_c, d.temp_7d_lo_c)}</td>`;
-    html += `<td class="grp-l ${wxTempClass(d.temp_dep_fc_1_7_c, 1, 3)}">${fmtHiLo(d.temp_fc_1_7_hi_c, d.temp_fc_1_7_lo_c)}</td>`;
-    html += `<td class="${wxPrecipClass(d.precip_fc_1_7_pct_normal)}">${fmtMm(d.precip_fc_1_7_mm)}</td>`;
-    html += `<td class="grp-l ${wxTempClass(d.temp_dep_fc_8_14_c, 1, 3)}">${fmtHiLo(d.temp_fc_8_14_hi_c, d.temp_fc_8_14_lo_c)}</td>`;
-    html += `<td class="${wxPrecipClass(d.precip_fc_8_14_pct_normal)}">${fmtMm(d.precip_fc_8_14_mm)}</td>`;
-    html += `<td class="grp-l ${wxTempClass(d.outlook_temp_dep_c, 0.3, 1)}">${fmtTempDep(d.outlook_temp_dep_c)}</td>`;
-    html += `<td class="${wxPrecipClass(d.outlook_precip_pct_normal)}">${fmtPctNormal(d.outlook_precip_pct_normal)}</td>`;
+    html += `<td class="grp-l ${wxPrecipClass(d.precip_fc_1_7_pct_normal)}">${fmtMm(d.precip_fc_1_7_mm)}</td>`;
+    html += `<td class="${wxTempClass(d.temp_dep_fc_1_7_c, 1, 3)}">${fmtHiLo(d.temp_fc_1_7_hi_c, d.temp_fc_1_7_lo_c)}</td>`;
+    html += `<td class="grp-l ${wxPrecipClass(d.precip_fc_8_14_pct_normal)}">${fmtMm(d.precip_fc_8_14_mm)}</td>`;
+    html += `<td class="${wxTempClass(d.temp_dep_fc_8_14_c, 1, 3)}">${fmtHiLo(d.temp_fc_8_14_hi_c, d.temp_fc_8_14_lo_c)}</td>`;
+    html += `<td class="grp-l ${wxPrecipClass(d.outlook_precip_pct_normal)}">${fmtPctNormal(d.outlook_precip_pct_normal)}</td>`;
+    html += `<td class="${wxTempClass(d.outlook_temp_dep_c, 0.3, 1)}">${fmtTempDep(d.outlook_temp_dep_c)}</td>`;
     html += `</tr>`;
   });
   html += `</tbody></table>`;
@@ -3801,7 +3801,7 @@ function weatherProv(asof){
     ...st.parts,
     'Precip is millimetres. Colour is percent of normal: green above 120% and darker above 150%, brown below 80% and darker below 50%.',
     'Historical and days 1–14 show the high/low in °C. Colour is the departure of the daily mean: red above +1° and darker above +3°, blue below −1° and darker below −3°.',
-    'SEAS5 stays as the departure from the model climate. Its temperature colour starts at ±0.3°. Precip there is percent of normal.',
+    'SEAS5 stays as the departure from the model climate. Precip there is percent of normal. Temperature colour starts at ±0.3°.',
     'Each row is one station, not a provincial or state average. Models: Open-Meteo best-match blend for the recent window and the 14-day forecast. Normals: 10-year ERA5 mean of the same calendar dates, UTC.',
     'SEAS5 is the ECMWF ensemble mean versus the model climate' + (meta.outlook_label ? ' ('+meta.outlook_label+')' : '') + '.',
     'ENSO is the CPC discussion and the weekly Niño-3.4 anomaly. A dash is a missing value.'
