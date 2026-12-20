@@ -27,8 +27,8 @@ def test_export_views_fall_back_and_report_a_draw_error():
     assert "Demand could not be drawn" in desk
     assert "if(ids.indexOf(item)<0)" in desk
     assert "stack.style.height" not in desk
-    assert ".demand-panel .flow-chart{height:280px}" in page
     assert ".demand-view.is-off{display:none}" in page
+    assert "demand-mode" not in desk
 
 
 def _server():
@@ -71,7 +71,7 @@ def _demand_frame(page):
             chart: chart ? Math.round(chart.getBoundingClientRect().height) : null,
             items: pos('.demand-items'),
             slice: pos('.demand-slice'),
-            mode: pos('.demand-mode'),
+            mode: pos('.demand-items'),
             scroll: document.documentElement.scrollWidth <= document.documentElement.clientWidth
           };
         }"""
@@ -130,14 +130,8 @@ def test_exports_tables_render_corn_and_soybean_rows():
                 assert weeks["hdr"] == 40
                 assert weeks["scroll"] is True
 
-                page.locator("#comm-exports .demand-mode").get_by_role("button", name="Chart", exact=True).click()
-                page.wait_for_selector("#comm-exports .demand-view[data-item='exports'][data-mode='chart']:not(.is-off) svg polyline")
-                chart = _demand_frame(page)
-                assert chart["chart"] == 280
-                assert chart["panel"] < weeks["panel"]
-                assert chart["mode"] == weeks["mode"]
-                assert chart["slice"] == weeks["slice"]
-                page.locator("#comm-exports .demand-mode").get_by_role("button", name="Table", exact=True).click()
+                assert page.locator("#comm-exports .demand-mode").count() == 0
+                assert page.locator("#comm-exports").get_by_role("button", name="Chart", exact=True).count() == 0
                 page.locator("#comm-exports .demand-items").get_by_role("button", name="Crush", exact=True).click()
                 page.wait_for_function(
                     """() => {
@@ -149,7 +143,6 @@ def test_exports_tables_render_corn_and_soybean_rows():
                 assert crush["panel"] < weeks["panel"]
                 assert crush["items"] == weeks["items"]
                 assert crush["slice"] == weeks["slice"]
-                assert crush["mode"] == weeks["mode"]
 
                 page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
                 page.wait_for_function(
@@ -239,7 +232,6 @@ def test_exports_tables_render_corn_and_soybean_rows():
                 dest = _demand_frame(page)
                 assert dest["panel"] > weeks["panel"]
                 assert dest["slice"] == weeks["slice"]
-                assert dest["mode"] == weeks["mode"]
                 assert page.locator("#comm-exports .demand-slice").get_by_role("button", name="Summary").count() == 0
                 page.locator("#comm-toggle").get_by_role("button", name="Wheat", exact=True).click()
                 page.wait_for_function(

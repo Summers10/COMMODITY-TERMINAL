@@ -161,10 +161,12 @@ if(sessionStorage.getItem('pw-ok') === '1') document.getElementById('pw-gate').s
 <div id="page-tabs" style="display:flex;align-items:center;border-bottom:2px solid #f5a623;background:#000">
   <button class="page-tab active" data-page="usda" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#f5a623;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">FUNDAMENTALS</button>
   <button class="page-tab" data-page="cftc" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">CFTC REPORT</button>
+  <div style="margin-left:auto;padding-right:16px;display:flex;align-items:center;gap:10px">
   <button class="page-tab" data-page="summary" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">DATA</button>
-  <div style="margin-left:auto;padding-right:16px;display:flex;border:1px solid #1e1e1e;border-radius:3px;overflow:hidden">
+  <div style="display:flex;border:1px solid #1e1e1e;border-radius:3px;overflow:hidden">
     <button class="global-theme-btn" data-t="dark" style="padding:7px 15px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Dark</button>
     <button class="global-theme-btn" data-t="light" style="padding:7px 15px;background:#f5a623;border:none;color:#000;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Light</button>
+  </div>
   </div>
 </div>
 <script>
@@ -230,12 +232,12 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
   <div id="cftc-meta" class="page-stamp"></div>
   <button type="button" id="cftc-print" class="print-toggle" aria-pressed="false">Print view</button>
 </div>
-  <div id="cftc-root" style="max-width:1500px;margin:0 auto;padding:22px"></div>
+  <div id="cftc-root" style="max-width:1280px;margin:0 auto;padding:22px"></div>
 </div>
 <style>
-#en-chart,#palm-chart{position:relative;max-width:100%}
-#en-chart svg,#palm-chart svg{width:100%;height:auto;display:block}
-#en-tip,#palm-tip{position:absolute;pointer-events:none;background:var(--bg1);border:1px solid var(--border2);color:var(--text);font-size:12px;line-height:1.4;padding:6px 8px;z-index:2;white-space:nowrap}
+#en-chart{position:relative;max-width:100%}
+#en-chart svg{width:100%;height:auto;display:block}
+#en-tip{position:absolute;pointer-events:none;background:var(--bg1);border:1px solid var(--border2);color:var(--text);font-size:12px;line-height:1.4;padding:6px 8px;z-index:2;white-space:nowrap}
 </style>
 
 <script src="js/pace.js"></script>
@@ -1903,9 +1905,7 @@ function render(){
     const unitToggleEl = document.getElementById('unit-toggle');
     if(unitToggleEl) unitToggleEl.style.display = 'none';
     if(convLabel) convLabel.textContent = comm==='Energy' ? 'EIA weekly stocks' : 'USDA NASS livestock reports';
-    root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm));
-    root.insertAdjacentHTML('beforeend', cotSlot(comm));
-    renderCotEmbed();
+    appendCalCot(root, comm);
     const slot = document.createElement('div');
     root.appendChild(slot);
     if(comm==='Energy' && typeof ensureEnergy==='function') ensureEnergy(slot);
@@ -1923,9 +1923,7 @@ function render(){
   if(comm === 'Vegoils'){
     if(unitToggleEl) unitToggleEl.style.display = 'none';
     convLabel.textContent = '1000 MT — palm + soy + rapeseed + sunflower oil';
-    root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm));
-    root.insertAdjacentHTML('beforeend', cotSlot(comm));
-    renderCotEmbed();
+    appendCalCot(root, comm);
     renderVegoilsInto(root);
     appendCommodityTail(root, comm);
     return;
@@ -1933,9 +1931,7 @@ function render(){
   if(comm === 'Meal'){
     if(unitToggleEl) unitToggleEl.style.display = 'none';
     convLabel.textContent = '1000 MT — soy + rapeseed + sunflower meal';
-    root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm));
-    root.insertAdjacentHTML('beforeend', cotSlot(comm));
-    renderCotEmbed();
+    appendCalCot(root, comm);
     renderMealInto(root);
     appendCommodityTail(root, comm);
     return;
@@ -1964,9 +1960,7 @@ function render(){
   if(!years10.length){ root.innerHTML = '<div id="err">No years of data available</div>'; return; }
 
   root.insertAdjacentHTML('beforeend', usdaBanner());
-  root.insertAdjacentHTML('beforeend', commodityCalendarHtml(comm));
-  root.insertAdjacentHTML('beforeend', cotSlot(comm));
-  renderCotEmbed();
+  appendCalCot(root, comm);
   root.insertAdjacentHTML('beforeend', `<div id="balance-sheet"></div>`);
   refreshBalance();
   wireUsda(root);
@@ -2411,11 +2405,12 @@ fetch('data/psd_data.json')
 .cftc-table tr.cftc-sel td{background-image:linear-gradient(rgba(245,166,35,.13),rgba(245,166,35,.13))}
 .cftc-table tr.cftc-sel td:first-child{box-shadow:inset 3px 0 0 var(--amber);color:var(--amber)}
 #cftc-chart{margin-top:30px;border-top:2px solid var(--amber);padding-top:14px}
-.cot-embed{margin:0}
+.cot-embed{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--border2)}
 .cot-embed .cftc-chart-title,.cot-embed .cftc-legend,.cot-embed .cftc-chart-title small{font-size:13px}
 .cof-hd,.cof-src,.cof-legend{font-size:13px;font-family:'Courier New',Courier,monospace}
 .cftc-chart-hdr{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-bottom:12px}
 .cftc-chart-title{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:900;color:var(--text);letter-spacing:.04em}
+.cftc-chart-name{display:inline-block;flex:0 0 auto;text-align:left;white-space:nowrap}
 .cftc-chart-title small{display:block;font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.04em}
 .cftc-chart-title .tbtn{border:1px solid var(--border2);border-radius:3px;padding:4px 10px;font-size:12px}
 .cftc-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11px;color:var(--text3);margin-left:auto}
@@ -2452,6 +2447,12 @@ fetch('data/psd_data.json')
 .wx-cond-stack>.wx-cond-view{grid-area:1/1;min-width:0}
 .wx-cond-view.is-off{visibility:hidden}
 .wx-meta.is-off{display:none}
+.cal-cot-stack{display:grid;min-width:0}
+.cal-cot-stack>.cal-cot-view{grid-area:1/1;min-width:0}
+.cal-cot-view.is-off{visibility:hidden}
+.cal-cot-meta.is-off{display:none}
+#cal-cot-toggle .tbtn:disabled{opacity:.4;cursor:default;color:var(--text3)}
+#cal-cot-toggle .tbtn:disabled:hover{color:var(--text3)}
 #wx-cond-toggle .tbtn:disabled{opacity:.4;cursor:default;color:var(--text3)}
 #wx-cond-toggle .tbtn:disabled:hover{color:var(--text3)}
 .weather-table{border:1px solid var(--border2);background:var(--bg);width:100%;table-layout:fixed}
@@ -2523,6 +2524,7 @@ const CFTC_GROUPS = [
     {code:"001602", label:"Wheat (Chicago SRW)"},
     {code:"001612", label:"Wheat (KC HRW)"},
     {code:"001626", label:"Wheat (Mpls Spring)"},
+    {code:"039601", label:"Rough Rice"},
   ]},
   {label:"Oilseeds", codes:[
     {code:"135731", label:"Canola"},
@@ -2540,6 +2542,7 @@ const CFTC_GROUPS = [
     {code:"083731", label:"Coffee"},
     {code:"033661", label:"Cotton"},
     {code:"080732", label:"Sugar"},
+    {code:"040701", label:"Orange Juice"},
   ]},
   {label:"Energies", codes:[
     {code:"067651", label:"Crude Oil (WTI)"},
@@ -2809,6 +2812,34 @@ function cftcProductList(){
   }));
   return out;
 }
+function cftcNameWidth(){
+  let n = 0;
+  CFTC_GROUPS.forEach(g=>g.codes.forEach(e=>{ n = Math.max(n, String(e.label||'').length); }));
+  return Math.max(n, 12);
+}
+function buildCftcCommodityTable(codes){
+  const entries = [];
+  CFTC_GROUPS.forEach(g=>g.codes.forEach(e=>{ if(codes.indexOf(e.code)>=0) entries.push(e); }));
+  if(!entries.length) return '';
+  let html = `<div class="tbl-wrap"><table class="term-table cftc-table"><colgroup>${CFTC_COL_WIDTHS.map(w=>`<col style="width:${w}%">`).join('')}</colgroup><thead>`;
+  html += `<tr><th rowspan="2">Product</th>`;
+  CFTC_COL_GROUPS.forEach(g=>{
+    const yrs = CFTC_DATA && CFTC_DATA._meta && CFTC_DATA._meta.years_history;
+    const label = g.ref ? `${g.label}<span class="cftc-ref-sub">${yrs ? yrs+'yr · ' : ''}contracts</span>` : g.label;
+    html += `<th colspan="${g.cols.length}" class="grp-l${g.ref?' cftc-ref-h':''}" style="text-align:center;${g.ref?'':'color:var(--amber);'}letter-spacing:.06em">${label}</th>`;
+  });
+  html += `</tr><tr>`;
+  CFTC_COL_GROUPS.forEach(g=>{
+    g.cols.forEach((c,i)=>{ html += `<th class="${i===0?'grp-l ':''}${g.ref?'cftc-ref-h':''}"${cftcColTip(c)}>${cftcColLabel(c)}</th>`; });
+  });
+  html += `</tr></thead><tbody>`;
+  entries.forEach(entry=>{
+    const hist = (CFTC_DATA && CFTC_DATA.codes && CFTC_DATA.codes[entry.code]) ? CFTC_DATA.codes[entry.code].history : null;
+    html += buildCftcRow(entry, hist);
+  });
+  html += `</tbody></table></div>`;
+  return html;
+}
 function cftcSelect(code, scroll){
   cftcSelected = code;
   document.querySelectorAll('#cftc-root tr.cftc-click').forEach(tr=>tr.classList.toggle('cftc-sel', tr.dataset.code === code));
@@ -2865,7 +2896,7 @@ function renderCftcChart(target){
   const stepBtns = list.length>1;
   let html = `<div class="cftc-chart-hdr">
     <div class="cftc-chart-title">${stepBtns?`<button class="tbtn cftc-step" data-d="-1" title="Previous contract">◀</button>`:''}
-      <span>${entry.label}<small>${rec.category || 'Managed Money'}${embed?' · 2-year history':''}</small></span>
+      <span class="cftc-chart-name" style="width:${cftcNameWidth()}ch">${escHtml(entry.label)}<small>${rec.category || 'Managed Money'}${embed?' · 2-year history':''}</small></span>
       ${stepBtns?`<button class="tbtn cftc-step" data-d="1" title="Next contract">▶</button>`:''}</div>
     ${toggle('cftc-mode', [['contracts','Contracts'], ['pct','% OI'], ['chg','Net chg']], chartMode)}
     ${embed?'':toggle('cftc-years', [[1,'1Y'], [2,'2Y'], [5,'5Y'], [10,'10Y']], chartYears)}
@@ -3612,32 +3643,38 @@ const COT_FOR = {
 function cotSlot(comm){
   const codes = COT_FOR[comm] || [];
   if(!codes.length) return '';
-  return secHdr('CFTC COT', cotAsOf(codes))+`<div id="cot-embed" class="cot-embed" data-codes="${codes.join(',')}"></div>`;
+  return `<div id="cot-table"></div><div id="cot-embed" class="cot-embed" data-codes="${codes.join(',')}"></div>`;
 }
 function renderCotEmbed(){
   const box = document.getElementById('cot-embed');
+  const table = document.getElementById('cot-table');
   if(!box) return;
   const codes = (box.dataset.codes||'').split(',').filter(Boolean);
-  if(!CFTC_DATA || !CFTC_DATA.codes || !codes.length) return;
-  const all = typeof cftcProductList==='function' ? cftcProductList() : [];
-  const list = codes.map(code=>all.find(e=>e.code===code)).filter(Boolean);
-  const hdr = box.previousElementSibling;
-  if(!list.length){
-    box.innerHTML = '';
-    if(hdr && hdr.classList.contains('sec-hdr')) hdr.remove();
+  if(!CFTC_DATA || !CFTC_DATA.codes || !codes.length){
+    if(table) table.innerHTML = `<p class="legend-line">${CFTC_DATA ? na() : 'Loading…'}</p>`;
     return;
   }
-  if(hdr && hdr.classList.contains('sec-hdr')){
-    const when = cotAsOf(codes);
-    const stamp = hdr.querySelector('.asof');
-    if(when && stamp) stamp.textContent = 'As of '+when;
-    else if(when) hdr.insertAdjacentHTML('beforeend', asofSpan(when));
+  const all = typeof cftcProductList==='function' ? cftcProductList() : [];
+  const list = codes.map(code=>all.find(e=>e.code===code)).filter(Boolean);
+  if(!list.length){
+    box.innerHTML = '';
+    if(table) table.innerHTML = `<p class="legend-line">${na()}</p>`;
+    return;
   }
+  if(table && typeof buildCftcCommodityTable==='function') table.innerHTML = buildCftcCommodityTable(codes);
+  const meta = document.querySelector('.cal-cot-meta[data-view="cftc"] .asof');
+  const when = cotAsOf(codes);
+  if(meta && when) meta.textContent = 'As of '+when;
   box._cot = box._cot || {mode:'contracts', years:2, selected:list[0].code};
   box._cot.list = list;
   box._cot.years = 2;
   if(!list.some(e=>e.code===box._cot.selected)) box._cot.selected = list[0].code;
   if(typeof renderCftcChart==='function') renderCftcChart(box);
+  if(table) table.querySelectorAll('tr.cftc-click').forEach(tr=>tr.addEventListener('click', ()=>{
+    box._cot.selected = tr.dataset.code;
+    table.querySelectorAll('tr.cftc-click').forEach(row=>row.classList.toggle('cftc-sel', row.dataset.code===tr.dataset.code));
+    if(typeof renderCftcChart==='function') renderCftcChart(box);
+  }));
 }
 function commodityCalendarHtml(comm){
   const map = {Wheat:'Wheat', Corn:'Corn', Soybeans:'Soybeans', 'Rapeseed/Canola':'Canola', Cotton:'Cotton', Coffee:'Coffee', Sugar:'Sugar', Cocoa:'Cocoa', Oats:'Oats'};
@@ -3652,7 +3689,69 @@ function commodityCalendarHtml(comm){
     'A seasonal row is the typed score for that month.',
     scoreAsOf ? 'Seasonal scores reviewed '+scoreAsOf+'. Planting and harvest windows are a static reference.' : 'Planting and harvest windows are a static reference.'
   ], null, scoreAsOf);
-  return `<div class="sec-hdr"><span class="sec-title">${escHtml(title)}</span><span class="hdr-end">${calNote}</span></div><div class="tbl-wrap">${buildCropCalendarTable(hasCal?section:null, products)}</div>`;
+  return `<div class="tbl-wrap">${buildCropCalendarTable(hasCal?section:null, products)}</div>`;
+}
+function calCotStored(comm){
+  try{ return localStorage.getItem('cal-cot:'+comm)==='cftc' ? 'cftc' : 'calendar'; }
+  catch(e){ return 'calendar'; }
+}
+function calCotPanelHtml(comm){
+  const cal = commodityCalendarHtml(comm);
+  const codes = COT_FOR[comm] || [];
+  const hasCal = !!cal;
+  const hasCot = !!codes.length;
+  if(!hasCal && !hasCot) return '';
+  let view = calCotStored(comm);
+  if(view==='cftc' && !hasCot) view = 'calendar';
+  if(view==='calendar' && !hasCal && hasCot) view = 'cftc';
+  const map = {Wheat:'Wheat', Corn:'Corn', Soybeans:'Soybeans', 'Rapeseed/Canola':'Canola', Cotton:'Cotton', Coffee:'Coffee', Sugar:'Sugar', Cocoa:'Cocoa', Oats:'Oats'};
+  const section = map[comm];
+  const products = SEASONAL_FOR[comm] || [];
+  const hasCalRows = !!(section && typeof CROP_CALENDAR!=='undefined' && CROP_CALENDAR.some(r=>r.section===section));
+  const calLabel = hasCalRows ? 'Crop calendar' : 'Seasonal';
+  const scoreAsOf = products.length ? seasonalsAsOf() : '';
+  const calNote = hasCal ? provMark([
+    'P is planting. H is harvest.',
+    'A seasonal row is the typed score for that month.',
+    scoreAsOf ? 'Seasonal scores reviewed '+scoreAsOf+'. Planting and harvest windows are a static reference.' : 'Planting and harvest windows are a static reference.'
+  ], null, scoreAsOf) : '';
+  const cotWhen = hasCot ? cotAsOf(codes) : '';
+  const cotNote = hasCot ? provMark([
+    'CFTC Disaggregated, futures and options combined.',
+    'Managed Money net position, week change, and open interest for this commodity.',
+    'Click a row to chart that contract.'
+  ], null, cotWhen) : '';
+  const calDis = hasCal ? '' : ` disabled title="Not available"`;
+  const cotDis = hasCot ? '' : ` disabled title="Not available"`;
+  const off = name => view===name ? '' : ' is-off';
+  const calInner = hasCal ? cal : `<p class="legend-line">${na()}</p>`;
+  const cotInner = hasCot ? cotSlot(comm) : `<p class="legend-line">${na()}</p>`;
+  return `<div class="panel bal-panel cal-cot"><div class="panel-hdr"><span class="toggle" id="cal-cot-toggle"><button type="button" class="tbtn${view==='calendar'?' active':''}" data-view="calendar"${calDis}>${escHtml(calLabel)}</button><button type="button" class="tbtn${view==='cftc'?' active':''}" data-view="cftc"${cotDis}>CFTC COT</button></span><span class="hdr-end"><span class="cal-cot-meta${off('calendar')}" data-view="calendar">${calNote}</span><span class="cal-cot-meta${off('cftc')}" data-view="cftc">${cotNote}</span></span></div><div class="cal-cot-stack"><div class="cal-cot-view${off('calendar')}" data-view="calendar" aria-hidden="${view!=='calendar'}">${calInner}</div><div class="cal-cot-view${off('cftc')}" data-view="cftc" aria-hidden="${view!=='cftc'}">${cotInner}</div></div></div>`;
+}
+function wireCalCot(root, comm){
+  const box = root.querySelector('.cal-cot');
+  if(!box) return;
+  box.querySelectorAll('#cal-cot-toggle .tbtn').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      if(b.disabled || b.classList.contains('active')) return;
+      const next = b.dataset.view;
+      box.querySelectorAll('#cal-cot-toggle .tbtn').forEach(x=>x.classList.toggle('active', x===b));
+      box.querySelectorAll('.cal-cot-view,.cal-cot-meta').forEach(el=>{
+        const show = el.dataset.view===next;
+        el.classList.toggle('is-off', !show);
+        if(el.classList.contains('cal-cot-view')) el.setAttribute('aria-hidden', show ? 'false' : 'true');
+      });
+      try{ localStorage.setItem('cal-cot:'+comm, next); }catch(e){}
+      if(next==='cftc') renderCotEmbed();
+    });
+  });
+}
+function appendCalCot(root, comm){
+  const html = calCotPanelHtml(comm);
+  if(!html) return;
+  root.insertAdjacentHTML('beforeend', html);
+  wireCalCot(root, comm);
+  renderCotEmbed();
 }
 function buildCropCalendarTable(onlySection, products){
   const curMonth = new Date().getMonth() + 1; // 1-12
@@ -4004,16 +4103,21 @@ function buildExportsWowTable(commName){
   isos.forEach((iso, k)=>{
     const r = rows[iso];
     html += `<tr class="${k===0?'exp-latest':''}"><td>${fmtAsOfDate(parseAnyDate(iso), true)}</td>`;
-    html += `<td class="${r.net_sales>=0?'cftc-up':'cftc-dn'}">${expFmt(r.net_sales)}</td>`;
-    html += `<td>${expFmt(r.outstanding_sales)}</td>`;
-    html += `<td>${expFmt(r.accumulated_exports)}</td>`;
-    html += `<td>${expFmt(r.total_commitment)}</td>`;
+    const prev = k+1<isos.length ? rows[isos[k+1]] : null;
+    html += `<td class="${wowClass(r.net_sales, prev && prev.net_sales)}">${expFmt(r.net_sales)}</td>`;
+    html += `<td class="${wowClass(r.outstanding_sales, prev && prev.outstanding_sales)}">${expFmt(r.outstanding_sales)}</td>`;
+    html += `<td class="${wowClass(r.accumulated_exports, prev && prev.accumulated_exports)}">${expFmt(r.accumulated_exports)}</td>`;
+    html += `<td class="${wowClass(r.total_commitment, prev && prev.total_commitment)}">${expFmt(r.total_commitment)}</td>`;
     html += `<td class="${r.yoy_accum_exports_pct>=0?'cftc-up':'cftc-dn'}">${expSignedPct(r.yoy_accum_exports_pct)}</td>`;
     html += `<td class="${r.yoy_total_commitment_pct>=0?'cftc-up':'cftc-dn'}">${expSignedPct(r.yoy_total_commitment_pct)}</td>`;
     html += `</tr>`;
   });
   html += `</tbody></table>`;
   return html;
+}
+function wowClass(cur, prev){
+  if(cur==null || prev==null || isNaN(cur) || isNaN(prev) || cur===prev) return '';
+  return cur>prev ? 'cftc-up' : 'cftc-dn';
 }
 
 function buildExportsCountryTable(commName){
@@ -4404,7 +4508,6 @@ function renderMealInto(root){
 <link rel="stylesheet" href="terminal-tables.css">
 <script src="js/summary.js"></script>
 <script src="js/usda.js"></script>
-<script src="js/palm_chart.js"></script>
 <script src="js/desk.js"></script>
 <script src="js/energy.js"></script>
 <script src="js/cattle.js"></script>
