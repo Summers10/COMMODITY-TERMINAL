@@ -193,8 +193,8 @@ def test_exports_tables_render_corn_and_soybean_rows():
                         && view && view.querySelector('table.cgc-wow')
                         && /\\d/.test((view.innerText || '').replace(/,/g, ''))
                         && ![...document.querySelectorAll('.panel-title')].some(el => el.textContent.trim()==='CGC canola')
-                        && panel.querySelectorAll('.flow-toggle, .flow-chart').length===0
-                        && [...panel.querySelectorAll('button')].every(b => b.textContent.trim()!=='Chart');
+                        && panel.querySelectorAll('.flow-chart, [data-flow]').length===0
+                        && [...panel.querySelectorAll('button')].every(b => b.textContent.trim()!=='Chart' && b.textContent.trim()!=='Table');
                     }"""
                 )
                 canola = _demand_frame(page)

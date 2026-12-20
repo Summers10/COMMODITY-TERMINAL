@@ -19,4 +19,7 @@ def test_as_of_stamps_use_the_info_control():
     assert "secHdr('Supply and demand', when" in page
     assert "As of '+asof" in page or "As of " in page
     usda = (ROOT / "js" / "usda.js").read_text(encoding="utf-8")
-    assert "provMark(lines, null, when)" in usda
+    desk = (ROOT / "js" / "desk.js").read_text(encoding="utf-8")
+    assert "function cgcWeeklyLines" in usda
+    assert "cgcWeeklyLines()" in desk
+    assert "deskDay(CGC.latest_date)" in desk
