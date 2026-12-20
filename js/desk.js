@@ -275,41 +275,68 @@ function deskWowClass(cur, prev){
   if(cur==null || prev==null || isNaN(cur) || isNaN(prev) || Number(cur)===Number(prev)) return '';
   return Number(cur)>Number(prev) ? 'cftc-up' : 'cftc-dn';
 }
-function demandRowsTable(rows, periodHeader, unit){
+function demandRowsTable(rows, periodHeader, unit, yoyTitle){
+  const yoyTip = yoyTitle || "This marketing-year cumulative versus last year's cumulative.";
   let html = `<table class="term-table exp-table">${fitColgroup([1.45,1.05,1,1.15,1.15,1.05])}<thead><tr>`;
   html += `<th>${periodHeader}</th><th>${unit}</th>`;
   html += `<th title="Same period last year.">Year ago</th>`;
   html += `<th title="Sum of published periods so far this marketing year. A missing period stops the sum.">MY cumulative</th>`;
   html += `<th title="Marketing-year cumulative last year. A missing period is not filled in.">LY cumulative</th>`;
-  html += `<th title="This marketing-year cumulative versus last year's cumulative.">YoY</th></tr></thead><tbody>`;
+  html += `<th title="${escAttr(yoyTip)}">YoY</th></tr></thead><tbody>`;
   if(!rows.length){
     html += `<tr><td colspan="6">${na()}</td></tr></tbody></table>`;
     return html;
   }
   rows.forEach((r,k)=>{
     const prev = rows[k+1];
+    const prevValue = (r.prev!=null && !isNaN(r.prev)) ? r.prev : (prev && prev.value);
     const lyTitle = r.ly==null ? '' : (r.lyLabel ? 'Same period last year, '+r.lyLabel+'.' : 'Same period last year.');
+    const rowYoyTip = r.yoyTitle || yoyTip;
     html += `<tr class="${k===0?'exp-latest':''}"><td>${escHtml(r.label)}</td>`;
-    html += `<td class="${deskWowClass(r.value, prev && prev.value)}" title="${escAttr(r.value==null?'Not available':(r.valueTitle||''))}">${r.value==null?na():deskNum(r.value, r.dec==null?0:r.dec)}</td>`;
+    html += `<td class="${deskWowClass(r.value, prevValue)}" title="${escAttr(r.value==null?'Not available':(r.valueTitle||''))}">${r.value==null?na():deskNum(r.value, r.dec==null?0:r.dec)}</td>`;
     html += `<td title="${escAttr(r.ly==null?'Not available':lyTitle)}">${r.ly==null?na():deskNum(r.ly, r.dec==null?0:r.dec)}</td>`;
     html += `<td class="${deskWowClass(r.ytd, prev && prev.ytd)}" title="${escAttr(r.ytd==null?'Not available':'Marketing-year cumulative.')}">${r.ytd==null?na():deskNum(r.ytd, r.dec==null?0:r.dec)}</td>`;
     html += `<td title="${escAttr(r.lyYtd==null?'Not available':'Marketing-year cumulative last year.')}">${r.lyYtd==null?na():deskNum(r.lyYtd, r.dec==null?0:r.dec)}</td>`;
-    html += r.yoy==null ? `<td>${na()}</td>` : `<td class="${r.yoy>=0?'cftc-up':'cftc-dn'}" title="This marketing-year cumulative versus last year's cumulative.">${deskSignedPct(r.yoy)}</td>`;
+    html += r.yoy==null ? `<td>${na()}</td>` : `<td class="${r.yoy>=0?'cftc-up':'cftc-dn'}" title="${escAttr(rowYoyTip)}">${deskSignedPct(r.yoy)}</td>`;
     html += `</tr>`;
   });
   html += `</tbody></table>`;
   return html;
 }
+function deskPrevMonth(period){
+  if(!period || String(period).length<7) return '';
+  let y = +String(period).slice(0,4), m = +String(period).slice(5,7);
+  if(!y || !m) return '';
+  m -= 1;
+  if(m===0){ m = 12; y -= 1; }
+  return y+'-'+deskPad(m);
+}
 function historyRows(points, startMonth, weekly, dec, valueTitle, stocks){
-  return deskCompareRows(points, startMonth, weekly).map(r=>({
-    label: weekly ? deskDay(r.period) : deskPeriod(r.period),
-    value: r.value, ly: r.ly,
-    ytd: stocks ? null : r.ytd,
-    lyYtd: stocks ? null : r.lyYtd,
-    yoy: stocks ? null : r.yoy,
-    lyLabel: r.lyPeriod ? (weekly ? ('week '+r.weekNo+', '+deskDay(r.lyPeriod)) : deskPeriod(r.lyPeriod)) : '',
-    dec: dec, valueTitle: valueTitle || ''
-  }));
+  const by = {};
+  (points||[]).forEach(p=>{
+    if(p && p.period) by[p.period] = p.value==null || isNaN(p.value) ? null : Number(p.value);
+  });
+  return deskCompareRows(points, startMonth, weekly).map(r=>{
+    const monthlyYoy = (r.value==null || r.ly==null || r.ly===0) ? null : (r.value-r.ly)/r.ly*100;
+    let prev = null;
+    if(!weekly && r.period){
+      const prevKey = deskPrevMonth(r.period);
+      prev = by[prevKey]==null ? null : by[prevKey];
+    }
+    return {
+      label: weekly ? deskDay(r.period) : deskPeriod(r.period),
+      value: r.value, ly: r.ly,
+      ytd: stocks ? null : r.ytd,
+      lyYtd: stocks ? null : r.lyYtd,
+      yoy: stocks ? monthlyYoy : r.yoy,
+      yoyTitle: stocks
+        ? 'This month versus the same month last year, from the published levels.'
+        : "This marketing-year cumulative versus last year's cumulative.",
+      prev: prev,
+      lyLabel: r.lyPeriod ? (weekly ? ('week '+r.weekNo+', '+deskDay(r.lyPeriod)) : deskPeriod(r.lyPeriod)) : '',
+      dec: dec, valueTitle: valueTitle || ''
+    };
+  });
 }
 function deskPanel(title, asof, sourceLines, inner, stale, flowId){
   const sub = asof ? `<span class="sec-asof">${escHtml(asof)}</span>` : '';
@@ -423,14 +450,18 @@ function renderPalm(){
   const stocks = metric==='stocks';
   const points = palmPoints(metric);
   const rows = historyRows(points, 1, false, 0, 'Tonnes, as published by MPOB.', stocks);
-  const table = demandRowsTable(rows, 'Month', 'Tonnes');
+  const yoyTitle = stocks
+    ? 'This month versus the same month last year, from the published levels.'
+    : "This marketing-year cumulative versus last year's cumulative.";
+  const table = demandRowsTable(rows, 'Month', 'Tonnes', yoyTitle);
   const toggle = `<span class="toggle flow-toggle" id="palm-metric">${PALM_METRICS.map(m=>`<button type="button" class="tbtn${m.id===metric?' active':''}" data-metric="${m.id}">${m.label}</button>`).join('')}</span>`;
   const lines = [
     PALM.source||'Malaysian Palm Oil Board',
     'Tonnes, as published. '+(PALM.note||''),
     'One metric at a time. Month over month is the published month versus the previous published month.',
-    'Year ago is the same month last year. Calendar-year cumulative. A missing month is not filled in.',
-    'A stocks row has no year-to-date.',
+    stocks
+      ? 'Year ago is the same month last year. Year-on-year is this month versus the same month last year. Cumulative stocks are left blank. A missing month is not filled in.'
+      : 'Year ago is the same month last year. Calendar-year cumulative. Year-on-year is this calendar-year cumulative versus last year. A missing month is not filled in.',
     PALM.url||''
   ];
   const prov = (typeof provMark==='function') ? provMark(lines, false, deskPeriod(latest)) : '';
@@ -617,9 +648,9 @@ function renderDemand(comm){
       const row = (PROCESSING.soy.rows||[]).find(r=>r.label===label);
       if(!row) return;
       const unit = row.unit==='million lb' ? 'Million lb' : (row.unit || '');
-      add(id, '', demandRowsTable(historyRows(row.months, 9, false, 1, row.unit_note||'', stocks), 'Month', unit),
+      add(id, '', demandRowsTable(historyRows(row.months, 9, false, 1, row.unit_note||'', stocks), 'Month', unit, stocks ? 'This month versus the same month last year, from the published levels.' : ''),
         null,
-        [PROCESSING.soy.source, 'Release '+(PROCESSING.soy.release||'—')+'.', 'Monthly, September to August.', stocks ? 'A stocks row has no year-to-date.' : 'Year ago is the same month last year. A missing month is not filled in.', 'Period-over-period colour is green when the figure is higher than the previous month and red when it is lower.', row.unit_note||'', PROCESSING.soy.url||''],
+        [PROCESSING.soy.source, 'Release '+(PROCESSING.soy.release||'—')+'.', 'Monthly, September to August.', stocks ? 'A stocks row has no year-to-date. Year-on-year is this month versus the same month last year.' : 'Year ago is the same month last year. A missing month is not filled in.', 'Period-over-period colour is green when the figure is higher than the previous month and red when it is lower.', row.unit_note||'', PROCESSING.soy.url||''],
         deskPeriod(row.latest_period)+(PROCESSING.soy.release ? ', released '+deskDay(PROCESSING.soy.release) : ''));
     });
   }
@@ -728,5 +759,5 @@ if(typeof renderCommExports==='function' && typeof currentComm!=='undefined'){
   try{ renderCommExports(currentComm); }catch(e){}
 }
 if(typeof module!=='undefined' && module.exports){
-  module.exports = {deskCompareRows:deskCompareRows, deskWeekOn:deskWeekOn, deskWeekIndex:deskWeekIndex};
+  module.exports = {deskCompareRows:deskCompareRows, deskWeekOn:deskWeekOn, deskWeekIndex:deskWeekIndex, historyRows:historyRows, deskPrevMonth:deskPrevMonth};
 }

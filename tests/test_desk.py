@@ -1,6 +1,8 @@
 """Parsers for the crush, ethanol, and crop-progress files. No network."""
 from pathlib import Path
 
+import pytest
+
 from scripts.desk_parse import (
     parse_conab_grid,
     parse_france_condition,
@@ -479,6 +481,180 @@ def test_mpob_table_is_a_month_over_month_history():
     assert "palm-chart" not in desk
     assert "#palm-chart" not in html
     assert "2026-11" in palm
+
+
+def test_mpob_closing_stocks_keep_cumulative_blank_and_compute_monthly_yoy():
+    """Closing stocks are a level, so cumulative columns stay blank. YoY uses the same month last year."""
+    import json
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    palm = json.loads((root / "data" / "palm.json").read_text(encoding="utf-8"))
+    for key in ("production", "exports", "imports", "stocks"):
+        months = sorted(palm["series"][key])
+        assert months[0] <= "2025-11" and months[-1] >= "2026-11"
+        assert "2025-11" in palm["series"][key] and "2026-11" in palm["series"][key]
+        assert "2025-12" in palm["series"][key]
+    proc = subprocess.run(
+        ["node", "-e", r"""
+const api = require('./js/desk.js');
+const palm = JSON.parse(require('fs').readFileSync('data/palm.json','utf8'));
+function points(key){
+  const series = palm.series[key] || {};
+  return Object.keys(series).sort().map(period => ({period, value: series[period]==null ? null : Number(series[period])}));
+}
+const stocks = api.historyRows(points('stocks'), 1, false, 0, 'Tonnes, as published by MPOB.', true);
+const production = api.historyRows(points('production'), 1, false, 0, 'Tonnes, as published by MPOB.', false);
+const hole = api.historyRows([
+  {period:'2026-01', value:10},
+  {period:'2025-12', value:9}
+], 1, false, 0, '', true);
+process.stdout.write(JSON.stringify({
+  stocksLatest: stocks[0],
+  stocksJan: stocks[stocks.length-1],
+  stocksBlankYtd: stocks.every(r => r.ytd==null && r.lyYtd==null),
+  stocksHaveYoy: stocks.every(r => r.yoy!=null && r.ly!=null),
+  productionLatest: production[0],
+  productionJan: production[production.length-1],
+  hole: hole[0],
+  prevDec: api.deskPrevMonth('2026-01')
+}));
+"""],
+        cwd=root, check=True, capture_output=True, text=True,
+    )
+    got = json.loads(proc.stdout)
+    stocks = palm["series"]["stocks"]
+    latest = got["stocksLatest"]
+    assert latest["label"] == "Nov 2026"
+    assert latest["value"] == stocks["2026-11"]
+    assert latest["ly"] == stocks["2025-11"]
+    assert latest["ytd"] is None and latest["lyYtd"] is None
+    assert abs(latest["yoy"] - (stocks["2026-11"] - stocks["2025-11"]) / stocks["2025-11"] * 100) < 1e-9
+    assert latest["prev"] == stocks["2026-10"]
+    jan = got["stocksJan"]
+    assert jan["label"] == "Jan 2026"
+    assert jan["ly"] == stocks["2025-01"]
+    assert jan["prev"] == stocks["2025-12"]
+    assert abs(jan["yoy"] - (stocks["2026-01"] - stocks["2025-01"]) / stocks["2025-01"] * 100) < 1e-9
+    assert got["stocksBlankYtd"] is True
+    assert got["stocksHaveYoy"] is True
+    prod = palm["series"]["production"]
+    production = got["productionLatest"]
+    ytd = sum(prod[f"2026-{m:02d}"] for m in range(1, 12))
+    ly_ytd = sum(prod[f"2025-{m:02d}"] for m in range(1, 12))
+    assert production["ytd"] == ytd
+    assert production["lyYtd"] == ly_ytd
+    assert abs(production["yoy"] - (ytd - ly_ytd) / ly_ytd * 100) < 1e-9
+    assert got["productionJan"]["prev"] == prod["2025-12"]
+    assert got["hole"]["ly"] is None and got["hole"]["yoy"] is None
+    assert got["hole"]["ytd"] is None
+    assert got["prevDec"] == "2025-12"
+    desk = (root / "js" / "desk.js").read_text(encoding="utf-8")
+    assert "Cumulative stocks are left blank" in desk
+    assert "This month versus the same month last year, from the published levels." in desk
+
+
+def test_mpob_table_shows_stocks_yoy_at_1280():
+    """Every MPOB toggle view fills YoY from published months, and stocks keep cumulative dashes."""
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+    import threading
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+    root = Path(__file__).resolve().parents[1]
+    handler = partial(SimpleHTTPRequestHandler, directory=str(root))
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        with sync_playwright() as playwright:
+            import shutil
+            chrome = shutil.which("google-chrome") or shutil.which("chromium")
+            browser = playwright.chromium.launch(**({"executable_path": chrome, "headless": True} if chrome else {"headless": True}))
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script("sessionStorage.setItem('pw-ok','1')")
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
+                page.locator("#comm-toggle").get_by_role("button", name="Vegoils", exact=True).click()
+                page.wait_for_selector("#palm-metric")
+                page.wait_for_selector(".palm-panel table tbody tr")
+
+                def table_state():
+                    return page.evaluate(
+                        """() => {
+                          const panel = document.querySelector('.palm-panel');
+                          const hdr = panel.querySelector('.panel-hdr');
+                          const table = panel.querySelector('table');
+                          const heads = [...table.querySelectorAll('thead th')].map(th => Math.round(th.getBoundingClientRect().height));
+                          const rows = [...table.querySelectorAll('tbody tr')].map(tr => {
+                            const cells = [...tr.querySelectorAll('td')];
+                            const dash = td => {
+                              const na = td.querySelector('.na');
+                              return na ? {dash:true, title: na.getAttribute('title') || td.getAttribute('title')} : {dash:false, text: td.textContent.trim(), cls: td.className, title: td.getAttribute('title')};
+                            };
+                            return {
+                              month: cells[0].textContent.trim(),
+                              value: dash(cells[1]),
+                              ly: dash(cells[2]),
+                              ytd: dash(cells[3]),
+                              lyYtd: dash(cells[4]),
+                              yoy: dash(cells[5])
+                            };
+                          });
+                          return {
+                            hdr: Math.round(hdr.getBoundingClientRect().height),
+                            heads,
+                            scroll: document.documentElement.scrollWidth <= 1280,
+                            tableScroll: table.scrollWidth <= table.clientWidth + 1,
+                            rows
+                          };
+                        }"""
+                    )
+
+                header_h = None
+                for metric, stocks in (
+                    ("Production", False),
+                    ("Exports", False),
+                    ("Imports", False),
+                    ("Closing stocks", True),
+                ):
+                    page.locator("#palm-metric").get_by_role("button", name=metric, exact=True).click()
+                    page.wait_for_selector(".palm-panel table tbody tr")
+                    state = table_state()
+                    assert state["scroll"] is True
+                    assert state["tableScroll"] is True
+                    assert state["hdr"] == 40
+                    assert max(state["heads"]) == min(state["heads"])
+                    if header_h is None:
+                        header_h = state["heads"][0]
+                    else:
+                        assert state["heads"][0] == header_h
+                    assert len(state["rows"]) == 11
+                    for row in state["rows"]:
+                        assert row["value"]["dash"] is False
+                        assert row["ly"]["dash"] is False
+                        assert row["yoy"]["dash"] is False
+                        assert row["yoy"]["text"].endswith("%")
+                        if stocks:
+                            assert row["ytd"]["dash"] is True and row["ytd"]["title"] == "Not available"
+                            assert row["lyYtd"]["dash"] is True and row["lyYtd"]["title"] == "Not available"
+                            assert "same month last year" in (row["yoy"]["title"] or "")
+                        else:
+                            assert row["ytd"]["dash"] is False
+                            assert row["lyYtd"]["dash"] is False
+                    latest = state["rows"][0]
+                    assert latest["month"] == "Nov 2026"
+                    if stocks:
+                        palm = __import__("json").loads((root / "data" / "palm.json").read_text(encoding="utf-8"))
+                        now = palm["series"]["stocks"]["2026-11"]
+                        ago = palm["series"]["stocks"]["2025-11"]
+                        pct = (now - ago) / ago * 100
+                        signed = ("+" if pct >= 0 else "") + f"{pct:.1f}%"
+                        assert latest["yoy"]["text"] == signed
+                        assert latest["yoy"]["cls"] in ("cftc-up", "cftc-dn")
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
 
 
 def test_crush_and_ethanol_tables_compare_with_last_year():
