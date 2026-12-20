@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <title>WINNIPEG COMMODITY TRADING</title>
 <link rel="stylesheet" href="terminal-tables.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23b8720a'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%239a5b00'/%3E%3C/svg%3E">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{height:100%;overflow-x:clip;max-width:100%}
@@ -24,7 +24,7 @@ body.dark{
 body.light{
   --bg:#FFFFFF;--bg1:#F7F8FA;--bg2:#F0F1F4;--border:#E0E2E8;--border2:#C8CCD4;
   --text:#1A1D24;--text2:#3A3F4A;--text3:#6B7280;--na:#8b909a;
-  --amber:#B8720A;--green:#0E7A3A;--red:#C4302B;
+  --amber:#9A5B00;--green:#0E7A3A;--red:#C4302B;
   --th-bg:#F2F3F6;--section-bg:#ECEDF0;--row-alt:#F7F8FA;--row-latest:#FFF3DC;--grp-line:#9AA1AD;--sig-split:#1A1D24;--ref-color:#5b6f94;--ref-bg:rgba(91,111,148,.07);
 }
 /* Every page title bar is this one row. The Fundamentals commodity selector sits in that row. */
@@ -45,6 +45,7 @@ body.light{
 .toggle{display:flex;border:1px solid var(--border2);border-radius:3px;overflow:hidden}
 .tbtn{padding:7px 15px;background:none;border:none;color:var(--text3);cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;transition:all .1s}
 .tbtn.active{background:var(--amber);color:#000}
+body.light .tbtn.active{color:#FFFFFF}
 .tbtn:hover:not(.active){color:var(--amber)}
 #root{max-width:1280px;margin:0 auto;padding:22px}
 .sec-hdr{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:15px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);padding:16px 0 9px;border-bottom:2px solid var(--amber);margin:24px 0 14px;min-height:40px;box-sizing:border-box}
@@ -137,15 +138,27 @@ td.pctile-high,td.latest.pctile-high{color:var(--green) !important;font-weight:8
 td.pctile-neutral,td.latest.pctile-neutral{color:var(--text2) !important;font-weight:800 !important}
 .stack-wrap{display:flex;flex-direction:column;gap:0}
 #err{padding:40px;text-align:center;color:var(--red);font-size:16px}
+#pw-gate .pw-title{font-size:20px;font-weight:900;letter-spacing:.14em;color:var(--amber);margin-bottom:20px}
+#pw-input{background:var(--bg1);border:1px solid var(--border2);color:var(--amber);font-family:'Courier New',Courier,monospace;font-size:16px;padding:10px 16px;width:240px;text-align:center;letter-spacing:.1em;outline:none;border-radius:3px}
+#pw-gate .pw-enter{margin-top:12px;background:var(--amber);border:none;color:#000;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;padding:8px 24px;cursor:pointer;letter-spacing:.1em;border-radius:3px}
+body.light #pw-gate .pw-enter{color:#FFFFFF}
+#site-header{padding:14px 20px;border-bottom:1px solid var(--amber);background:var(--bg);display:flex;align-items:center}
+#site-header h1{font-size:18px;font-weight:900;letter-spacing:.12em;color:var(--amber);white-space:nowrap;font-family:'Courier New',Courier,monospace}
+#page-tabs{display:flex;align-items:center;border-bottom:2px solid var(--amber);background:var(--bg)}
+.page-tab{flex:0 0 auto;padding:10px 22px;background:none;border:none;color:var(--text3);cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em}
+.page-tab.active{color:var(--amber)}
+.theme-switch{display:flex;border:1px solid var(--border2);border-radius:3px;overflow:hidden}
+.global-theme-btn{padding:7px 15px;background:none;border:none;color:var(--text3);cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.global-theme-btn.active{background:var(--amber);color:#000}
+body.light .global-theme-btn.active{color:#FFFFFF}
 </style>
 </head>
 <body class="light">
 <div id="pw-gate" style="position:fixed;top:0;left:0;width:100%;height:100%;background:var(--bg);z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column">
   <div style="text-align:center">
-    <div style="font-size:20px;font-weight:900;letter-spacing:.14em;color:#f5a623;margin-bottom:20px">WINNIPEG COMMODITY TRADING</div>
-    <input id="pw-input" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')checkPw()"
-      style="background:var(--bg1);border:1px solid var(--border2);color:#f5a623;font-family:'Courier New',Courier,monospace;font-size:16px;padding:10px 16px;width:240px;text-align:center;letter-spacing:.1em;outline:none;border-radius:3px">
-    <br><button onclick="checkPw()" style="margin-top:12px;background:#f5a623;border:none;color:#000;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;padding:8px 24px;cursor:pointer;letter-spacing:.1em;border-radius:3px">ENTER</button>
+    <div class="pw-title">WINNIPEG COMMODITY TRADING</div>
+    <input id="pw-input" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')checkPw()">
+    <br><button class="pw-enter" onclick="checkPw()">ENTER</button>
     <div id="pw-err" style="color:#b83838;font-size:12px;margin-top:10px;height:16px"></div>
   </div>
 </div>
@@ -161,17 +174,17 @@ function checkPw(){
 }
 if(sessionStorage.getItem('pw-ok') === '1') document.getElementById('pw-gate').style.display = 'none';
 </script>
-<div id="site-header" style="padding:14px 20px;border-bottom:1px solid #f5a623;background:var(--bg);display:flex;align-items:center">
-  <h1 style="font-size:18px;font-weight:900;letter-spacing:.12em;color:#f5a623;white-space:nowrap;font-family:'Courier New',Courier,monospace">WINNIPEG COMMODITY TRADING</h1>
+<div id="site-header">
+  <h1>WINNIPEG COMMODITY TRADING</h1>
 </div>
-<div id="page-tabs" style="display:flex;align-items:center;border-bottom:2px solid #f5a623;background:var(--bg)">
-  <button class="page-tab active" data-page="usda" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#f5a623;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">FUNDAMENTALS</button>
-  <button class="page-tab" data-page="cftc" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">CFTC REPORT</button>
+<div id="page-tabs">
+  <button class="page-tab active" data-page="usda">FUNDAMENTALS</button>
+  <button class="page-tab" data-page="cftc">CFTC REPORT</button>
   <div style="margin-left:auto;padding-right:16px;display:flex;align-items:center;gap:10px">
-  <button class="page-tab" data-page="summary" style="flex:0 0 auto;padding:10px 22px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em">DATA</button>
-  <div style="display:flex;border:1px solid var(--border2);border-radius:3px;overflow:hidden">
-    <button class="global-theme-btn" data-t="dark" style="padding:7px 15px;background:none;border:none;color:#6a5a4a;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Dark</button>
-    <button class="global-theme-btn" data-t="light" style="padding:7px 15px;background:#f5a623;border:none;color:#000;cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Light</button>
+  <button class="page-tab" data-page="summary">DATA</button>
+  <div class="theme-switch">
+    <button class="global-theme-btn" data-t="dark">Dark</button>
+    <button class="global-theme-btn active" data-t="light">Light</button>
   </div>
   </div>
 </div>
@@ -180,9 +193,7 @@ function setGlobalTheme(theme){
   document.body.classList.toggle('dark', theme==='dark');
   document.body.classList.toggle('light', theme==='light');
   document.querySelectorAll('.global-theme-btn').forEach(function(b){
-    const active = b.dataset.t === theme;
-    b.style.background = active ? '#f5a623' : 'none';
-    b.style.color = active ? '#000' : '#6a5a4a';
+    b.classList.toggle('active', b.dataset.t === theme);
   });
   const usdaToggle = document.getElementById('theme-toggle');
   if(usdaToggle){
@@ -195,8 +206,8 @@ document.querySelectorAll('.global-theme-btn').forEach(function(b){
 });
 document.querySelectorAll('.page-tab').forEach(function(btn){
   btn.addEventListener('click', function(){
-    document.querySelectorAll('.page-tab').forEach(function(b){ b.classList.remove('active'); b.style.color = '#6a5a4a'; });
-    btn.classList.add('active'); btn.style.color = '#f5a623';
+    document.querySelectorAll('.page-tab').forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
     ['summary','usda','cftc','seasonals','energy','cattle'].forEach(function(p){
       var el = document.getElementById(p+'-page');
       if(el) el.style.display = btn.dataset.page === p ? '' : 'none';
@@ -4518,7 +4529,6 @@ function openPage(page, comm){
   document.querySelectorAll('.page-tab').forEach(function(b){
     var on = b.dataset.page===page;
     b.classList.toggle('active', on);
-    b.style.color = on ? '#f5a623' : '#6a5a4a';
   });
   ['summary','usda','cftc','energy','cattle'].forEach(function(p){
     var el = document.getElementById(p+'-page');
