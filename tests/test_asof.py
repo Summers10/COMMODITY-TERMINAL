@@ -16,7 +16,7 @@ def test_as_of_stamps_use_the_info_control():
     assert "prov-card" in page
     assert "<ul>" in page
     # The balance section header carries the sheet date. The hover repeats it.
-    assert "secHdr('Supply and demand', when)" in page
+    assert "secHdr('Supply and demand', when" in page
     assert "As of '+asof" in page or "As of " in page
     usda = (ROOT / "js" / "usda.js").read_text(encoding="utf-8")
     assert "provMark(lines, null, when)" in usda

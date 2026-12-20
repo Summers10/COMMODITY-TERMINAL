@@ -24,7 +24,7 @@ A cell older than its cadence (WASDE and AAFC 45 days, the monthly Cattle on Fee
 
 ## Pages
 
-- Fundamentals opens first. The crop calendar, including the monthly seasonal scores, shares one panel with the CFTC COT table for that commodity. One supply-and-demand table switches among World, the major exporters, and each origin. Demand sits underneath as tables only: export sales, and processing where one is published (soybean crush, soybean oil and meal, corn for ethanol). Canola demand switches between CGC weekly exports and ABS monthly canola exports. Then the weather for its regions. Canola can switch the Canada sheet between USDA and CGC, and the CGC weekly table stays on the page. Canola crush stays on the CGC sheet. Vegoils shows the MPOB month-over-month table, one metric at a time.
+- Fundamentals opens first. The crop calendar, including the monthly seasonal scores, shares one panel with the CFTC COT chart for that commodity. The full CFTC table stays on the CFTC tab. One supply-and-demand table switches among World, the major exporters, and each origin. Demand sits underneath as tables only: export sales, and processing where one is published (soybean crush, soybean oil and meal, corn for ethanol). Canola demand switches between CGC weekly exports and ABS monthly canola exports. Then the weather for its regions. Canola can switch the Canada sheet between USDA and CGC, and the CGC weekly table stays on the page. Canola crush stays on the CGC sheet. Vegoils shows the MPOB month-over-month table, one metric at a time.
 - CFTC
 - Data sits on the top right, immediately left of the dark/light toggle: the freshness table and the typed seasonal scores.
 
