@@ -410,7 +410,8 @@ def test_pace_tables_are_gone_and_stats_sit_on_the_pace_cell():
     assert "canolaPaceSection" not in html
     assert "usdaPaceSection" not in html
     assert "pace-canola" not in html and "pace-usda" not in html
-    assert "pace-btn" in html
+    assert "paceButton()" not in html
+    assert "compare-toggle" in html
     assert "exportStats" in view and "crushStats" in view and "useStats" in view
     assert "Fuel alcohol" in view and "Crush" in view
     assert "Early crop year, projection unreliable" in view

@@ -117,6 +117,19 @@ def test_balance_sheet_columns_and_table_top_do_not_move():
                 usda = snap("Canada USDA")
                 assert usda["top"] == canola["top"]
                 assert usda["cols"] == canola["cols"]
+
+                page.locator("#compare-toggle").get_by_role("button", name="10-yr avg", exact=True).click()
+                page.wait_for_selector("#balance-sheet table thead th")
+                avg = snap("10-yr avg")
+                assert avg["top"] == canola["top"]
+                assert avg["cols"] == canola["cols"]
+                assert "10-yr avg" in avg["labels"]
+                page.locator("#compare-toggle").get_by_role("button", name="Prior", exact=True).click()
+                page.wait_for_selector("#balance-sheet table thead th")
+                prior = snap("Prior")
+                assert prior["top"] == canola["top"]
+                assert prior["cols"] == canola["cols"]
+                assert "Prior" in prior["labels"]
             finally:
                 browser.close()
     finally:

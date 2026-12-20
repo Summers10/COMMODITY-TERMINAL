@@ -199,11 +199,8 @@ def test_exports_tables_render_corn_and_soybean_rows():
 
                 page.locator("#comm-toggle").get_by_role("button", name="Soybeans", exact=True).click()
                 page.wait_for_selector("#comm-exports .demand-panel")
-                page.locator(".pace-btn").click()
-                page.wait_for_function(
-                    """() => [...document.querySelectorAll('td.pace-stat')].some(td => /YTD/.test(td.getAttribute('data-pace') || ''))""",
-                    timeout=20000,
-                )
+                page.wait_for_selector("#compare-toggle")
+                assert page.locator("#balance-sheet .pace-btn").count() == 0
 
                 page.evaluate(
                     """() => {

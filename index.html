@@ -101,11 +101,17 @@ td.pace-stat:hover::after{content:attr(data-pace);position:absolute;right:0;top:
 .bal-table th{background:var(--th-bg);padding:4px 3px;text-align:right;letter-spacing:.02em;color:var(--text2);border-bottom:2px solid var(--border2);white-space:normal;overflow-wrap:anywhere}
 .bal-table th:first-child{text-align:left;letter-spacing:.04em}
 .bal-table th.latest{color:var(--amber);font-weight:900;border-bottom:2px solid var(--amber)}
+.bal-table th.grp-l{white-space:nowrap}
 .bal-table th.yoy{color:var(--text3);font-style:italic}
 .bal-table td{padding:3px 3px;text-align:right;border-bottom:1px solid var(--border);color:var(--text2);white-space:normal;overflow-wrap:anywhere;background:var(--bg)}
 .calc-mark{color:var(--text3);font-size:9px;margin-left:1px}
 .bal-table td:first-child{text-align:left;color:var(--text);font-weight:700}
 td.latest{color:var(--amber) !important;font-weight:800 !important}
+td.latest.up{color:var(--green) !important}
+td.latest.dn{color:var(--red) !important}
+td.pctile-low{color:var(--red) !important;font-weight:800 !important}
+td.pctile-high{color:var(--green) !important;font-weight:800 !important}
+td.pctile-neutral{color:var(--text2) !important;font-weight:800 !important}
 .row-section td{background:var(--section-bg);color:var(--text3) !important;letter-spacing:.08em;text-transform:uppercase;padding:5px 10px 4px;border-top:1px solid var(--border2)}
 .row-alt td{background:var(--row-alt) !important}
 .row-total td{color:var(--amber) !important}
@@ -118,6 +124,11 @@ td.pctile-mid{color:var(--text3) !important}
 td.prior{color:var(--text3)}
 td.up{color:var(--green) !important}
 td.dn{color:var(--red) !important}
+td.latest.up,td.up.latest{color:var(--green) !important}
+td.latest.dn,td.dn.latest{color:var(--red) !important}
+td.pctile-low,td.latest.pctile-low{color:var(--red) !important;font-weight:800 !important}
+td.pctile-high,td.latest.pctile-high{color:var(--green) !important;font-weight:800 !important}
+td.pctile-neutral,td.latest.pctile-neutral{color:var(--text2) !important;font-weight:800 !important}
 .stack-wrap{display:flex;flex-direction:column;gap:0}
 #err{padding:40px;text-align:center;color:var(--red);font-size:16px}
 </style>
@@ -288,13 +299,103 @@ function fitColgroup(weights){
   const t = weights.reduce((a,b)=>a+b,0);
   return `<colgroup>${weights.map(w=>`<col style="width:${(w/t*100).toFixed(3)}%">`).join('')}</colgroup>`;
 }
-// Every balance sheet uses this grid: label, six years, prior, change.
+// Every balance sheet uses this grid: label, six years, comparison, change.
 const BALANCE_COL_W = [2.8, 1, 1, 1, 1, 1, 1, 1.15, 0.9];
 function balanceColgroup(){ return fitColgroup(BALANCE_COL_W); }
 function padBalanceYears(years){
   const shown = (years||[]).slice(-6);
   while(shown.length<6) shown.unshift(null);
   return shown;
+}
+const AVG10_YEARS = 10;
+let compareAvg = false;
+function compareToggle(){
+  return `<span class="toggle" id="compare-toggle"><button type="button" class="tbtn${compareAvg?'':' active'}" data-mode="prior" title="Prior report">Prior</button><button type="button" class="tbtn${compareAvg?' active':''}" data-mode="avg10" title="10-year average">10-yr avg</button></span>`;
+}
+function compareHead(priorTitle){
+  if(compareAvg) return `<th class="grp-l" title="10-year average of published marketing years">10-yr avg</th><th title="Current year minus the 10-year average">Chg</th>`;
+  const tip = priorTitle ? ` title="${escAttr(priorTitle)}"` : '';
+  return `<th class="grp-l"${tip}>Prior</th><th>Chg</th>`;
+}
+function marketingYearLabel(y){
+  const s = String(y||'');
+  if(/^\d{4}-\d{4}$/.test(s)) return s.slice(0,4)+'/'+s.slice(-2);
+  if(/^\d{4}$/.test(s)) return s+'/'+String(Number(s)+1).slice(-2);
+  return s;
+}
+function yearsBeforeLatest(latest, n){
+  const s = String(latest||'');
+  const out = [];
+  if(/^\d{4}-\d{4}$/.test(s)){
+    const start = Number(s.slice(0,4));
+    for(let i=n;i>=1;i--) out.push((start-i)+'-'+(start-i+1));
+    return out;
+  }
+  const y = Number(s);
+  if(!y) return [];
+  for(let i=n;i>=1;i--) out.push(String(y-i));
+  return out;
+}
+function meanPublished(vals){
+  if(!vals || vals.length!==AVG10_YEARS) return null;
+  if(vals.some(v=>v===null || v===undefined || (typeof v==='number' && isNaN(v)))) return null;
+  return vals.reduce((a,b)=>a+Number(b),0)/AVG10_YEARS;
+}
+function avg10Notes(latest, sourceLine){
+  const win = yearsBeforeLatest(latest, AVG10_YEARS);
+  if(win.length!==AVG10_YEARS) return ['10-year average needs a current marketing year on the sheet.'];
+  return [
+    '10-year average is the arithmetic mean of '+marketingYearLabel(win[0])+' through '+marketingYearLabel(win[win.length-1])+'.',
+    sourceLine || 'Each year uses the same published figure as the year columns. WASDE printed figures take priority over PSD where they differ.',
+    'A line is shown only when all 10 years are published. A missing year is a dash. Nothing is estimated or interpolated.',
+    'Change is the current year minus the comparison column. Prior is the previous report.'
+  ];
+}
+function yoyFontClass(cur, prev){
+  if(cur===null || cur===undefined || prev===null || prev===undefined || isNaN(cur) || isNaN(prev)) return '';
+  if(Number(cur)>Number(prev)) return 'up';
+  if(Number(cur)<Number(prev)) return 'dn';
+  return '';
+}
+function balPctileClass(p){
+  if(p===null || p===undefined || isNaN(p)) return '';
+  if(p<=25) return 'pctile-low';
+  if(p>=75) return 'pctile-high';
+  return 'pctile-neutral';
+}
+function yearCellClass(row, year, latestYear, cur, prevYearVal){
+  const bits = [];
+  if(year && year===latestYear) bits.push('latest');
+  if(row && (row.type==='stu_pctile' || row.k==='stu_pctile')){
+    const pc = balPctileClass(cur);
+    if(pc) bits.push(pc);
+  } else if(year && year===latestYear){
+    const yc = yoyFontClass(cur, prevYearVal);
+    if(yc) bits.push(yc);
+  }
+  return bits.join(' ');
+}
+function compareBlank(){
+  return `<td class="grp-l prior">${na()}</td><td class="prior">${na()}</td>`;
+}
+function comparePaint(row, v){
+  if(v===null || v===undefined || isNaN(v)) return na();
+  if(row && row.type==='stu') return fmtStu(v);
+  if(row && row.type==='stu_pctile') return ordinal(v);
+  if(row && row.yield) return fmt2(v);
+  if(row && row.pct) return Number(v).toFixed(1)+'%';
+  if(row && row.kind==='yield') return Number(v).toFixed(1);
+  return fmt(v);
+}
+function compareChgText(row, chg){
+  if(chg===null || chg===undefined || isNaN(chg)) return na();
+  const stu = row && (row.type==='stu' || row.pct);
+  const d = (stu || (row && (row.yield || row.kind==='yield'))) ? 1 : 0;
+  if(stu){
+    const r = Number(chg.toFixed(1));
+    return (r===0 ? '0.0' : ((r>0?'+':'')+r.toFixed(1)))+'pp';
+  }
+  return fmtChg(chg, d);
 }
 function ordinal(n){
   const r = Math.round(n);
@@ -501,7 +602,7 @@ function unitLabel(){
   return currentUnit==='bu' ? 'Million Bu' : '1000 MT';
 }
 
-function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, worldStu, breakout, paceCountry){
+function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, worldStu, breakout){
   years = padBalanceYears(years);
   const latestYear = [...years].reverse().find(y=>y) || null;
   const prevYear = years.length>1 ? years[years.length-2] : null;
@@ -560,20 +661,40 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
   }
   const latestYd = yearDataFn(latestYear);
   const priorYd = latestYd && latestYd._p ? latestYd._p : null;
-  const pacing = !!(paceOn && paceCountry==='United States');
-  const pacePack = pacing && typeof usPacePack==='function' ? usPacePack(comm, paceCountry, latestYear) : null;
+  const prevMy = yearsBeforeLatest(latestYear, 1)[0] || prevYear;
   function metricText(row, v){
     if(row.type==='stu') return fmtStu(v);
     if(row.type==='stu_pctile') return v===null ? na() : ordinal(v);
     if(row.yield) return fmt2(v);
     return fmt(v);
   }
+  function avgFrom(row, valueAt, pctileAt){
+    const win = yearsBeforeLatest(latestYear, AVG10_YEARS);
+    if(row.type==='stu_pctile') return meanPublished(win.map(y=>pctileAt(y)));
+    return meanPublished(win.map(y=>valueAt(y)));
+  }
+  function avgCells(row, latestVal, avg){
+    const blank = compareBlank();
+    if(avg===null) return blank;
+    const d = (row.type==='stu' || row.yield) ? 1 : 0;
+    const chg = latestVal!==null ? latestVal - avg : null;
+    const mark = (breakout && breakout.calculated) ? ' title="Calculated"' : ' title="10-year average of published marketing years"';
+    return `<td class="grp-l prior"${mark}>${metricText(row, avg)}</td><td class="${chgClass(chg, d)}"${mark}>${compareChgText(row, chg)}</td>`;
+  }
   // prior-WASDE cells for one row; a total is only compared when every component exists in BOTH vintages
-  function priorCellsFor(row, latestRec, mode){
+  function priorCellsFor(row, latestRec, mode, avgSpec){
     if(mode==='blank') return `<td class="grp-l">${na()}</td><td>${na()}</td>`;
-    if(mode==='pace') return balancePaceCells(comm, row, latestRec, pacePack, valFromYd, row.type==='stu_pctile' ? displayVal(row, latestYear) : null);
+    if(compareAvg){
+      const latestVal = row.type==='stu_pctile'
+        ? (avgSpec && avgSpec.pctileAt ? avgSpec.pctileAt(latestYear) : displayVal(row, latestYear))
+        : valFromYd(row, latestRec);
+      const avg = avgSpec
+        ? avgFrom(row, avgSpec.valueAt, avgSpec.pctileAt)
+        : avgFrom(row, y=>displayVal(row, y), y=>stuPctile(y));
+      return avgCells(row, latestVal, avg);
+    }
     const priorRec = latestRec && latestRec._p ? latestRec._p : null;
-    const blank = `<td class="grp-l prior">${na()}</td><td class="prior">${na()}</td>`;
+    const blank = compareBlank();
     if(row.type==='stu_pctile' || !priorRec) return blank;
     if(row.type==='total' && !row.keys.every(k=>getRaw(priorRec,k)!==null && getRaw(latestRec,k)!==null)) return blank;
     const pv = valFromYd(row, priorRec), cv = valFromYd(row, latestRec);
@@ -585,7 +706,7 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
     const mark = (breakout && breakout.calculated) ? ' title="Calculated"' : '';
     return `<td class="grp-l prior"${mark}>${pText}</td><td class="${chgClass(chg, d)}"${mark}>${cText}</td>`;
   }
-  function priorCells(row){ return priorCellsFor(row, latestYd, pacing?'pace':'prior'); }
+  function priorCells(row){ return priorCellsFor(row, latestYd, 'prior'); }
   const calcAttr = (breakout && breakout.calculated) ? ' title="Calculated"' : '';
 
   const listed = breakout && breakout.products ? breakout.products : [];
@@ -609,7 +730,7 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
   const span = years.length+1+(includeYoy?2:0);
   let html = `<div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead><tr><th>ITEM</th>`;
   for(const y of years) html += `<th class="${y&&y===latestYear?'latest':''}">${y||''}</th>`;
-  if(includeYoy) html += pacing ? `<th class="grp-l" title="Pace-implied value for the current year">Pace</th><th title="Pace minus the published estimate">Chg</th>` : `<th class="grp-l">Prior</th><th>Chg</th>`;
+  if(includeYoy) html += compareHead();
   const grouped = !!(products || (breakout && breakout.regions));
   html += `</tr></thead>${grouped?'':'<tbody>'}`;
 
@@ -620,11 +741,12 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
       html += grouped ? `<tbody>${tr}</tbody>` : tr;
       alt=false; continue;
     }
-    if((row.area || row.yield) && years.every(y=>displayVal(row,y)===null) && (!priorYd || valFromYd(row, priorYd)===null) && !(pacing && row.yield && pacePack && pacePack.yield)) continue;
+    if((row.area || row.yield) && years.every(y=>displayVal(row,y)===null) && (!priorYd || valFromYd(row, priorYd)===null)) continue;
     const vals = years.map(y=>displayVal(row,y));
+    const prevShown = displayVal(row, prevMy);
     let cells = '';
     for(let i=0;i<years.length;i++){
-      const tdCls = years[i]===latestYear?'latest':'';
+      const tdCls = yearCellClass(row, years[i], latestYear, vals[i], years[i]===latestYear ? prevShown : null);
       cells += `<td class="${tdCls}"${calcAttr}>${metricText(row, vals[i])}</td>`;
     }
     if(includeYoy) cells += priorCells(row);
@@ -685,15 +807,22 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
       });
       const lines = listed.map(line=>({
         name: line.name,
+        members: line.members,
         byYear: line.byYear,
-        tip: 'Sum of the published country figures.'
+        tip: 'Sum of the published country figures.',
+        recAt: y => regionRecord(breakout.countries, line.members, y, yearDataFn(y), skip)
       }));
       if(otherLive){
         const who = folded.map(line=>line.name+' ('+line.members.join(', ')+')').join('; ');
         const tip = who
           ? 'Calculated. Includes '+who+'.'
           : 'Calculated. Other is the published world total minus the listed regions.';
-        lines.push({name:'Other', byYear: otherByYear, tip});
+        lines.push({
+          name:'Other',
+          byYear: otherByYear,
+          tip,
+          recAt: y => residual(yearDataFn(y), listed.map(line=>regionRecord(breakout.countries, line.members, y, yearDataFn(y), skip)))
+        });
       }
       return lines;
     })() : [];
@@ -711,18 +840,37 @@ function buildBalanceTable(comm, yearDataFn, years, includeYoy, allYearsFull, wo
       rowProducts.forEach(product=>{
         html += `<tr class="xsub"><td${row.tip?` title="${row.tip}"`:''}>${product}</td>`;
         years.forEach(y=>{
-          html += `<td class="${y===latestYear?'latest':''}">${metricText(row, productVal(product, row, y))}</td>`;
+          const v = productVal(product, row, y);
+          const prevV = y===latestYear ? productVal(product, row, prevMy) : null;
+          html += `<td class="${yearCellClass(row, y, latestYear, v, prevV)}">${metricText(row, v)}</td>`;
         });
-        if(includeYoy) html += priorCellsFor(row, productRecord(product, latestYear), pacing?'blank':'prior');
+        if(includeYoy) html += priorCellsFor(row, productRecord(product, latestYear), 'prior', {
+          valueAt: y => productVal(product, row, y),
+          pctileAt: y => productStuPctile(product, y)
+        });
         html += `</tr>`;
       });
     }
     regionLines.forEach(line=>{
       html += `<tr class="xsub"><td title="${line.tip}">${line.name}</td>`;
       years.forEach(y=>{
-        html += `<td class="${y===latestYear?'latest':''}" title="${line.tip}">${metricText(row, valFromYd(row, line.byYear[y]))}</td>`;
+        const v = valFromYd(row, line.byYear[y]);
+        const prevV = y===latestYear ? valFromYd(row, line.recAt(prevMy)) : null;
+        html += `<td class="${yearCellClass(row, y, latestYear, v, prevV)}" title="${line.tip}">${metricText(row, v)}</td>`;
       });
-      if(includeYoy) html += priorCellsFor(row, line.byYear[latestYear], pacing?'blank':'prior');
+      if(includeYoy){
+        const recAt = line.recAt;
+        const pctileAt = y => {
+          const hist = fullYears.map(yy => getStu(recAt(yy), worldStu)).filter(v => v!==null);
+          const v = getStu(recAt(y), worldStu);
+          if(v===null || hist.length===0) return null;
+          return (hist.filter(x => x<=v).length / hist.length)*100;
+        };
+        html += priorCellsFor(row, line.byYear[latestYear], 'prior', {
+          valueAt: y => row.type==='stu_pctile' ? pctileAt(y) : valFromYd(row, recAt(y)),
+          pctileAt
+        });
+      }
       html += `</tr>`;
     });
     html += `</tbody>`;
@@ -756,7 +904,7 @@ function canadaSourceToggle(){
   return `<span class="toggle" id="canada-source"><button type="button" class="tbtn${!canadaCgc?' active':''}" data-mode="usda">USDA</button><button type="button" class="tbtn${canadaCgc?' active':''}" data-mode="cgc">CGC</button></span>`;
 }
 function cgcPaceControl(){
-  return (canadaCgc && typeof paceButton==='function') ? paceButton() : '';
+  return compareToggle();
 }
 function usdaBanner(){
   const meta = (DATA && DATA._meta) || {};
@@ -847,9 +995,10 @@ function buildExpandableAggregate(comm, countries, names, years, yearsAll){
       return Math.round(hist.filter(x=>x<=v).length / hist.length * 100);
     };
   }
+  const prevMy = yearsBeforeLatest(latest, 1)[0] || null;
   let html = `<table class="term-table bal-table">${balanceColgroup()}<thead><tr><th>Item</th>`;
   years.forEach(y=>{ html += `<th class="${y&&y===latest?'latest':''}">${y||''}</th>`; });
-  html += `<th class="grp-l">Prior</th><th>Chg</th></tr></thead>`;
+  html += compareHead() + `</tr></thead>`;
   ROWS.forEach(row=>{
     if(row.type==='section'){
       html += `<tbody><tr class="row-section"><td colspan="${years.length+3}">${row.label}</td></tr></tbody>`;
@@ -911,22 +1060,51 @@ function buildExpandableAggregate(comm, countries, names, years, yearsAll){
       names.forEach(c=>{ priorBy[c] = pack(row, ((countries[c]||{})[latest]||{})._p); });
     }
     const cur = byYear[latest];
-    const chg = (cur!=null && prior!=null) ? cur-prior : null;
+    function yearPack(c, y){
+      if(row.type==='stu_pctile'){
+        const one = rankOf(yy=>((countries[c]||{})[yy]));
+        return one(y);
+      }
+      return pack(row, (countries[c]||{})[y]);
+    }
+    function aggPack(y){
+      if(row.type==='stu_pctile') return rankOf(yy=>sumCountries(countries, names, yy))(y);
+      if(additive(row)){
+        let sum = 0, any = false;
+        names.forEach(c=>{
+          const v = pack(row, (countries[c]||{})[y]);
+          if(v!=null){ sum += v; any = true; }
+        });
+        return any ? sum : null;
+      }
+      return pack(row, sumCountries(countries, names, y));
+    }
+    let cmp = prior, cmpBy = priorBy;
+    if(compareAvg){
+      cmp = meanPublished(yearsBeforeLatest(latest, AVG10_YEARS).map(y=>aggPack(y)));
+      cmpBy = {};
+      names.forEach(c=>{
+        cmpBy[c] = meanPublished(yearsBeforeLatest(latest, AVG10_YEARS).map(y=>yearPack(c, y)));
+      });
+    }
+    const chg = (cur!=null && cmp!=null) ? cur-cmp : null;
     if(row.area || row.yield){
       const vals = years.flatMap(y=>[byYear[y], ...names.map(c=>byCountry[c][y])]);
-      if(vals.every(v=>v==null) && prior==null && names.every(c=>priorBy[c]==null)) return;
+      if(vals.every(v=>v==null) && cmp==null && names.every(c=>cmpBy[c]==null)) return;
     }
     const d = decOf(row);
+    const prevAgg = aggPack(prevMy);
     html += `<tbody><tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}><button type="button" class="row-exp" aria-expanded="false" aria-controls="${id}"><span class="caret">▸</span>${row.label}</button></td>`;
-    years.forEach(y=>{ html += `<td class="${y===latest?'latest':''}">${paint(row, byYear[y])}</td>`; });
-    html += `<td class="grp-l prior">${paint(row, prior)}</td><td class="${chgClass(chg,d)}">${chg==null?na():fmtChg(chg,d)+(row.type==='stu'&&Number(chg.toFixed(1))!==0?'pp':'')}</td></tr></tbody>`;
+    years.forEach(y=>{ html += `<td class="${yearCellClass(row, y, latest, byYear[y], y===latest?prevAgg:null)}">${paint(row, byYear[y])}</td>`; });
+    html += `<td class="grp-l prior">${paint(row, cmp)}</td><td class="${chgClass(chg,d)}">${chg==null?na():fmtChg(chg,d)+(row.type==='stu'&&Number(chg.toFixed(1))!==0?'pp':'')}</td></tr></tbody>`;
     html += `<tbody id="${id}" hidden>`;
     names.forEach(c=>{
       const cv = byCountry[c][latest];
-      const pv = priorBy[c];
+      const pv = cmpBy[c];
       const cchg = (cv!=null && pv!=null) ? cv-pv : null;
+      const prevC = yearPack(c, prevMy);
       html += `<tr class="xsub"><td${row.tip?` title="${row.tip}"`:''}>${c}</td>`;
-      years.forEach(y=>{ html += `<td class="${y===latest?'latest':''}">${paint(row, byCountry[c][y])}</td>`; });
+      years.forEach(y=>{ html += `<td class="${yearCellClass(row, y, latest, byCountry[c][y], y===latest?prevC:null)}">${paint(row, byCountry[c][y])}</td>`; });
       html += `<td class="grp-l prior">${paint(row, pv)}</td><td class="${chgClass(cchg,d)}">${cchg==null?na():fmtChg(cchg,d)+(row.type==='stu'&&Number(cchg.toFixed(1))!==0?'pp':'')}</td></tr>`;
     });
     html += `</tbody>`;
@@ -1309,33 +1487,34 @@ function wheatClassHtml(){
     const src = wasdeYears.has(y) ? `WASDE-${d.wasde_number||''}` : 'USDA ERS Wheat Data';
     head += `<th class="${y===latest?'latest':''}" title="${my}, ${src}">${y}</th>`;
   });
-  head += paceOn
-    ? `<th class="grp-l" title="Pace-implied value for the current year">Pace</th><th title="Pace minus the published estimate">Chg</th></tr>`
-    : `<th class="grp-l" title="${d.prior_title||'WASDE previous-month column, where it is printed'}">Prior</th><th>Chg</th></tr>`;
+  head += compareHead(d.prior_title||'WASDE previous-month column, where it is printed') + `</tr>`;
   let body = '';
   const prior = series.prior || {};
-  const classPack = paceOn && typeof wheatClassPacePack==='function' ? wheatClassPacePack(wheatClassPick, latest) : null;
+  const prevMy = yearsBeforeLatest(latest, 1)[0] || null;
   rows.forEach(row=>{
     if(row.sec){ body += `<tr class="row-section"><td colspan="${n}">${row.sec}</td></tr>`; return; }
     body += `<tr class="${row.cls||''}"><td${row.tip?` title="${row.tip}"`:''}>${row.n}</td>`;
     const shownVals = {};
+    const valueAt = y => {
+      const bucket = series[y] || {};
+      return row.k==='stu' ? stuOf(bucket) : vol(bucket[row.k]);
+    };
+    const prevV = valueAt(prevMy);
     shown.forEach(y=>{
       if(!y){ body += `<td></td>`; return; }
-      const bucket = series[y] || {};
-      const v = row.k==='stu' ? stuOf(bucket) : vol(bucket[row.k]);
+      const v = valueAt(y);
       shownVals[y] = v;
-      body += `<td class="${y===latest?'latest':''}">${row.k==='stu'?fmtStu(v):txt(v)}</td>`;
+      const cls = yearCellClass(row.k==='stu'?{type:'stu'}:row, y, latest, v, y===latest?prevV:null);
+      body += `<td class="${cls}">${row.k==='stu'?fmtStu(v):txt(v)}</td>`;
     });
-    const pv = row.k==='stu' ? stuOf(prior) : vol(prior[row.k]);
     const cv = shownVals[latest];
-    if(paceOn){
-      body += (typeof wheatClassPacePair==='function' ? wheatClassPacePair(row, classPack, cv, vol) : `<td class="grp-l">${na()}</td><td>${na()}</td>`)+`</tr>`;
-      return;
-    }
+    const pv = compareAvg
+      ? meanPublished(yearsBeforeLatest(latest, AVG10_YEARS).map(valueAt))
+      : (row.k==='stu' ? stuOf(prior) : vol(prior[row.k]));
     const chg = (cv==null || pv==null) ? null : cv-pv;
     const dec = row.k==='stu' ? 1 : 0;
     const cell = chg==null ? na() : (row.k==='stu' ? ((chg>0?'+':'')+chg.toFixed(1)+'pp') : fmtChg(chg, dec));
-    body += `<td class="grp-l">${row.k==='stu'?fmtStu(pv):txt(pv)}</td><td class="${chgClass(chg, dec)}">${cell}</td></tr>`;
+    body += `<td class="grp-l prior">${row.k==='stu'?fmtStu(pv):txt(pv)}</td><td class="${chgClass(chg, dec)}">${cell}</td></tr>`;
   });
   const ers = d.ers || {};
   const [short, full] = wheatClassLabel(wheatClassPick);
@@ -1349,9 +1528,10 @@ function wheatClassHtml(){
     `ERS: ${ers.file_url||ers.page||'—'} (${ers.member||'tables 5–11'}), ${ers.via||'—'}, dated ${ers.dated||'—'}.`,
     'Release: '+(d.report_month||'—')+'. Last fetch: '+fmtStamp(d.fetched_at)+'.',
     'Stocks to use is ending stocks divided by total use in that column. A cell the file does not print is a dash.',
-    unit
+    unit,
+    ...avg10Notes(latest, 'Each year uses the same published ERS or WASDE figure as the year columns. WASDE printed figures take priority where they differ.')
   ].filter(Boolean);
-  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">${short}</span>${scope}${toggles}<span class="hdr-end">${typeof paceButton==='function'?paceButton():''}${provMark(lines, null, classAsOf)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
+  return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">${short}</span>${scope}${toggles}<span class="hdr-end">${compareToggle()}${provMark(lines, null, classAsOf)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
 }
 function canadaBalanceRows(){
   return [
@@ -1509,21 +1689,31 @@ function statcanBalanceHtml(){
     const who = Y[cy].src==='AAFC' ? 'AAFC Canada Outlook' : 'Statistics Canada 32-10-0013';
     head += `<th class="${cy===fc?'latest':''}" title="${cy}${cy===fc?' forecast':''}, ${who}">${cy.slice(0,4)}${mark(cy)}</th>`;
   });
-  head += paceOn
-    ? `<th class="grp-l" title="Pace-implied value for the current year">Pace</th><th title="Pace minus the published estimate">Chg</th></tr>`
-    : `<th class="grp-l" title="Previous AAFC Outlook">Prior</th><th>Chg</th></tr>`;
+  head += compareHead('Previous AAFC Outlook') + `</tr>`;
   let body = '';
-  const canPack = paceOn && typeof canadaPacePack==='function' ? canadaPacePack() : null;
+  const prevCy = yearsBeforeLatest(fc, 1)[0] || null;
   rows.forEach(row=>{
     if(row.sec){ body += `<tr class="row-section"><td colspan="${cols.length+3}">${row.sec}</td></tr>`; return; }
     body += `<tr class="${row.cls||''}"><td>${row.n}</td>`;
-    cols.forEach(cy=>{ body += canadaCell(Y[cy], row, cy===fc?'latest':''); });
-    const curL = canadaLine(Y[fc], row), pvL = canadaLine(P, row);
-    const cur = canadaShown(curL.v, row), pv = canadaShown(pvL.v, row);
-    if(paceOn){
-      body += (typeof canadaPacePair==='function' ? canadaPacePair(row, canPack, curL.v) : `<td class="grp-l">${na()}</td><td>${na()}</td>`)+`</tr>`;
+    const prevShown = canadaShown(canadaLine(Y[prevCy], row).v, row);
+    cols.forEach(cy=>{
+      if(!cy){ body += `<td></td>`; return; }
+      const shownV = canadaShown(canadaLine(Y[cy], row).v, row);
+      const cls = yearCellClass(row, cy, fc, shownV, cy===fc?prevShown:null);
+      body += canadaCell(Y[cy], row, cls);
+    });
+    const curL = canadaLine(Y[fc], row);
+    const cur = canadaShown(curL.v, row);
+    if(compareAvg){
+      const avgRaw = meanPublished(yearsBeforeLatest(fc, AVG10_YEARS).map(cy=>canadaLine(Y[cy], row).v));
+      const avg = canadaShown(avgRaw, row);
+      const chg = (cur!=null && avg!=null) ? cur-avg : null;
+      body += `<td class="grp-l prior" title="10-year average of published marketing years">${canadaText(avgRaw, row)}</td>`;
+      body += canadaChgCell(chg, row, true)+`</tr>`;
       return;
     }
+    const pvL = canadaLine(P, row);
+    const pv = canadaShown(pvL.v, row);
     const chg = (cur!=null && pv!=null) ? cur-pv : null;
     body += canadaCell(P, row, 'grp-l prior');
     body += canadaChgCell(chg, row, !!(curL.calc||pvL.calc))+`</tr>`;
@@ -1535,7 +1725,8 @@ function statcanBalanceHtml(){
     'Statistics Canada 32-10-0013, supply and disposition, thousand tonnes, and 32-10-0359, harvested area in acres and yield in bushels per acre.',
     'AAFC Canada Outlook for Principal Field Crops'+(dated?' '+dated:'')+'. Its area is converted from the printed hectares and its yield from the printed tonnes per hectare.',
     (SD.aafc && SD.aafc.url) || 'https://agriculture.canada.ca/en/sector/crops/reports-statistics',
-    'The tonne rows follow the unit toggle. A line neither department prints is a dash. A star is calculated from the published figures in that column.'
+    'The tonne rows follow the unit toggle. A line neither department prints is a dash. A star is calculated from the published figures in that column.',
+    ...avg10Notes(fc, 'Each year uses the published Statistics Canada figure for that crop year. AAFC fills only the years Statistics Canada has not finalised.')
   ];
   const sub = currentUnit==='bu' ? 'Million bu' : '1000 t';
   return `<div class="panel bal-panel"><div class="panel-hdr"><span class="panel-title">CGC</span>${scope}<span class="panel-sub">${sub}</span><span class="hdr-end">${pace}${provMark(lines, null, cgcAsOf)}</span></div><div class="tbl-wrap"><table class="term-table bal-table">${balanceColgroup()}<thead>${head}</thead><tbody>${body}</tbody></table></div></div>`;
@@ -1606,8 +1797,7 @@ function refreshBalance(){
         yearFn = y => subtractPublished((countries.World||{})[y], (countries.China||{})[y]);
       }
     }
-    const paceCountry = (selected.kind==='origin' && selected.id==='United States') ? selected.id : null;
-    inner = buildBalanceTable(comm, yearFn, years, true, yearsAll, onWorld, (breakout.products || breakout.regions) ? breakout : null, paceCountry);
+    inner = buildBalanceTable(comm, yearFn, years, true, yearsAll, onWorld, (breakout.products || breakout.regions) ? breakout : null);
     if(comm==='Wheat' && selected.id==='United States') tools = usWheatToggle();
     if(comm==='Rapeseed/Canola' && selected.id==='Canada') tools = canadaSourceToggle();
   }
@@ -1616,10 +1806,13 @@ function refreshBalance(){
   const sub = selected.kind==='exporters'
     ? (EXPORTERS[comm]||[]).filter(c=>countries[c]).join(', ')
     : (selected.kind==='origin' ? originProductSub(comm, selected.id, produced) : unitLabel());
-  const prov = usdaProv(when, onWorld ? [WORLD_TRADE_NOTE, regionMembershipNote()] : []);
+  const latestShown = yearsAll[yearsAll.length-1] || null;
+  const extra = onWorld ? [WORLD_TRADE_NOTE, regionMembershipNote()] : [];
+  extra.push(...avg10Notes(latestShown));
+  if(onWorld && worldExChina) extra.push('World ex-China stocks to use is ending stocks divided by domestic use.');
+  const prov = usdaProv(when, extra);
   const subTip = (selected.kind==='origin' && allNamed.length>1) ? 'Products with non-zero production in a year shown.' : '';
-  const showPace = selected.kind==='origin' && selected.id==='United States';
-  html += panelWrap(title, sub, inner, prov, subTip, when, tools, showPace && typeof paceButton==='function' ? paceButton() : '');
+  html += panelWrap(title, sub, inner, prov, subTip, when, tools, compareToggle());
   el.innerHTML = html;
 }
 function appendCanolaWeekly(root){
@@ -1806,7 +1999,9 @@ function originSheetHtml(comm){
     html += renderCgc();
   } else if(selected){
     html += panelWrap(panelTitleWithHarvest(comm, selected), unitLabel(),
-      buildBalanceTable(comm, y=>((countries[selected]||{})[y]), years, true, yearsAll, false));
+      buildBalanceTable(comm, y=>((countries[selected]||{})[y]), years, true, yearsAll, false),
+      usdaProv(balanceAsOf({kind:'origin', id:selected}), avg10Notes(yearsAll[yearsAll.length-1]||null)),
+      '', balanceAsOf({kind:'origin', id:selected}), '', compareToggle());
   }
   return html;
 }
@@ -1871,10 +2066,10 @@ function wireUsda(root){
       refreshBalance();
       return;
     }
-    const paceBtn = ev.target.closest('.pace-btn');
-    if(paceBtn && root.contains(paceBtn)){
+    const cmpBtn = ev.target.closest('#compare-toggle .tbtn');
+    if(cmpBtn && root.contains(cmpBtn)){
       const y = window.scrollY;
-      paceOn = !paceOn;
+      compareAvg = cmpBtn.dataset.mode==='avg10';
       refreshBalance();
       window.scrollTo(0, y);
     }
