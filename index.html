@@ -3643,11 +3643,18 @@ function renderCotEmbed(){
   if(!list.some(e=>e.code===box._cot.selected)) box._cot.selected = list[0].code;
   if(typeof renderCftcChart==='function') renderCftcChart(box);
 }
+const CAL_SECTION_FOR = {Wheat:'Wheat', Corn:'Corn', Soybeans:'Soybeans', 'Rapeseed/Canola':'Canola', Cotton:'Cotton', Coffee:'Coffee', Sugar:'Sugar', Cocoa:'Cocoa', Oats:'Oats'};
+function cropCalendarSection(comm){
+  return CAL_SECTION_FOR[comm] || null;
+}
+function commodityHasCropCalendar(comm){
+  const section = cropCalendarSection(comm);
+  return !!(section && typeof CROP_CALENDAR!=='undefined' && CROP_CALENDAR.some(r=>r.section===section));
+}
 function commodityCalendarHtml(comm){
-  const map = {Wheat:'Wheat', Corn:'Corn', Soybeans:'Soybeans', 'Rapeseed/Canola':'Canola', Cotton:'Cotton', Coffee:'Coffee', Sugar:'Sugar', Cocoa:'Cocoa', Oats:'Oats'};
-  const section = map[comm];
+  const section = cropCalendarSection(comm);
   const products = SEASONAL_FOR[comm] || [];
-  const hasCal = !!(section && typeof CROP_CALENDAR!=='undefined' && CROP_CALENDAR.some(r=>r.section===section));
+  const hasCal = commodityHasCropCalendar(comm);
   if(!hasCal && !products.length) return '';
   const title = hasCal ? 'Crop calendar' : 'Seasonal';
   const scoreAsOf = products.length ? seasonalsAsOf() : '';
@@ -3668,18 +3675,18 @@ function commodityWeatherBits(comm){
   const note = (hasWeather && WEATHER_DATA && typeof weatherProv==='function') ? weatherProv(wxAsOf) : '';
   return {hasWeather, inner, note};
 }
-function calCotStored(comm){
-  try{
-    const saved = localStorage.getItem('cal-cot:'+comm);
-    if(saved==='cftc' || saved==='weather' || saved==='calendar') return saved;
-  }catch(e){}
-  return 'calendar';
-}
+// Keep the open tab only while this commodity stays selected. A reload or a
+// commodity switch always starts on Crop calendar when that tab exists.
+let calCotHold = {comm:null, view:null};
 function calCotFallback(hasCal, hasCot, hasWeather){
   if(hasCal) return 'calendar';
   if(hasCot) return 'cftc';
   if(hasWeather) return 'weather';
   return 'calendar';
+}
+function calCotDefaultView(comm, hasCal, hasCot, hasWeather){
+  if(commodityHasCropCalendar(comm) && hasCal) return 'calendar';
+  return calCotFallback(hasCal, hasCot, hasWeather);
 }
 function calCotPanelHtml(comm){
   const cal = commodityCalendarHtml(comm);
@@ -3689,14 +3696,13 @@ function calCotPanelHtml(comm){
   const hasCot = !!codes.length;
   const hasWeather = !!wx.hasWeather;
   if(!hasCal && !hasCot && !hasWeather) return '';
-  let view = calCotStored(comm);
-  if(view==='cftc' && !hasCot) view = calCotFallback(hasCal, hasCot, hasWeather);
-  if(view==='weather' && !hasWeather) view = calCotFallback(hasCal, hasCot, hasWeather);
-  if(view==='calendar' && !hasCal) view = calCotFallback(hasCal, hasCot, hasWeather);
-  const map = {Wheat:'Wheat', Corn:'Corn', Soybeans:'Soybeans', 'Rapeseed/Canola':'Canola', Cotton:'Cotton', Coffee:'Coffee', Sugar:'Sugar', Cocoa:'Cocoa', Oats:'Oats'};
-  const section = map[comm];
+  let view = (calCotHold.comm===comm && calCotHold.view) ? calCotHold.view : calCotDefaultView(comm, hasCal, hasCot, hasWeather);
+  if(view==='cftc' && !hasCot) view = calCotDefaultView(comm, hasCal, hasCot, hasWeather);
+  if(view==='weather' && !hasWeather) view = calCotDefaultView(comm, hasCal, hasCot, hasWeather);
+  if(view==='calendar' && !hasCal) view = calCotDefaultView(comm, hasCal, hasCot, hasWeather);
+  calCotHold = {comm, view};
   const products = SEASONAL_FOR[comm] || [];
-  const hasCalRows = !!(section && typeof CROP_CALENDAR!=='undefined' && CROP_CALENDAR.some(r=>r.section===section));
+  const hasCalRows = commodityHasCropCalendar(comm);
   const calLabel = hasCalRows ? 'Crop calendar' : 'Seasonal';
   const scoreAsOf = products.length ? seasonalsAsOf() : '';
   const calNote = hasCal ? provMark([
@@ -3731,7 +3737,7 @@ function wireCalCot(root, comm){
         el.classList.toggle('is-off', !show);
         if(el.classList.contains('cal-cot-view')) el.setAttribute('aria-hidden', show ? 'false' : 'true');
       });
-      try{ localStorage.setItem('cal-cot:'+comm, next); }catch(e){}
+      calCotHold = {comm, view:next};
       if(next==='cftc') renderCotEmbed();
       if(next==='weather' && typeof ensureWeather==='function') ensureWeather();
     });

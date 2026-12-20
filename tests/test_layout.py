@@ -498,11 +498,8 @@ def test_weather_shares_the_combined_fundamentals_panel():
                 page.wait_for_selector("#comm-toggle .tbtn")
                 page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
                 page.wait_for_selector(".cal-cot")
-                page.evaluate("() => { try { localStorage.setItem('cal-cot:Corn', 'calendar'); } catch (e) {} }")
-                page.reload(wait_until="networkidle")
-                page.wait_for_selector("#comm-toggle .tbtn")
-                page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
-                page.wait_for_selector(".cal-cot")
+                corn = _cal_cot_metrics(page)
+                assert corn["active"] == "calendar"
                 page.locator("#cal-cot-toggle").get_by_role("button", name="Weather", exact=True).click()
                 page.wait_for_selector(".cal-cot .weather-table")
                 weather = _cal_cot_metrics(page)
@@ -519,7 +516,6 @@ def test_weather_shares_the_combined_fundamentals_panel():
                 assert shown["calendar"]["height"] == 0
                 assert shown["cftc"]["height"] == 0
                 assert abs(weather["panel"] - (weather["hdr"] + shown["weather"]["height"])) <= 2
-                assert page.evaluate("() => localStorage.getItem('cal-cot:Corn')") == "weather"
                 page.locator("#comm-toggle").get_by_role("button", name="Energy", exact=True).click()
                 page.wait_for_selector("#cal-cot-toggle [data-view='weather'][disabled]")
                 energy = _cal_cot_metrics(page)
@@ -528,9 +524,9 @@ def test_weather_shares_the_combined_fundamentals_panel():
                 assert energy["hdr"] == 40
                 assert energy["scroll"] is True
                 page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
-                page.wait_for_selector(".cal-cot .weather-table")
-                remembered = _cal_cot_metrics(page)
-                assert remembered["active"] == "weather"
+                page.wait_for_selector(".cal-cot .cal-table")
+                switched = _cal_cot_metrics(page)
+                assert switched["active"] == "calendar"
             finally:
                 browser.close()
     finally:
@@ -552,9 +548,6 @@ def test_fundamentals_cftc_view_is_the_chart_and_panels_fit_content():
                 page = browser.new_page(viewport={"width": 1280, "height": 900})
                 page.add_init_script("sessionStorage.setItem('pw-ok','1')")
                 page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
-                page.wait_for_selector(".cal-cot")
-                page.evaluate("() => { try { localStorage.setItem('cal-cot:Wheat', 'calendar'); } catch (e) {} }")
-                page.reload(wait_until="networkidle")
                 page.wait_for_selector(".cal-cot")
 
                 calendar = _cal_cot_metrics(page)
@@ -609,6 +602,137 @@ def test_fundamentals_cftc_view_is_the_chart_and_panels_fit_content():
                 assert page.locator("#cftc-root table").count() >= 1
                 page.wait_for_selector("#cftc-chart .cftc-legend")
                 assert page.locator("#cftc-chart .cftc-legend").count() == 1
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
+
+
+CROP_CALENDAR_COMMS = (
+    ("Wheat", "Wheat"),
+    ("Corn", "Corn"),
+    ("Soybeans", "Soybeans"),
+    ("Canola", "Rapeseed/Canola"),
+    ("Cotton", "Cotton"),
+    ("Coffee", "Coffee"),
+    ("Sugar", "Sugar"),
+)
+NO_CROP_CALENDAR_DEFAULTS = {
+    "Meal": ("calendar", "Seasonal"),
+    "Vegoils": ("calendar", "Seasonal"),
+    "Energy": ("cftc", "CFTC COT"),
+    "Livestock": ("calendar", "Seasonal"),
+}
+
+
+def _fundamentals_tab(page):
+    return page.evaluate(
+        """() => {
+          const buttons = [...document.querySelectorAll('#cal-cot-toggle .tbtn')];
+          const active = document.querySelector('#cal-cot-toggle .tbtn.active');
+          return {
+            active: active ? active.dataset.view : null,
+            label: active ? active.textContent.trim() : '',
+            labels: buttons.map(b => b.textContent.trim()),
+            weatherActive: !!(active && active.dataset.view === 'weather'),
+            calendarVisible: (() => {
+              const view = document.querySelector('.cal-cot-view[data-view="calendar"]');
+              return !!(view && getComputedStyle(view).display !== 'none');
+            })(),
+            weatherVisible: (() => {
+              const view = document.querySelector('.cal-cot-view[data-view="weather"]');
+              return !!(view && getComputedStyle(view).display !== 'none');
+            })()
+          };
+        }"""
+    )
+
+
+def test_crop_calendar_is_the_default_fundamentals_tab():
+    page_src = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "localStorage.getItem('cal-cot:'" not in page_src
+    assert "localStorage.setItem('cal-cot:'" not in page_src
+    assert "function commodityHasCropCalendar" in page_src
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    httpd = _server()
+    try:
+        with sync_playwright() as playwright:
+            browser = _launch(playwright)
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script(
+                    """
+                    sessionStorage.setItem('pw-ok','1');
+                    for (const comm of ['Wheat','Corn','Soybeans','Rapeseed/Canola','Cotton','Coffee','Sugar']) {
+                      localStorage.setItem('cal-cot:'+comm, 'weather');
+                    }
+                    """
+                )
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
+                page.wait_for_selector(".cal-cot")
+
+                wheat = _fundamentals_tab(page)
+                assert wheat["labels"] == ["Crop calendar", "CFTC COT", "Weather"]
+                assert wheat["active"] == "calendar"
+                assert wheat["label"] == "Crop calendar"
+                assert wheat["weatherActive"] is False
+                assert wheat["calendarVisible"] is True
+                assert wheat["weatherVisible"] is False
+
+                for label, _comm in CROP_CALENDAR_COMMS:
+                    page.locator("#comm-toggle").get_by_role("button", name=label, exact=True).click()
+                    page.wait_for_selector(".cal-cot")
+                    tab = _fundamentals_tab(page)
+                    assert tab["labels"][0] == "Crop calendar", label
+                    assert tab["active"] == "calendar", label
+                    assert tab["label"] == "Crop calendar", label
+                    assert tab["weatherActive"] is False, label
+                    assert tab["calendarVisible"] is True, label
+                    assert tab["weatherVisible"] is False, label
+
+                page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
+                page.wait_for_selector(".cal-cot")
+                page.locator("#cal-cot-toggle").get_by_role("button", name="Weather", exact=True).click()
+                page.wait_for_selector(".cal-cot .weather-table")
+                assert _fundamentals_tab(page)["active"] == "weather"
+
+                page.locator("#comm-toggle").get_by_role("button", name="Soybeans", exact=True).click()
+                page.wait_for_selector(".cal-cot")
+                soy = _fundamentals_tab(page)
+                assert soy["active"] == "calendar"
+                assert soy["label"] == "Crop calendar"
+                assert soy["weatherActive"] is False
+
+                page.locator("#comm-toggle").get_by_role("button", name="Canola", exact=True).click()
+                page.wait_for_selector(".cal-cot")
+                canola = _fundamentals_tab(page)
+                assert canola["active"] == "calendar"
+                assert canola["weatherActive"] is False
+
+                page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
+                page.wait_for_selector(".cal-cot")
+                corn_back = _fundamentals_tab(page)
+                assert corn_back["active"] == "calendar"
+                assert corn_back["label"] == "Crop calendar"
+                assert corn_back["weatherActive"] is False
+
+                page.reload(wait_until="networkidle")
+                page.wait_for_selector(".cal-cot")
+                page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
+                page.wait_for_selector(".cal-cot")
+                corn_reload = _fundamentals_tab(page)
+                assert corn_reload["active"] == "calendar"
+                assert corn_reload["weatherActive"] is False
+
+                for label, (view, tab_label) in NO_CROP_CALENDAR_DEFAULTS.items():
+                    page.locator("#comm-toggle").get_by_role("button", name=label, exact=True).click()
+                    page.wait_for_selector(".cal-cot")
+                    tab = _fundamentals_tab(page)
+                    assert tab["active"] == view, label
+                    assert tab["label"] == tab_label, label
+                    assert tab["weatherActive"] is False, label
             finally:
                 browser.close()
     finally:
