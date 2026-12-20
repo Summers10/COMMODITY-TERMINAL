@@ -19,6 +19,9 @@ def test_export_views_fall_back_and_report_a_draw_error():
     assert "buildCommodityExportSummary" not in page
     assert 'data-slice="summary"' not in desk
     assert "function demandSlice" in desk
+    assert "localStorage.getItem('demand-slice:'" not in desk
+    assert "localStorage.setItem('demand-slice:'" not in desk
+    assert "[{id:'weeks', label:'Week over week'}, {id:'destinations', label:'Destinations'}]" in desk
     assert "function refreshExportViews" in page
     assert "function ensureExportHistory" in page
     assert "exportHistoryState = 'failed'; refreshExportViews();" in page
@@ -255,7 +258,7 @@ def test_exports_tables_render_corn_and_soybean_rows():
                       if(!view) return false;
                       const text = view.innerText || '';
                       const headers = [...view.querySelectorAll('thead th')].map(th => th.textContent.replace(/\\s+/g, ' ').trim());
-                      return localStorage.getItem('demand-slice:Soybeans')==='weeks'
+                      return view.dataset.slice==='weeks'
                         && view.querySelectorAll('table').length === 1
                         && headers[0].startsWith('Week Ending')
                         && headers.slice(1).join('|') === 'Net Sales (Wk)|Outstanding Sales|Accum. Exports (YTD)|Total Commitment|Accum. Exports YoY|Total Commitment YoY'
@@ -282,7 +285,7 @@ def test_exports_tables_render_corn_and_soybean_rows():
                 page.wait_for_function(
                     """() => {
                       const view = document.querySelector('#comm-exports .demand-view[data-slice="weeks"][data-mode="table"]:not(.is-off)');
-                      return !!view && localStorage.getItem('demand-slice:Wheat')==='weeks'
+                      return !!view && view.dataset.slice==='weeks'
                         && view.querySelectorAll('tbody tr').length >= 4;
                     }""",
                     timeout=20000,
@@ -303,6 +306,120 @@ def test_exports_tables_render_corn_and_soybean_rows():
                 scroll = page.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth")
                 assert scroll
                 assert errors == []
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
+
+
+EXPORT_SLICE_COMMS = ("Wheat", "Corn", "Soybeans", "Meal", "Vegoils", "Cotton")
+
+
+def _exports_slice(page):
+    return page.evaluate(
+        """() => {
+          const panel = document.querySelector('#comm-exports .demand-panel');
+          const buttons = panel ? [...panel.querySelectorAll('.demand-slice .tbtn')] : [];
+          const active = panel ? panel.querySelector('.demand-slice .tbtn.active') : null;
+          const view = document.querySelector('#comm-exports .demand-view[data-item="exports"][data-mode="table"]:not(.is-off)');
+          const headers = view ? [...view.querySelectorAll('thead th')].map(th => th.textContent.replace(/\\s+/g, ' ').trim()) : [];
+          return {
+            labels: buttons.map(b => b.textContent.trim()),
+            active: active ? active.dataset.slice : null,
+            label: active ? active.textContent.trim() : '',
+            slice: view ? view.dataset.slice : null,
+            headers,
+            rows: view ? view.querySelectorAll('tbody tr').length : 0
+          };
+        }"""
+    )
+
+
+def _wait_exports_slice(page, slice_id, timeout=20000):
+    page.wait_for_function(
+        """slice => {
+          const view = document.querySelector('#comm-exports .demand-view[data-item="exports"][data-mode="table"]:not(.is-off)');
+          const active = document.querySelector('#comm-exports .demand-slice .tbtn.active');
+          return !!view && view.dataset.slice===slice && active && active.dataset.slice===slice
+            && view.querySelectorAll('tbody tr').length >= 1;
+        }""",
+        arg=slice_id,
+        timeout=timeout,
+    )
+
+
+def test_exports_open_on_week_over_week_by_default():
+    desk = (ROOT / "js" / "desk.js").read_text(encoding="utf-8")
+    assert "localStorage.getItem('demand-slice:'" not in desk
+    assert "localStorage.setItem('demand-slice:'" not in desk
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    httpd = _server()
+    try:
+        with sync_playwright() as playwright:
+            browser = _launch(playwright)
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script(
+                    """
+                    sessionStorage.setItem('pw-ok','1');
+                    for (const comm of ['Wheat','Corn','Soybeans','Meal','Vegoils','Cotton']) {
+                      localStorage.setItem('demand-slice:'+comm, 'destinations');
+                    }
+                    """
+                )
+                page.goto(
+                    f"http://127.0.0.1:{httpd.server_address[1]}/index.html?page=usda&comm=Wheat",
+                    wait_until="networkidle",
+                )
+                _wait_exports_slice(page, "weeks")
+                wheat = _exports_slice(page)
+                assert wheat["labels"] == ["Week over week", "Destinations"]
+                assert wheat["active"] == "weeks"
+                assert wheat["label"] == "Week over week"
+                assert wheat["slice"] == "weeks"
+                assert wheat["headers"][0].startswith("Week Ending")
+                assert wheat["rows"] >= 4
+
+                for comm in EXPORT_SLICE_COMMS:
+                    page.locator("#comm-toggle").get_by_role("button", name=comm, exact=True).click()
+                    _wait_exports_slice(page, "weeks")
+                    state = _exports_slice(page)
+                    assert state["labels"] == ["Week over week", "Destinations"], comm
+                    assert state["active"] == "weeks", comm
+                    assert state["label"] == "Week over week", comm
+                    assert state["slice"] == "weeks", comm
+                    assert state["headers"][0].startswith("Week Ending"), comm
+                    assert state["rows"] >= 1, comm
+
+                page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
+                _wait_exports_slice(page, "weeks")
+                page.locator("#comm-exports .demand-slice").get_by_role("button", name="Destinations", exact=True).click()
+                _wait_exports_slice(page, "destinations")
+                corn_dest = _exports_slice(page)
+                assert corn_dest["active"] == "destinations"
+                assert corn_dest["headers"][0] != "Week Ending"
+
+                page.locator("#comm-toggle").get_by_role("button", name="Soybeans", exact=True).click()
+                _wait_exports_slice(page, "weeks")
+                soy = _exports_slice(page)
+                assert soy["active"] == "weeks"
+                assert soy["label"] == "Week over week"
+
+                page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
+                _wait_exports_slice(page, "weeks")
+                corn_back = _exports_slice(page)
+                assert corn_back["active"] == "weeks"
+                assert corn_back["label"] == "Week over week"
+
+                page.reload(wait_until="networkidle")
+                page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
+                _wait_exports_slice(page, "weeks")
+                corn_reload = _exports_slice(page)
+                assert corn_reload["labels"] == ["Week over week", "Destinations"]
+                assert corn_reload["active"] == "weeks"
+                assert corn_reload["slice"] == "weeks"
             finally:
                 browser.close()
     finally:

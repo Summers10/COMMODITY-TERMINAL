@@ -488,13 +488,18 @@ function demandChoice(comm, items){
   demandRemember(comm, 'mode', 'table');
   return {item:item, mode:'table'};
 }
+// Keep Destinations only while this commodity stays selected. A reload or a
+// commodity switch always starts Exports on Week over week.
+let demandSliceHold = {comm:null, slice:null};
 function demandSlice(comm){
-  let slice = demandStored(comm, 'slice', 'weeks');
-  if(slice!=='destinations' && slice!=='weeks'){
-    slice = 'weeks';
-    demandRemember(comm, 'slice', slice);
+  if(demandSliceHold.comm===comm && (demandSliceHold.slice==='weeks' || demandSliceHold.slice==='destinations')){
+    return demandSliceHold.slice;
   }
-  return slice;
+  demandSliceHold = {comm:comm, slice:'weeks'};
+  return 'weeks';
+}
+function demandRememberSlice(comm, slice){
+  demandSliceHold = {comm:comm, slice: slice==='destinations' ? 'destinations' : 'weeks'};
 }
 function renderDemand(comm){
   const box = document.getElementById('comm-exports');
@@ -631,7 +636,7 @@ function renderDemand(comm){
   const lineToggle = items.length>1
     ? `<span class="toggle flow-toggle demand-items">${items.map(it=>`<button type="button" class="tbtn${it.id===item?' active':''}" data-item="${escAttr(it.id)}">${escHtml(it.label)}</button>`).join('')}</span>`
     : '';
-  const slices = [{id:'destinations', label:'Destinations'}, {id:'weeks', label:'Week over week'}];
+  const slices = [{id:'weeks', label:'Week over week'}, {id:'destinations', label:'Destinations'}];
   const sliceToggle = series.length
     ? `<span class="toggle flow-toggle demand-slice">${slices.map(s=>`<button type="button" class="tbtn${item==='exports'&&slice===s.id?' active':''}" data-slice="${s.id}">${s.label}</button>`).join('')}</span>`
     : '';
@@ -688,7 +693,7 @@ function renderDemand(comm){
   box.querySelectorAll('.demand-slice .tbtn').forEach(b=>b.addEventListener('click', ()=>{
     if(b.classList.contains('active')) return;
     demandRemember(comm, 'item', 'exports');
-    demandRemember(comm, 'slice', b.dataset.slice);
+    demandRememberSlice(comm, b.dataset.slice);
     apply();
   }));
   box.querySelectorAll('.exp-series-btn').forEach(b=>b.addEventListener('click', ()=>{
