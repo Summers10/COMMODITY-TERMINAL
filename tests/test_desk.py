@@ -1,21 +1,15 @@
-"""Parsers for the crush, ethanol, and crop-progress files. No network."""
+"""Parsers for the crush, ethanol, palm, and processing files. No network."""
 from pathlib import Path
 
 import pytest
 
 from scripts.desk_parse import (
-    parse_conab_grid,
-    parse_france_condition,
-    parse_france_stage,
     absorb,
     eia_changes,
-    linear_trend,
     pace_vs_forecast,
     parse_fats_oils,
     parse_grain_crushings,
-    parse_progress_report,
     parse_state_production,
-    parse_track_yields,
     parse_wasde_us,
     soy_tons_to_million_bu,
 )
@@ -75,22 +69,6 @@ Production 4/                    29218         30576         32945         32885
 SOYBEAN MEAL
 Production 4/                    58443         62590         65800         65543
 U.S. Sugar Supply and Use
-"""
-
-PROGRESS = """
-Released November 30, 2026, by the National Agricultural Statistics Service.
-
-Corn Harvested - Selected States
-[These 18 States harvested 93% of the 2025 corn acreage]
-      State     :November 29, :November 22, :November 29, :  2021-2025
-                :    2025     :    2026     :    2026     :   Average
-18 States ......:      99            94            97            99
-------------------------------------------------------------------------
-Winter Wheat Condition - Selected States: Week Ending November 29, 2026
-[These 18 States planted 90% of the 2026 winter wheat acreage]
-      State     : Very poor :   Poor    :   Fair    :   Good    : Excellent
-18 States ......:     3           8          32          46          11
-------------------------------------------------------------------------
 """
 
 
@@ -183,89 +161,6 @@ def test_pace_is_missing_when_the_year_to_date_has_a_gap():
     assert got["implied"] is None
 
 
-def test_crop_progress_prints_the_official_columns():
-    got = parse_progress_report(PROGRESS)
-    corn = got["progress"][0]
-    assert corn["title"] == "Corn Harvested"
-    assert corn["current"] == 97
-    by_date = {c["date"]: c["value"] for c in corn["values"]["columns"]}
-    assert by_date["2026-11-29"] == 97
-    assert by_date["2026-11-22"] == 94
-    assert by_date["2025-11-29"] == 99
-    assert corn["values"]["average"] == 99
-    wheat = got["conditions"][0]
-    assert wheat["week"] == "2026-11-29"
-    assert wheat["good"] == 46
-    assert wheat["excellent"] == 11
-    assert wheat["good_excellent"] == 57
-
-
-def test_linear_trend_does_not_invent_a_fit_from_a_short_history():
-    assert linear_trend([(2000 + i, 100 + i) for i in range(9)]) is None
-    fit = linear_trend([(2000 + i, 100 + 2 * i) for i in range(20)])
-    assert fit["n"] == 20
-    assert abs(fit["slope"] - 2) < 1e-9
-    assert abs((fit["intercept"] + fit["slope"] * 2020) - 140) < 1e-6
-
-
-def test_conab_national_row_is_a_percentage():
-    from datetime import datetime
-    grid = [
-        [None, "Soja - Safra 2026/27"],
-        [None, "Semeadura"],
-        [None, None, datetime(2025, 12, 5), datetime(2026, 11, 27), datetime(2026, 12, 4), 0],
-        [None, "13 estados", 0.888, 0.895, 0.920, 0.921],
-    ]
-    # The date row also needs a numeric average column. Rebuild it the way the sheet is laid out.
-    grid[2] = [None, None, datetime(2025, 12, 5), datetime(2026, 11, 27), datetime(2026, 12, 4), None]
-    grid.append([None, "13 estados", 0.888, 0.895, 0.920, 0.921])
-    # The header detection wants the average in a later numeric cell on the date row.
-    grid[2][5] = 0
-    report, rows = parse_conab_grid(grid)
-    assert report == "2026-12-04"
-    assert rows[0]["crop"] == "Soybeans"
-    assert rows[0]["item"] == "Planted"
-    assert abs(rows[0]["current"] - 92.0) < 0.01
-    assert abs(rows[0]["prev_week"] - 89.5) < 0.01
-    assert abs(rows[0]["last_year"] - 88.8) < 0.01
-
-
-def test_france_files_skip_durum_and_barley():
-    from scripts.fetch_progress import FR_CROP, france_publication
-    assert france_publication("CO_Stades_France_2026-S48_BT_SEM.xls") == "Soft wheat"
-    assert france_publication("CO_Conditions_France_2026-S48_BT.xls") == "Soft wheat"
-    assert france_publication("CO_Stades_France_2026-S48_BD_SEM.xls") is None
-    assert france_publication("CO_Conditions_France_2026-S48_OH.xls") is None
-    assert france_publication("CO_Stades_France_2026-S48_CZ_SEM.xls") == "Rapeseed"
-    assert "Blé dur" not in FR_CROP
-    assert "Orge d'hiver" not in FR_CROP
-    assert FR_CROP["Blé tendre"] == "Soft wheat"
-
-
-def test_france_national_rows():
-    stage = [
-        ["Blé tendre-Semis-France"],
-        ["", "30 novembre 2026\n %", "23 novembre 2026\n %", "30 novembre 2025\n %", "Moyenne  2021 - 2025\n %"],
-        ["Moyenne France", 99, 98, 99, 96],
-    ]
-    got = parse_france_stage(stage)
-    assert got["crop"] == "Blé tendre"
-    assert got["item"] == "Semis"
-    assert got["current"] == 99
-    assert got["avg5"] == 96
-    cond = [
-        ["Conditions de culture  - Blé tendre - France"],
-        ["", "Semaine 48 se terminant le 30 novembre 2026"],
-        ["", "Très mauvaises\n %", "Mauvaises\n %", "Assez bonnes\n %", "Bonnes\n %", "Très bonnes\n %"],
-        ["Moyenne France (1)", 0, 0, 6, 88, 7],
-    ]
-    got = parse_france_condition(cond)
-    assert got["crop"] == "Blé tendre"
-    assert got["week"] == "2026-11-30"
-    assert got["current"] == 95
-    assert got["prev_week"] is None
-
-
 def test_mpob_summary_reads_the_published_months():
     from scripts.fetch_palm import parse_mpob_html
     html = """
@@ -292,127 +187,6 @@ def test_mpob_summary_reads_the_published_months():
     assert "2026-11" not in got["production"] or got["production"]["2026-11"] != 5
 
 
-def test_prairie_reports_read_the_printed_canola_yield():
-    from scripts.prairie_reports import (
-        BU_PER_T,
-        parse_alberta,
-        parse_manitoba,
-        parse_saskatchewan,
-        statcan_canola_acres,
-        weighted_canola,
-    )
-    root = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
-    sk = parse_saskatchewan((root / "sk_crop_report_2026-10-26.txt").read_text())
-    assert sk["yield_bu_ac"] == 38.3
-    assert sk["report_date"] == "2026-10-26"
-    assert sk["calculated"] is False
-    ab = parse_alberta((root / "ab_crop_report_2026-10-20.txt").read_text())
-    assert ab["yield_bu_ac"] == 37.8
-    assert ab["report_date"] == "2026-10-20"
-    assert ab["avg5_bu_ac"] is None
-    mb = parse_manitoba((root / "mb_crop_report_2026-10-27.txt").read_text())
-    assert mb["yield_bu_ac"] is None
-    year, acres = statcan_canola_acres((root / "statcan_canola_area.csv").read_text())
-    assert year == 2026
-    assert acres["Saskatchewan"] == 13240600
-    provinces = {"Saskatchewan": sk, "Alberta": ab, "Manitoba": mb}
-    got = weighted_canola(provinces, acres, year)
-    denom = 13240600 + 6429500
-    exact = (38.3 * 13240600 + 37.8 * 6429500) / denom
-    assert got["yield_bu_ac"] == round(exact, 2)
-    assert got["missing"] == ["Manitoba"]
-    assert got["production_1000mt"] is None
-    national = 23242.7
-    canada = weighted_canola(provinces, acres, year, national)
-    assert canada["production_1000mt"] == round(national * canada["yield_bu_ac"] / BU_PER_T, 1)
-    bushels = 38.3 * 13240600 + 37.8 * 6429500
-    provincial = bushels / BU_PER_T / 1000
-    assert abs(canada["production_1000mt"] - provincial) > 1000
-
-
-def test_crop_report_production_uses_the_national_area():
-    import json
-    from scripts.pace import pace_yield_production
-    from scripts.prairie_reports import (
-        BU_PER_T,
-        hover_text,
-        national_production_1000mt,
-        sheet_thousand_acres,
-    )
-    root = Path(__file__).resolve().parents[1]
-    sd = json.loads((root / "data" / "sd.json").read_text(encoding="utf-8"))
-    area = sheet_thousand_acres(sd)
-    assert area == 23242.7
-    yld = 38.14
-    prod = national_production_1000mt(area, yld)
-    assert prod == round(area * yld / BU_PER_T, 1)
-    assert abs(prod - 17013.1) > 2000
-    note = hover_text(
-        {},
-        {
-            "weights": [],
-            "yield_bu_ac": yld,
-            "missing": ["Manitoba"],
-            "national_thousand_acres": area,
-            "production_1000mt": prod,
-        },
-    )
-    assert "Model estimate" in note
-    assert "SK/AB area-weighted average" in note
-    assert "Manitoba printed no provincial yield" in note
-    assert "Saskatchewan, Alberta only" not in note
-    model = {"rows": [{
-        "commodity": "Rapeseed/Canola",
-        "country": "Canada",
-        "year": "2026-2027",
-        "yield_bu_ac": yld,
-        "yield_basis": "crop reports",
-        "crop_report_yield_bu_ac": yld,
-        "crop_report_production_1000mt": prod,
-        "production_1000mt": 22537.5,
-        "crop_report_note": note,
-    }]}
-    # Provincial acres must not replace the stored national production.
-    paced = pace_yield_production(
-        model, "Rapeseed/Canola", "Canada", "2026-2027", 19670.1, BU_PER_T,
-    )
-    assert paced["production"] == prod
-    assert paced["production"] != round(19670.1 * yld / BU_PER_T, 1)
-    assert "Model estimate" in paced["note"]
-    stored = json.loads((root / "data" / "yield_model.json").read_text(encoding="utf-8"))
-    row = next(
-        item for item in stored["rows"]
-        if item.get("commodity") == "Rapeseed/Canola" and item.get("country") == "Canada"
-    )
-    assert row["crop_report_production_1000mt"] == national_production_1000mt(
-        row["harvested_area"], row["crop_report_yield_bu_ac"],
-    )
-    assert row["harvested_area"] == area
-    assert "Model estimate" in row["crop_report_note"]
-    assert "SK/AB area-weighted average" in row["crop_report_note"]
-    assert "Manitoba printed no provincial yield" in row["crop_report_note"]
-
-
-def test_canola_uses_printed_bushels_and_converts_tonnes():
-    from scripts.yield_model import CANOLA_BU_PER_T_HA, canola_bushels
-    assert abs(CANOLA_BU_PER_T_HA - (2204.62 / 50 / 2.47105)) < 1e-12
-    published, converted, source = canola_bushels({"src": "StatsCan", "bu_ac": 45.6, "kg_ha": 2553})
-    assert published == 45.6 and converted is False and source is None
-    bushels, converted, source = canola_bushels({"src": "AAFC", "t_ha": 2.34})
-    assert converted is True and source == 2.34
-    assert abs(bushels - 2.34 * CANOLA_BU_PER_T_HA) < 1e-9
-
-
-def test_condition_adjustment_needs_ten_published_years():
-    from scripts.yield_model import condition_adjustment
-    short = [(2000 + i, 60, 150 + i) for i in range(6)]
-    assert condition_adjustment(short, 55) == (None, None)
-    history = [(2000 + i, 50 + i, 140 + i * 0.5) for i in range(12)]
-    adj, fit = condition_adjustment(history, 70)
-    assert fit["n"] >= 10
-    assert adj is not None
-
-
 def test_eia_week_change_is_the_published_levels():
     rows = [("2025-12-05", 1000.0), ("2026-11-27", 1142.0), ("2026-12-04", 1170.0)]
     got = eia_changes(rows)
@@ -425,35 +199,7 @@ def test_eia_week_change_is_the_published_levels():
     assert got["avg4"] is None
 
 
-def test_track_record_and_state_table_from_the_published_layout():
-    track = """
-Corn Area Planted and Harvested, Yield, Production, Utilization, Price, and Value -
-United States: 1866-2025
- Year : Planted : Hv : Acres : per acre : Production
-2015 .....: 88,019 86,990 80,753 168.4 13,601,964 3.61
-2016 .....: 94,004 92,954 86,748 174.6 15,148,038 3.36
-2017 .....: 90,167 89,118 82,733 176.6 14,609,407 3.36
-2018 .....: 88,821 87,259 81,169 176.4 14,321,674 3.61
-2019 .....: 89,370 87,556 80,991 167.5 13,568,306 3.56
-2020 .....: 90,432 88,728 82,168 171.4 14,086,699 4.53
-2021 .....: 92,901 91,439 84,988 176.7 15,017,788 6.00
-2022 .....: 88,162 85,556 78,705 173.4 13,650,531 6.54
-2023 .....: 94,641 92,967 86,506 177.3 15,340,520 4.55
-2024 .....: 90,909 89,253 83,046 179.3 14,891,756 4.24
-2025 .....: 98,788 97,466 91,258 186.5 17,020,549 4.10
-Corn Area Planted with Comparisons - United States: 1965-2025
-"""
-    # The parser requires 20 years. Pad the fixture.
-    years = "\n".join(
-        f"{y} .....: 80,000 79,000 70,000 {100 + (y - 2000) / 10:.1f} 10,000,000 3.00"
-        for y in range(2005, 2015)
-    )
-    track = track.replace("2015 .....", years + "\n2015 .....")
-    got = parse_track_yields(track, "corn")
-    assert got[2025]["yield_bu"] == 186.5
-    assert got[2024]["harvested_k_ac"] == 83046
-    assert got[2025]["production_k_bu"] == 17020549
-
+def test_state_table_from_the_published_layout():
     state = """
 Corn Area Planted for All Purposes and Harvested for Grain, Yield, and Production -
 States and United States: 2023-2025 (continued)
@@ -714,7 +460,7 @@ process.stdout.write(JSON.stringify(out));
     assert monthly["ly"] is not None and monthly["yoy"] > 0
     assert got["hole"]["ly"] is None and got["hole"]["lyYtd"] is None and got["hole"]["yoy"] is None
     desk = (root / "js" / "desk.js").read_text(encoding="utf-8")
-    assert "Year ago" in desk and "LY cumulative" in desk and "MY cumulative YoY" in desk
+    assert "Year ago" in desk and "LY cumulative" in desk and ">YoY</th>" in desk
     assert "cftc-up" in desk and "cftc-dn" in desk
     assert "Not available" in desk
 

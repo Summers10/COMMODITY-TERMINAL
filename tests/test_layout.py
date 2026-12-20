@@ -483,7 +483,11 @@ def test_weather_shares_the_combined_fundamentals_panel():
     assert "wx-cond" not in page
     assert 'id="comm-weather"' not in page
     assert "cropConditionsBundle" not in desk
-    assert "function renderProgress()" in desk
+    assert "function renderProgress()" not in desk
+    assert "crop_progress.json" not in desk
+    assert "yield_model.json" not in desk
+    assert "js/pace.js" not in page
+    assert "js/pace_view.js" not in page
     pytest.importorskip("playwright")
     from playwright.sync_api import sync_playwright
 

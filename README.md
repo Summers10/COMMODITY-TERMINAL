@@ -55,9 +55,6 @@ Each source has its own workflow in `.github/workflows`. A failure in one leaves
 | Fetch cattle | 20:20 and 21:20 weekdays, 16:20 Friday, 18:20 Saturday, 16:30 Monday and Tuesday. Cattle on Feed is 3:00 p.m. Eastern. | `data/cattle.json` |
 | Fetch hogs | 20:20 on the 20th–28th of March, June, September, and December; 16:20 Monday. Hogs and Pigs is 3:00 p.m. Eastern. | `data/hogs.json` |
 | Fetch crush and ethanol | 15:50 and 18:30 Wednesday to Friday; 20:20 and 22:20 on the 1st–5th. EIA weekly ethanol, then the NASS month at 3:00 p.m. Eastern. | `data/processing.json` |
-| Fetch crop progress | 21:20 Monday and 14:30 Tuesday for NASS; 16:30 Tuesday and Friday for Conab and FranceAgriMer. | `data/crop_progress.json` |
 | Fetch production shares | 16:40 on the 15th–20th. NASS annual summary, StatCan, and Eurostat. | `data/region_shares.json` |
-| Fetch yield model | 18:40 on the 8th–14th, after WASDE, and 18:20 Monday in season. | `data/yield_model.json` |
 | Fetch MPOB palm | 04:50, 10:20, and 16:20 on the 10th–14th; 16:20 on the 15th. 12:30 Malaysia time is 04:30 UTC. | `data/palm.json` |
-| Fetch prairie crop reports | 18:30 Tuesday, Thursday, and Friday; 21:30 Tuesday and Thursday. Saskatchewan, Alberta, and Manitoba canola yield. | `data/prairie_crop_reports.json` |
 | Fetch ABS canola exports | 18:40 on the 8th–16th. | `data/abs_canola.json` |

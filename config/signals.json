@@ -25,6 +25,13 @@
     "cgc": 14,
     "energy": 14,
     "weather": 2,
-    "cattle": 45
+    "cattle": 45,
+    "hogs": 110,
+    "nass": 45,
+    "ethanol": 14,
+    "palm": 45,
+    "abs": 45,
+    "statcan": 400,
+    "shares": 45
   }
 }

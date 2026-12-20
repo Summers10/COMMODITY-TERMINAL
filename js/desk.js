@@ -19,7 +19,6 @@ function shareCell(comm, region){
   return `<td title="${escAttr(tip)}">${Number(row.pct).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1})}%</td>`;
 }
 
-let CROP_PROGRESS = null;
 let PALM = null;
 let ABS_CANOLA = null;
 let processingState = 'idle';
@@ -29,17 +28,13 @@ function deskLoad(){
   processingState = 'loading';
   Promise.all([
     fetch('data/processing.json').then(r=>r.ok?r.json():null).catch(()=>null),
-    fetch('data/crop_progress.json').then(r=>r.ok?r.json():null).catch(()=>null),
-    fetch('data/yield_model.json').then(r=>r.ok?r.json():null).catch(()=>null),
     fetch('data/palm.json').then(r=>r.ok?r.json():null).catch(()=>null),
     fetch('data/abs_canola.json').then(r=>r.ok?r.json():null).catch(()=>null)
   ]).then(pair=>{
     PROCESSING = pair[0];
-    CROP_PROGRESS = pair[1];
-    YIELD_MODEL = pair[2];
-    PALM = pair[3];
-    ABS_CANOLA = pair[4];
-    processingState = (PROCESSING || CROP_PROGRESS) ? 'ready' : 'failed';
+    PALM = pair[1];
+    ABS_CANOLA = pair[2];
+    processingState = PROCESSING ? 'ready' : 'failed';
     if(typeof render==='function') render();
   });
 }
@@ -81,62 +76,6 @@ function deskPct(v){
   if(v===null || v===undefined || isNaN(v)) return na();
   const s = v>0 ? '+' : '';
   return s+v.toFixed(1)+'%';
-}
-
-function deskPaceCell(row){
-  const pace = row.pace;
-  if(!pace || pace.implied==null) return `<td>${na()}</td>`;
-  const years = (pace.share_years||[]).join(', ');
-  const share = pace.avg_share==null ? na() : (pace.avg_share*100).toFixed(1)+'%';
-  const pct = pace.pct_of_forecast==null ? na() : (pace.pct_of_forecast*100).toFixed(1)+'%';
-  const vs = pace.vs_forecast;
-  const tip = [
-    'Model of the full marketing year.',
-    'Year to date divided by the average share of the year that was done by this month in complete years.',
-    'Years: '+(years||'none')+'.',
-    'Average share '+share+'.',
-    'Share of the WASDE forecast done: '+pct+'.',
-    'WASDE forecast '+deskNum(pace.forecast, 0)+' '+row.unit+'.',
-    'Nothing is filled in when a month was not published.'
-  ].join(' ');
-  const cls = (typeof chgClass==='function') ? chgClass(vs, 1) : '';
-  return `<td class="${cls}" title="${escAttr(tip)}">${deskNum(pace.implied, 1)}</td>`;
-}
-
-function deskFlowTable(rows, quarter){
-  const headLatest = quarter ? 'quarter' : 'month';
-  const showPace = rows.some(r=>r.pace && r.pace.implied!=null);
-  const weights = showPace ? [2.4, 1.15, 1.15, 1.15, 0.9, 0.9, 1.15, 1.05, 1.15] : [2.6, 1.2, 1.2, 1.2, 0.9, 0.9, 1.2, 1.1];
-  let html = `<table class="term-table bal-table">${fitColgroup(weights)}<thead><tr>`;
-  html += `<th style="text-align:left">Item</th>`;
-  html += `<th title="Latest published ${headLatest}">Latest</th>`;
-  html += `<th title="Previous published ${headLatest}">Prior</th>`;
-  html += `<th title="Same ${headLatest} a year earlier">Year ago</th>`;
-  html += `<th title="Latest versus prior, from the published levels">${quarter?'q/q':'m/m'}</th>`;
-  html += `<th title="Latest versus a year earlier, from the published levels">y/y</th>`;
-  html += `<th title="Sum of published periods so far this marketing year">MYTD</th>`;
-  html += `<th title="Marketing year to date versus the same periods last year">vs LY</th>`;
-  if(showPace) html += `<th title="Implied full year. Year to date divided by the five-year average share done by this month.">Pace</th>`;
-  html += `</tr></thead><tbody>`;
-  rows.forEach(row=>{
-    const label = quarter ? deskQuarter(row.latest_period) : deskPeriod(row.latest_period);
-    const prior = quarter ? deskQuarter(row.prior_period) : deskPeriod(row.prior_period);
-    const ago = quarter ? deskQuarter(row.year_ago_period) : deskPeriod(row.year_ago_period);
-    const tip = escAttr(row.unit_note||row.unit||'');
-    const dec = row.unit === 'million bu' || row.unit === 'million lb' || row.unit === 'million cwt' ? 1 : 1;
-    html += `<tr><td title="${tip}">${escHtml(row.label)}<br><span class="sec-asof">${escHtml(row.unit)}</span></td>`;
-    html += `<td class="latest" title="${escAttr(label)}">${deskNum(row.latest, dec)}</td>`;
-    html += `<td title="${escAttr(prior)}">${deskNum(row.prior, dec)}</td>`;
-    html += `<td title="${escAttr(ago)}">${deskNum(row.year_ago, dec)}</td>`;
-    html += `<td class="${chgClass(row.mom_pct, 1)}">${deskPct(row.mom_pct)}</td>`;
-    html += `<td class="${chgClass(row.yoy_pct, 1)}">${deskPct(row.yoy_pct)}</td>`;
-    html += `<td>${deskNum(row.ytd, dec)}</td>`;
-    html += `<td class="${chgClass(row.ytd_yoy_pct, 1)}">${deskPct(row.ytd_yoy_pct)}</td>`;
-    if(showPace) html += deskPaceCell(row);
-    html += `</tr>`;
-  });
-  html += `</tbody></table>`;
-  return html;
 }
 
 function marketingStart(latest, startMonth){
@@ -245,32 +184,6 @@ function deskLevelCell(v, title){
   if(v==null || isNaN(v)) return `<td>${na()}</td>`;
   return `<td title="${escAttr(title)}">${deskNum(v,1)}</td>`;
 }
-function deskRunTable(points, header, startMonth, weekly, valueTitle){
-  const rows = deskCompareRows(points, startMonth, weekly);
-  if(!rows.length) return '';
-  let html = `<table class="term-table exp-table">${fitColgroup([1.45,1,1,1.15,1.15,1.05])}<thead><tr>`;
-  html += `<th>${header}</th><th>Million bu</th>`;
-  html += `<th title="${weekly?'Same marketing-year week last year. Weeks are counted from the first Friday on or after 1 September.':'Same month last year.'}">Year ago</th>`;
-  html += `<th title="Sum of published periods so far this marketing year. A missing period stops the sum.">MY cumulative</th>`;
-  html += `<th title="Marketing-year cumulative last year, through the same month or marketing-year week. A missing period stops the sum.">LY cumulative</th>`;
-  html += `<th title="This marketing-year cumulative versus last year's cumulative.">MY cumulative YoY</th></tr></thead><tbody>`;
-  rows.forEach((r,k)=>{
-    const label = weekly ? deskDay(r.period) : deskPeriod(r.period);
-    const lyTitle = r.ly==null ? '' : (weekly
-      ? 'Marketing-year week '+r.weekNo+', week ending '+deskDay(r.lyPeriod)+'. Converted with the same factor as this table.'
-      : 'Same month last year, '+deskPeriod(r.lyPeriod)+'.');
-    const lyYtdTitle = r.lyYtd==null ? '' : 'Marketing-year cumulative last year, million bushels.';
-    html += `<tr class="${k===0?'exp-latest':''}"><td>${escHtml(label)}</td>`;
-    html += `<td title="${escAttr(r.value==null?'Not available':(valueTitle||''))}">${r.value==null?na():deskNum(r.value,1)}</td>`;
-    html += deskLevelCell(r.ly, lyTitle);
-    html += `<td title="${escAttr(r.ytd==null?'Not available':'Marketing-year cumulative, million bushels.')}">${r.ytd==null?na():deskNum(r.ytd,1)}</td>`;
-    html += deskLevelCell(r.lyYtd, lyYtdTitle);
-    html += r.yoy==null ? `<td>${na()}</td>` : `<td class="${r.yoy>=0?'cftc-up':'cftc-dn'}" title="This marketing-year cumulative versus last year's cumulative.">${deskSignedPct(r.yoy)}</td>`;
-    html += `</tr>`;
-  });
-  html += `</tbody></table>`;
-  return html;
-}
 function deskWowClass(cur, prev){
   if(cur==null || prev==null || isNaN(cur) || isNaN(prev) || Number(cur)===Number(prev)) return '';
   return Number(cur)>Number(prev) ? 'cftc-up' : 'cftc-dn';
@@ -346,14 +259,6 @@ function deskPanel(title, asof, sourceLines, inner, stale, flowId){
   const body = flowId ? `<div class="flow-body" data-flow-body="${escAttr(flowId)}"><div class="flow-table">${inner}</div></div>` : `<div class="tbl-wrap">${inner}</div>`;
   const mark = flowId ? ` data-flow="${escAttr(flowId)}"` : '';
   return `<div class="panel"${mark}><div class="panel-hdr"><span class="panel-title">${escHtml(title)}</span>${toggle}${sub}${end}</div>${body}</div>`;
-}
-
-function renderProcessing(comm){
-  return '';
-}
-
-function renderProgress(){
-  return '';
 }
 
 function palmPoint(series, period){
@@ -711,7 +616,7 @@ function renderDesk(comm){
   if(!box) return;
   const show = comm==='Soybeans' || comm==='Vegoils' || comm==='Meal' || comm==='Corn' || comm==='Wheat' || comm==='Cotton' || comm==='Rapeseed/Canola';
   if(!show){ box.remove(); return; }
-  const html = (comm==='Vegoils'?renderPalm():'') + renderProcessing(comm) + renderProgress(comm);
+  const html = comm==='Vegoils' ? renderPalm() : '';
   if(processingState!=='ready'){
     box.innerHTML = html;
     deskLoad();
