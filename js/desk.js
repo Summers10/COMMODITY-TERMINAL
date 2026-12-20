@@ -416,9 +416,9 @@ function demandLineItems(comm){
   const series = (typeof FAS_SERIES!=='undefined' && FAS_SERIES[comm]) || [];
   const hasExports = series.some(name=>typeof EXPORTS_DATA!=='undefined' && EXPORTS_DATA && EXPORTS_DATA.commodities && EXPORTS_DATA.commodities[name]);
   if(comm==='Soybeans') return [{id:'exports', label:'Exports'}, {id:'crush', label:'Crush'}];
-  if(comm==='Corn') return [{id:'exports', label:'Exports'}, {id:'ethanol', label:'Ethanol'}, {id:'ethanol-nass', label:'Ethanol (NASS)'}];
-  if(comm==='Meal' && hasExports) return [{id:'exports', label:'Exports'}, {id:'meal', label:'Meal'}, {id:'meal-stocks', label:'Meal stocks'}];
-  if(comm==='Vegoils' && hasExports) return [{id:'exports', label:'Exports'}, {id:'oil', label:'Oil'}, {id:'oil-stocks', label:'Oil stocks'}];
+  if(comm==='Corn') return [{id:'exports', label:'Exports'}, {id:'ethanol', label:'Ethanol (EIA)'}, {id:'ethanol-nass', label:'Ethanol (NASS)'}];
+  if(comm==='Meal' && hasExports) return [{id:'exports', label:'Exports'}, {id:'meal', label:'Production'}, {id:'meal-stocks', label:'Stocks'}];
+  if(comm==='Vegoils' && hasExports) return [{id:'exports', label:'Exports'}, {id:'oil', label:'Soyoil production'}, {id:'oil-stocks', label:'Soyoil stocks'}];
   if(comm==='Rapeseed/Canola') return [{id:'cgc', label:'CGC'}, {id:'australia', label:'Australia'}];
   if(hasExports && (comm==='Wheat' || comm==='Cotton')) return [{id:'exports', label:'Exports'}];
   return [];

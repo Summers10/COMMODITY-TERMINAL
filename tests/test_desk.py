@@ -717,3 +717,195 @@ process.stdout.write(JSON.stringify(out));
     assert "cftc-up" in desk and "cftc-dn" in desk
     assert "Not available" in desk
 
+
+def test_meal_and_oil_stocks_keep_cumulative_blank_and_compute_monthly_yoy():
+    """Stocks are a level, so cumulative columns stay blank. YoY uses the same published month last year."""
+    import json
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    proc = subprocess.run(
+        ["node", "-e", r"""
+const api = require('./js/desk.js');
+const data = JSON.parse(require('fs').readFileSync('data/processing.json','utf8'));
+function months(label){
+  return data.soy.rows.find(r => r.label === label).months;
+}
+const mealStocks = api.historyRows(months('Soybean meal stocks'), 9, false, 1, '', true);
+const oilStocks = api.historyRows(months('Crude soybean oil stocks'), 9, false, 1, '', true);
+const meal = api.historyRows(months('Soybean meal'), 9, false, 1, '', false);
+process.stdout.write(JSON.stringify({
+  mealStocksLatest: mealStocks[0],
+  oilStocksLatest: oilStocks[0],
+  mealLatest: meal[0],
+  mealStocksBlankYtd: mealStocks.every(r => r.ytd==null && r.lyYtd==null),
+  oilStocksBlankYtd: oilStocks.every(r => r.ytd==null && r.lyYtd==null),
+  mealStocksHaveYoy: mealStocks.every(r => r.yoy!=null && r.ly!=null),
+  oilStocksHaveYoy: oilStocks.every(r => r.yoy!=null && r.ly!=null)
+}));
+"""],
+        cwd=root, check=True, capture_output=True, text=True,
+    )
+    got = json.loads(proc.stdout)
+    raw = json.loads((root / "data" / "processing.json").read_text(encoding="utf-8"))
+
+    def series(label):
+        return {m["period"]: m["value"] for m in next(r for r in raw["soy"]["rows"] if r["label"] == label)["months"]}
+
+    meal_stocks = series("Soybean meal stocks")
+    oil_stocks = series("Crude soybean oil stocks")
+    meal = series("Soybean meal")
+    latest_meal = got["mealStocksLatest"]
+    assert latest_meal["label"] == "Oct 2026"
+    assert latest_meal["value"] == meal_stocks["2026-10"]
+    assert latest_meal["ly"] == meal_stocks["2025-10"]
+    assert latest_meal["ytd"] is None and latest_meal["lyYtd"] is None
+    assert abs(latest_meal["yoy"] - (meal_stocks["2026-10"] - meal_stocks["2025-10"]) / meal_stocks["2025-10"] * 100) < 1e-9
+    latest_oil = got["oilStocksLatest"]
+    assert latest_oil["value"] == oil_stocks["2026-10"]
+    assert latest_oil["ly"] == oil_stocks["2025-10"]
+    assert latest_oil["ytd"] is None and latest_oil["lyYtd"] is None
+    assert abs(latest_oil["yoy"] - (oil_stocks["2026-10"] - oil_stocks["2025-10"]) / oil_stocks["2025-10"] * 100) < 1e-9
+    assert got["mealStocksBlankYtd"] is True and got["oilStocksBlankYtd"] is True
+    assert got["mealStocksHaveYoy"] is True and got["oilStocksHaveYoy"] is True
+    meal_latest = got["mealLatest"]
+    ytd = meal["2026-09"] + meal["2026-10"]
+    ly_ytd = meal["2025-09"] + meal["2025-10"]
+    assert meal_latest["ytd"] == ytd
+    assert meal_latest["lyYtd"] == ly_ytd
+    assert abs(meal_latest["yoy"] - (ytd - ly_ytd) / ly_ytd * 100) < 1e-9
+    desk = (root / "js" / "desk.js").read_text(encoding="utf-8")
+    assert "Year-on-year is this month versus the same month last year." in desk
+    assert "This month versus the same month last year, from the published levels." in desk
+
+
+def test_demand_tabs_fit_at_1280_and_stocks_show_monthly_yoy():
+    """Renamed Demand tabs stay on one header line, and meal/oil stocks rows print monthly YoY."""
+    import json
+    import threading
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+    import pytest
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    root = Path(__file__).resolve().parents[1]
+    handler = partial(SimpleHTTPRequestHandler, directory=str(root))
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        with sync_playwright() as playwright:
+            import shutil
+            chrome = shutil.which("google-chrome") or shutil.which("chromium")
+            browser = playwright.chromium.launch(**({"executable_path": chrome, "headless": True} if chrome else {"headless": True}))
+            try:
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script("sessionStorage.setItem('pw-ok','1'); localStorage.clear();")
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html?page=usda", wait_until="networkidle")
+
+                def header_state():
+                    return page.evaluate(
+                        """() => {
+                          const panel = document.querySelector('#comm-exports .demand-panel');
+                          const hdr = panel.querySelector('.panel-hdr');
+                          const items = [...panel.querySelectorAll('.demand-items .tbtn')].map(b => b.textContent.trim());
+                          const ids = [...panel.querySelectorAll('.demand-items .tbtn')].map(b => b.dataset.item);
+                          const buttons = [...panel.querySelectorAll('.panel-hdr .tbtn')];
+                          const tops = buttons.map(b => Math.round(b.getBoundingClientRect().top));
+                          const hdrBox = hdr.getBoundingClientRect();
+                          const overflow = buttons.some(b => {
+                            const box = b.getBoundingClientRect();
+                            return box.right > hdrBox.right + 1 || box.left < hdrBox.left - 1;
+                          });
+                          return {
+                            hdr: Math.round(hdrBox.height),
+                            items,
+                            ids,
+                            wrap: tops.length ? Math.max(...tops) - Math.min(...tops) > 2 : false,
+                            overflow,
+                            scroll: document.documentElement.scrollWidth <= 1280,
+                            panelScroll: panel.scrollWidth <= panel.clientWidth + 1
+                          };
+                        }"""
+                    )
+
+                def stocks_state():
+                    return page.evaluate(
+                        """() => {
+                          const view = document.querySelector('#comm-exports .demand-view[data-mode="table"]:not(.is-off)');
+                          const table = view && view.querySelector('table');
+                          if(!table) return null;
+                          const heads = [...table.querySelectorAll('thead th')].map(th => Math.round(th.getBoundingClientRect().height));
+                          const rows = [...table.querySelectorAll('tbody tr')].map(tr => {
+                            const cells = [...tr.querySelectorAll('td')];
+                            const dash = td => !!td.querySelector('.na');
+                            return {
+                              month: cells[0].textContent.trim(),
+                              ytdDash: dash(cells[3]),
+                              lyYtdDash: dash(cells[4]),
+                              yoyDash: dash(cells[5]),
+                              yoy: cells[5].textContent.trim(),
+                              yoyTitle: cells[5].getAttribute('title') || '',
+                              yoyClass: cells[5].className
+                            };
+                          });
+                          return {heads, rows, tableScroll: table.scrollWidth <= table.clientWidth + 1};
+                        }"""
+                    )
+
+                expected = {
+                    "Corn": (["Exports", "Ethanol (EIA)", "Ethanol (NASS)"], ["exports", "ethanol", "ethanol-nass"]),
+                    "Meal": (["Exports", "Production", "Stocks"], ["exports", "meal", "meal-stocks"]),
+                    "Vegoils": (["Exports", "Soyoil production", "Soyoil stocks"], ["exports", "oil", "oil-stocks"]),
+                }
+                raw = json.loads((root / "data" / "processing.json").read_text(encoding="utf-8"))
+                for comm, (labels, ids) in expected.items():
+                    page.locator("#comm-toggle").get_by_role("button", name=comm, exact=True).click()
+                    page.wait_for_selector("#comm-exports .demand-items .tbtn")
+                    page.wait_for_function(
+                        """() => {
+                          const view = document.querySelector('#comm-exports .demand-view:not(.is-off)');
+                          return !!view && /\\d/.test((view.innerText || '').replace(/,/g, ''));
+                        }""",
+                        timeout=20000,
+                    )
+                    for label in labels:
+                        page.locator("#comm-exports .demand-items").get_by_role("button", name=label, exact=True).click()
+                        page.wait_for_timeout(50)
+                        state = header_state()
+                        assert state["items"] == labels, (comm, state)
+                        assert state["ids"] == ids, (comm, state)
+                        assert state["hdr"] == 40, (comm, label, state)
+                        assert state["wrap"] is False, (comm, label, state)
+                        assert state["overflow"] is False, (comm, label, state)
+                        assert state["scroll"] is True, (comm, label, state)
+                        assert state["panelScroll"] is True, (comm, label, state)
+                    if comm in ("Meal", "Vegoils"):
+                        stocks_label = "Stocks" if comm == "Meal" else "Soyoil stocks"
+                        series_label = "Soybean meal stocks" if comm == "Meal" else "Crude soybean oil stocks"
+                        page.locator("#comm-exports .demand-items").get_by_role("button", name=stocks_label, exact=True).click()
+                        page.wait_for_selector('#comm-exports .demand-view[data-item$="-stocks"][data-mode="table"]:not(.is-off) tbody tr')
+                        stocks = stocks_state()
+                        assert stocks and stocks["tableScroll"] is True
+                        assert max(stocks["heads"]) == min(stocks["heads"])
+                        months = {m["period"]: m["value"] for m in next(r for r in raw["soy"]["rows"] if r["label"] == series_label)["months"]}
+                        now = months["2026-10"]
+                        ago = months["2025-10"]
+                        pct = (now - ago) / ago * 100
+                        signed = ("+" if pct >= 0 else "") + f"{pct:.1f}%"
+                        latest = stocks["rows"][0]
+                        assert latest["month"] == "Oct 2026"
+                        assert latest["ytdDash"] is True and latest["lyYtdDash"] is True
+                        assert latest["yoyDash"] is False
+                        assert latest["yoy"] == signed
+                        assert "same month last year" in latest["yoyTitle"]
+                        assert latest["yoyClass"] in ("cftc-up", "cftc-dn")
+                        for row in stocks["rows"]:
+                            assert row["ytdDash"] is True and row["lyYtdDash"] is True
+                            if not row["yoyDash"]:
+                                assert row["yoy"].endswith("%")
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
+
