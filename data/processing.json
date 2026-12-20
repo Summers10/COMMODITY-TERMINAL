@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-13T12:48Z",
+  "fetched_at": "2026-12-20T01:13Z",
   "soy": {
     "source": "USDA NASS Fats and Oils: Oilseed Crushings, Production, Consumption and Stocks",
     "url": "https://esmis.nal.usda.gov/sites/default/release-files/796175/cafo1226.txt",
@@ -2850,19 +2850,19 @@
   },
   "ethanol": {
     "source": "EIA Weekly Petroleum Status Report, fuel ethanol",
-    "production_url": "https://www.eia.gov/dnav/pet/xls/PET_PNP_WPRODE_S1_W.xls",
-    "stocks_url": "https://www.eia.gov/dnav/pet/xls/PET_SUM_SNDW_A_EPOOXE_SAE_MBBL_W.xls",
-    "release": "12/9/2026",
+    "production_url": "https://ir.eia.gov/wpsr/psw01.2.xlsx",
+    "stocks_url": "https://ir.eia.gov/wpsr/psw01.2.xlsx",
+    "release": null,
     "production": {
-      "week": "2026-12-04",
-      "value": 1170.0,
-      "prior_week": "2026-11-27",
-      "prior": 1142.0,
-      "wow": 28.0,
-      "year_ago_week": "2025-12-05",
-      "year_ago": 1105.0,
-      "yoy": 65.0,
-      "avg4": 1141.75
+      "week": "2026-12-11",
+      "value": 1205.0,
+      "prior_week": "2026-12-04",
+      "prior": 1170.0,
+      "wow": 35.0,
+      "year_ago_week": "2025-12-12",
+      "year_ago": 1131.0,
+      "yoy": 74.0,
+      "avg4": 1161.5
     },
     "weeks": [
       {
@@ -4891,7 +4891,7 @@
       },
       {
         "week": "2020-02-14",
-        "value": 1040.0
+        "value": 1039.0
       },
       {
         "week": "2020-02-21",
@@ -6312,18 +6312,22 @@
       {
         "week": "2026-12-04",
         "value": 1170.0
+      },
+      {
+        "week": "2026-12-11",
+        "value": 1205.0
       }
     ],
     "stocks": {
-      "week": "2026-12-04",
-      "value": 23992.0,
-      "prior_week": "2026-11-27",
-      "prior": 25057.0,
-      "wow": -1065.0,
-      "year_ago_week": "2025-12-05",
-      "year_ago": 22510.0,
-      "yoy": 1482.0,
-      "avg4": 24802.5
+      "week": "2026-12-11",
+      "value": 24121.0,
+      "prior_week": "2026-12-04",
+      "prior": 23992.0,
+      "wow": 129.0,
+      "year_ago_week": "2025-12-12",
+      "year_ago": 22353.0,
+      "yoy": 1768.0,
+      "avg4": 24605.75
     },
     "implied_grind": {
       "gallons_per_bushel": 2.9766515904665325,
@@ -6336,8 +6340,8 @@
         "2026-10-30",
         "2026-11-06"
       ],
-      "week_million_bu": 115.559375877809,
-      "avg4_million_bu": 112.76916017819524,
+      "week_million_bu": 119.01628028441012,
+      "avg4_million_bu": 114.71984195049157,
       "note": "Implied. Gallons per bushel is the EIA daily production rate applied to the days of each week that fall in 2026-10, divided by NASS corn consumed for fuel alcohol that month. The same factor is applied to the latest week. It is not a published corn grind."
     },
     "production_unit": "thousand barrels per day",

@@ -2125,7 +2125,7 @@ function fmtAsOfDate(d, withWeekday){
   if(withWeekday) o.weekday = 'short';
   return d.toLocaleDateString('en-US', o);
 }
-// CFTC: each history row's date is the Tuesday the positions are "as of" (the report itself comes out that Friday)
+// CFTC: each history row's date is the day the positions are "as of". From 16 Dec 2026 that is Monday or Wednesday, released two days later.
 function cotAsOf(codes){
   if(!CFTC_DATA || !CFTC_DATA.codes) return '';
   let best = null;

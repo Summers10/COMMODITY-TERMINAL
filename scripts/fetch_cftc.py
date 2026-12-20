@@ -238,15 +238,11 @@ def fetch_financials():
     return out, problems
 
 
-def parse_release_schedule(page):
-    """Release dates from CFTC's published COT calendar. The year is the one the page names."""
-    text = html_lib.unescape(page)
-    year_m = re.search(r"schedule of releases through\s+(\d{4})", text, re.I)
-    table_m = re.search(r"<table[\s\S]*?</table>", text, re.I)
-    if not year_m or not table_m:
-        return []
-    year = int(year_m.group(1))
-    table = re.sub(r"<[^>]+>", " ", table_m.group(0))
+SEMIWEEKLY_START = date(2026, 12, 16)
+
+
+def _dates_from_table(table_html, year):
+    table = re.sub(r"<[^>]+>", " ", table_html)
     table = re.sub(r"\s+", " ", table)
     dates = []
     parts = re.split(r"\b(" + "|".join(COT_MONTHS) + r")\b", table)
@@ -261,19 +257,68 @@ def parse_release_schedule(page):
     return dates
 
 
+def parse_release_schedule(page):
+    """Release dates from CFTC's published COT calendar.
+
+    The live page now has one table per year. A fixture with a single
+    'through YYYY' heading and one table still parses.
+    """
+    text = html_lib.unescape(page)
+    headed = list(re.finditer(r"(20\d{2})\s+Release Schedule", text, re.I))
+    dates = []
+    if headed:
+        for i, match in enumerate(headed):
+            year = int(match.group(1))
+            end = headed[i + 1].start() if i + 1 < len(headed) else len(text)
+            table_m = re.search(r"<table[\s\S]*?</table>", text[match.end():end], re.I)
+            if table_m:
+                dates.extend(_dates_from_table(table_m.group(0), year))
+        return dates
+    year_m = re.search(r"schedule of releases through\s+(\d{4})", text, re.I)
+    table_m = re.search(r"<table[\s\S]*?</table>", text, re.I)
+    if not year_m or not table_m:
+        return []
+    return _dates_from_table(table_m.group(0), int(year_m.group(1)))
+
+
 def preceding_tuesday(day):
-    """The positions Tuesday a release covers. A Tuesday release covers the Tuesday before it."""
+    """The positions Tuesday a Friday-cycle release covers. A Tuesday release covers the Tuesday before it."""
     delta = (day.weekday() - 1) % 7
     if delta == 0:
         delta = 7
     return day - timedelta(days=delta)
 
 
-def release_for_positions(as_of, releases):
-    """The one published release whose positions Tuesday is as_of. None when that is not unique."""
-    if as_of is None or as_of.weekday() != 1:
+def positions_date_for_release(release):
+    """The published positions date this scheduled release covers. None when it is not unique."""
+    if release is None:
         return None
-    hits = [rel for rel in releases if preceding_tuesday(rel) == as_of]
+    if release < SEMIWEEKLY_START:
+        return preceding_tuesday(release)
+    weekday = release.weekday()
+    # Wednesday report: previous Monday. Friday report: previous Wednesday.
+    # A holiday delay keeps that same positions day.
+    if weekday == 2:
+        return release - timedelta(days=2)
+    if weekday == 4:
+        return release - timedelta(days=2)
+    if weekday == 3:
+        return release - timedelta(days=3)
+    if weekday == 0:
+        return release - timedelta(days=5)
+    if weekday == 1:
+        monday = release - timedelta(days=1)
+        wednesday = release - timedelta(days=6)
+        # Prefer the nearer delayed Wednesday report (Monday positions).
+        return monday if monday.weekday() == 0 else wednesday
+    return None
+
+
+def release_for_positions(as_of, releases):
+    """The one published release for this positions date. None when that is not unique."""
+    if as_of is None:
+        return None
+    hits = [rel for rel in releases if positions_date_for_release(rel) == as_of]
     if len(hits) != 1:
         return None
     return hits[0]
@@ -289,13 +334,12 @@ def latest_positions_date(book):
 
 
 def fetch_release_page():
-    req = urllib.request.Request(COT_SCHEDULE_URL, headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return resp.read().decode("utf-8", "replace")
+    from http_get import get_bytes
+    return get_bytes(COT_SCHEDULE_URL, timeout=60, accept="text/html").decode("utf-8", "replace")
 
 
 def stamp_release(meta, positions_as_of):
-    """Record the published release for this positions date. Never invents a Friday."""
+    """Record the published release for this positions date. Never invents a date."""
     meta["positions_as_of"] = positions_as_of
     meta["release_source"] = COT_SCHEDULE_URL
     meta["release_date"] = None

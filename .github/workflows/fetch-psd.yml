@@ -8,9 +8,9 @@ on:
     # about an hour, and cover a GitHub cron delay or a skipped slot. The
     # minute is :20 so the job is not queued at the top of the hour.
     # An unreleased month is a skip, not a failure.
-    - cron: '20 17 8-13 * *'
-    - cron: '20 19 8-13 * *'
-    - cron: '20 21 8-13 * *'
+    - cron: '20 17 8-14 * *'
+    - cron: '20 19 8-14 * *'
+    - cron: '20 21 8-14 * *'
     # A release that slips, and a mid-month correction check.
     - cron: '20 17 15,20 * *'
   workflow_dispatch: {}

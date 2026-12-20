@@ -2,6 +2,9 @@ name: Fetch cattle
 
 on:
   schedule:
+    # Cattle on Feed, Hogs and Pigs, and the Cattle inventory are 3:00 p.m. Eastern.
+    # 20:20 UTC is 3:20 p.m. EST / 4:20 p.m. EDT.
+    - cron: '20 20 * * 1-5'
     - cron: '20 21 * * 1-5'
     - cron: '20 16 * * 5'
     - cron: '20 18 * * 6'

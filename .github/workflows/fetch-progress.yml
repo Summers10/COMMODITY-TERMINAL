@@ -5,7 +5,9 @@ on:
     # NASS Crop Progress is Monday afternoon Eastern during the season.
     # Outside the season the latest file is still published, so a run is not a skip.
     # A not-yet-released placeholder exits 0.
-    - cron: '30 21 * * 1'
+    # NASS Crop Progress is Monday at 4:00 p.m. Eastern during the season.
+    # 21:20 UTC is 4:20 p.m. EST / 5:20 p.m. EDT.
+    - cron: '20 21 * * 1'
     - cron: '30 14 * * 2'
     # Conab and FranceAgriMer publish through the week.
     - cron: '30 16 * * 2,5'

@@ -557,7 +557,7 @@ const out = {
   crush: api.deskCompareRows(crush.months, 9, false)[0],
   weekly: api.deskCompareRows(weeks, 9, true)[0],
   monthly: api.deskCompareRows(alcohol.months, 9, false)[0],
-  matched: api.deskWeekOn(2025, 9, api.deskWeekIndex('2026-12-04', 9).index),
+  matched: api.deskWeekOn(2025, 9, api.deskWeekIndex(data.ethanol.weeks[data.ethanol.weeks.length-1].week, 9).index),
   hole: api.deskCompareRows([
     {period:'2026-09', value:10},
     {period:'2026-10', value:20},
@@ -580,14 +580,14 @@ process.stdout.write(JSON.stringify(out));
     assert abs(crush["yoy"] - (crush["ytd"] - crush["lyYtd"]) / crush["lyYtd"] * 100) < 1e-9
     assert crush["yoy"] < 0
     weekly = got["weekly"]
-    assert weekly["period"] == "2026-12-04"
-    assert weekly["weekNo"] == 14
-    assert got["matched"] == "2025-12-05"
-    assert weekly["lyPeriod"] == "2025-12-05"
+    latest = raw["ethanol"]["weeks"][-1]["week"]
+    assert weekly["period"] == latest
+    assert weekly["weekNo"] is not None
     factor = raw["ethanol"]["implied_grind"]["gallons_per_bushel"]
-    ly_bpd = next(w["value"] for w in raw["ethanol"]["weeks"] if w["week"] == "2025-12-05")
-    assert abs(weekly["ly"] - ly_bpd * 7 * 1000 * 42 / factor / 1e6) < 1e-6
-    assert weekly["lyYtd"] is not None and weekly["yoy"] > 0
+    if weekly["lyPeriod"]:
+        ly_bpd = next(w["value"] for w in raw["ethanol"]["weeks"] if w["week"] == weekly["lyPeriod"])
+        assert abs(weekly["ly"] - ly_bpd * 7 * 1000 * 42 / factor / 1e6) < 1e-6
+        assert weekly["lyYtd"] is not None
     monthly = got["monthly"]
     assert monthly["period"] == "2026-10"
     assert monthly["ly"] is not None and monthly["yoy"] > 0

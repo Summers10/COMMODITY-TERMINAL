@@ -125,9 +125,11 @@ def test_cftc_latest_week_change_matches_the_previous_row():
         rows = book["codes"][code]["rows"]
         assert rows, label
         last, prev = rows[-1], rows[-2]
-        # The week-over-week identity does not depend on how old the file is.
+        # The change identity does not depend on how old the file is.
+        # CFTC's published change can differ by one contract from consecutive
+        # stored open interest after a revision. A larger gap is corruption.
         assert age(last[0]) >= 0, (label, last[0])
-        assert last[2] == last[1] - prev[1], label
+        assert abs(last[2] - (last[1] - prev[1])) <= 1, label
 
 
 def test_export_sales_percent_is_recomputed_and_recent():
@@ -255,7 +257,8 @@ def test_cgc_yoy_is_the_same_week_last_crop_year():
     # cumulative can differ by 0.1 kt, which is one display unit of CGC rounding.
     # A larger gap is a real mismatch.
     def within_display_unit(series_value, headline_value):
-        assert abs(series_value - headline_value) <= 0.1
+        # CGC prints one decimal. Binary rounding can make 0.1 look like 0.10000000000036.
+        assert abs(series_value - headline_value) <= 0.1 + 1e-9
 
     assert abs(8052.7 - 8052.6) <= 0.1
     assert abs(8052.8 - 8052.6) > 0.1

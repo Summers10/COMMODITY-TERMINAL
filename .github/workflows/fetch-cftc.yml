@@ -2,13 +2,15 @@ name: Fetch CFTC
 
 on:
   schedule:
-    # Commitments of Traders is released Friday at 3:30 p.m. Eastern.
-    # 20:45 UTC is 3:45 p.m. EST / 4:45 p.m. EDT. A Friday holiday moves
-    # the release to the next business day.
-    - cron: '45 20 * * 5'
-    - cron: '30 22 * * 5'
+    # Commitments of Traders is released Wednesday and Friday at 3:30 p.m. Eastern.
+    # 20:50 UTC is 3:50 p.m. EST / 4:50 p.m. EDT. 21:15 UTC is the backup pass.
+    # A holiday moves the release to the next business day.
+    - cron: '50 20 * * 3,5'
+    - cron: '15 21 * * 3,5'
+    - cron: '30 22 * * 3,5'
+    - cron: '50 20 * * 4'
     - cron: '30 15 * * 6'
-    - cron: '45 20 * * 1'
+    - cron: '50 20 * * 1'
     - cron: '30 15 * * 2'
   workflow_dispatch: {}
   push:

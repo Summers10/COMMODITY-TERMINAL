@@ -124,10 +124,8 @@ def parse_mpob_html(html, default_year):
 
 
 def _get(url):
-    import urllib.request
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        blob = resp.read()
+    from http_get import get_bytes
+    blob = get_bytes(url, timeout=90, accept="text/html", attempts=4)
     skip_if_unreleased(blob, "MPOB")
     return blob.decode("utf-8", "replace")
 
@@ -151,8 +149,23 @@ def main():
             merged[key].update(values)
         urls.append(url)
         print(f"  {year} production months {len(parsed['production'])}", flush=True)
-    if not merged["production"]:
+    previous = None
+    if os.path.exists(OUT):
+        with open(OUT, encoding="utf-8") as handle:
+            previous = json.load(handle)
+    latest_year = str(now)
+    have_current = any(period.startswith(latest_year) for period in merged["production"])
+    if not merged["production"] or not have_current:
+        if previous and previous.get("series", {}).get("production"):
+            print("MPOB current year did not parse. Previous file left in place.", flush=True)
+            raise SystemExit("MPOB summary pages did not parse")
         raise SystemExit("MPOB summary pages did not parse")
+    if previous:
+        for key, values in (previous.get("series") or {}).items():
+            if key not in merged:
+                continue
+            for period, value in values.items():
+                merged[key].setdefault(period, value)
     months = sorted(merged["production"])
     payload = {
         "fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),

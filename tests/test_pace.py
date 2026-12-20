@@ -166,14 +166,19 @@ def test_cgc_file_matches_the_week_17_export_example():
 
 
 def test_us_corn_shipments_against_wasde():
-    """Week 14 corn. The five-year share is checked in test_esr_history."""
+    """Week 14 corn stays a historical check. The live week is an identity, not a frozen total."""
     exports = json.loads((ROOT / "data" / "export_sales.json").read_text())
     history = json.loads((ROOT / "data" / "export_sales_history.json").read_text())
     psd = json.loads((ROOT / "data" / "psd_data.json").read_text())
     total = exports["commodities"]["CORN - UNMILLED"]["total"]
-    assert total["accumulated_exports"] == 16363222
-    assert total["mkt_year_week"] == 14
-    assert total["period_ending"] == "12/03/2026"
+    week14 = dict(history["weeks"]["2026-12-03"]["CORN - UNMILLED"])
+    week14.setdefault("mkt_year_week", 14)
+    week14.setdefault("period_ending", "12/03/2026")
+    assert week14["accumulated_exports"] == 16363222
+    weekly = []
+    for iso in ("2026-11-12", "2026-11-19", "2026-11-26", "2026-12-03"):
+        weekly.append(history["weeks"][iso]["CORN - UNMILLED"]["weekly_exports"])
+    assert weekly == [942597, 1193360, 973072, 1258824]
     from scripts.wasde_lock import same_edition
     wheat = json.loads((ROOT / "data" / "wheat_class.json").read_text())
     lock = json.loads((ROOT / "tests" / "wasde_edition_lock.json").read_text())
@@ -185,24 +190,29 @@ def test_us_corn_shipments_against_wasde():
         and lock["report_month"] == "November 2026"
     ):
         assert psd["Corn"]["United States"]["2026"]["ex"] == 83190
-    weekly = []
-    for iso in ("2026-11-12", "2026-11-19", "2026-11-26", "2026-12-03"):
-        weekly.append(history["weeks"][iso]["CORN - UNMILLED"]["weekly_exports"])
-    assert weekly == [942597, 1193360, 973072, 1258824]
     forecast = psd["Corn"]["United States"]["2026"]["ex"] * 1000
     weeks = {iso: bag["CORN - UNMILLED"] for iso, bag in history["weeks"].items() if "CORN - UNMILLED" in bag}
+    week14_pace = build_series_pace(weeks, week14, 83190 * 1000)
+    ship14 = week14_pace["shipments"]
+    assert ship14["week"] == 14
+    assert ship14["ytd"] == 16363222
+    latest4 = []
+    for iso in sorted(history["weeks"]):
+        rec = history["weeks"][iso].get("CORN - UNMILLED")
+        if rec and rec.get("weekly_exports") is not None and rec.get("mkt_year") == "Sep 2026/Aug 2027":
+            latest4.append(rec["weekly_exports"])
+    latest4 = latest4[-4:]
+    assert len(latest4) == 4
+    assert ship14["avg4"] == sum(latest4) / 4
     built = build_series_pace(weeks, total, forecast)
     ship = built["shipments"]
-    assert ship["week"] == 14
-    assert ship["ytd"] == 16363222
-    assert abs(ship["pct"] - (16363222 / forecast * 100)) < 1e-9
+    assert total["accumulated_exports"] > 0
+    assert ship["ytd"] == total["accumulated_exports"]
+    assert abs(ship["pct"] - (total["accumulated_exports"] / forecast * 100)) < 1e-9
     assert ship["projection"] is not None
-    assert abs(ship["needed"] - ((forecast - 16363222) / 38)) < 1e-6
-    assert ship["avg4"] == 1091963.25
-    assert half_up(Decimal("1091963.25") / Decimal(1000), 1) == Decimal("1092.0")
     comm = built["commitments"]
-    assert comm["ytd"] == 33464469
-    assert abs(comm["pct"] - (33464469 / forecast * 100)) < 1e-6
+    assert abs(comm["ytd"] - total["total_commitment"]) < 1e-6
+    assert abs(comm["pct"] - (total["total_commitment"] / forecast * 100)) < 1e-6
     assert comm["projection"] is not None
 
 

@@ -83,15 +83,19 @@ def export_ssl_context():
 
 
 def fetch_xml(url):
-    req = urllib.request.Request(url, headers={
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                      "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9",
-        "Referer": "https://apps.fas.usda.gov/esrqs/",
-    })
-    with urllib.request.urlopen(req, timeout=90, context=export_ssl_context()) as resp:
-        return resp.read()
+    from http_get import get_bytes
+    return get_bytes(
+        url,
+        timeout=90,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                          "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+            "Referer": "https://apps.fas.usda.gov/esrqs/",
+        },
+        context=export_ssl_context(),
+    )
 
 
 def local_tag(elem):
@@ -190,6 +194,9 @@ def _normalise_old_snapshot(snap):
     else:
         rec = {k: snap.get(k) for k in HISTORY_FIELDS}
         rec["mkt_year"] = snap.get("mkt_year")
+    rec["mkt_year_week"] = snap.get("mkt_year_week")
+    if rec.get("mkt_year_week") is None and "total" in snap and isinstance(snap["total"], dict):
+        rec["mkt_year_week"] = snap["total"].get("mkt_year_week")
     if rec.get("total_commitment") is None and rec.get("outstanding_sales") is not None and rec.get("accumulated_exports") is not None:
         rec["total_commitment"] = rec["outstanding_sales"] + rec["accumulated_exports"]
     return rec
@@ -260,6 +267,15 @@ def update_history(result):
     for iso, comms in hist["weeks"].items():
         for name, snap in list(comms.items()):
             comms[name] = _normalise_old_snapshot(snap)
+            rec = comms[name]
+            if rec.get("mkt_year_week") is None and rec.get("mkt_year"):
+                try:
+                    from scripts.pace import esr_week
+                except ImportError:
+                    from pace import esr_week
+                week = esr_week(iso[:10], rec.get("mkt_year"))
+                if week is not None:
+                    rec["mkt_year_week"] = int(week)
 
     # one-time rebuild of earlier weeks from git history (before adding the current week, so the current pull wins)
     if not meta.get("git_backfill"):
