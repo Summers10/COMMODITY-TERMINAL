@@ -92,6 +92,42 @@ def test_freshness_table_lists_every_live_feed_from_its_file():
     assert all(row["as_of"] is None for row in missing if row["feed"] != "Seasonal")
 
 
+def test_abs_freshness_cadence_covers_the_scheduled_release_gap():
+    """ABS months are stamped at month end. The next print can land more than 45 days later."""
+    from datetime import date
+
+    module = load_builder()
+    cfg = module.load_config()
+    cadence = cfg["cadence_days"]["abs"]
+    # Month-end to the next ABS International Trade in Goods release, then a few days of grace.
+    gaps = [
+        (date(2026, 10, 31), date(2027, 1, 11)),  # November 2026 on 11 Jan 2027
+        (date(2026, 11, 30), date(2027, 2, 4)),   # December 2026 on 4 Feb 2027
+        (date(2026, 12, 31), date(2027, 3, 4)),   # January 2027 on 4 Mar 2027
+        (date(2027, 1, 31), date(2027, 4, 1)),    # February 2027 on 1 Apr 2027
+        (date(2027, 2, 28), date(2027, 5, 6)),    # March 2027 on 6 May 2027
+    ]
+    assert (date(2027, 1, 11) - date(2026, 10, 31)).days == 72
+    for month_end, release in gaps:
+        # Stay current through the scheduled release day and four more days.
+        assert (release - month_end).days + 4 <= cadence
+    # October 2026 stays current on 15 Jan 2027 and turns stale on 16 Jan if November is missing.
+    assert (date(2027, 1, 15) - date(2026, 10, 31)).days == cadence
+    assert (date(2027, 1, 16) - date(2026, 10, 31)).days > cadence
+    assert cadence == 76
+    # Signal cells do not use the ABS cadence. Only the freshness row does.
+    source = (ROOT / "scripts" / "build_signals.py").read_text(encoding="utf-8")
+    assert 'cadence.get("abs")' in source
+    assert '"abs", cfg' not in source
+    rows = {row["feed"]: row for row in module.build()["freshness"]}
+    assert rows["ABS Australia canola exports"]["cadence_days"] == 76
+    assert rows["MPOB Malaysia palm"]["cadence_days"] == cfg["cadence_days"]["palm"]
+    saved = json.loads((ROOT / "data" / "signals.json").read_text())
+    saved_abs = next(row for row in saved["freshness"] if row["feed"] == "ABS Australia canola exports")
+    assert saved_abs["cadence_days"] == 76
+    assert saved["config"]["cadence_days"]["abs"] == 76
+
+
 def test_saved_signals_match_a_fresh_build():
     from datetime import date
     module = load_builder()
