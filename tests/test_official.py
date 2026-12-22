@@ -546,10 +546,12 @@ def test_canola_sheet_prints_published_lines_only():
     for key in ("beg", "seed_other", "total_use", "su"):
         assert key in forecast["derived"]
     assert "fi" not in forecast["derived"]
-    assert forecast["ha_harv"] == 9406
-    assert forecast["t_ha"] == 2.34
-    assert forecast["fi"] == 14000
-    assert forecast["end"] == 1868
+    import sys
+    sys.path.insert(0, str(ROOT / "tests"))
+    from aafc_outlook import assert_archive_matches_published, assert_sheet_matches_outlook
+    outlook = assert_archive_matches_published(doc["aafc"]["date"])
+    published = outlook[fc]
+    assert_sheet_matches_outlook(forecast, published, f"{doc['aafc']['date']} {fc}")
     assert "food" not in forecast and "seed" not in forecast
     statcan = crop["years"]["2025-2026"]
     assert statcan["src"] == "StatsCan"
@@ -572,19 +574,25 @@ def test_canola_sheet_prints_published_lines_only():
         assert 'title="Not available"' in (ROOT / "index.html").read_text(encoding="utf-8")
     else:
         assert "beg" in prior["derived"] and "ha_harv" not in prior["derived"]
-        assert prior["ha_harv"] == 9406 and prior["t_ha"] == 2.34
-        assert prior["exp"] + prior["dom"] == 22101
-        assert abs(prior["end"] / 22101 * 100 - 8.9045744536) < 1e-6
-        assert prior["aafc_carry_in"] == 1889
-        assert prior["aafc_carry_in_date"] == "2026-10-20"
+        prior_outlook = assert_archive_matches_published(doc["aafc"]["prior_date"])
+        prior_published = prior_outlook[fc]
+        assert_sheet_matches_outlook(prior, prior_published, f"{doc['aafc']['prior_date']} prior {fc}")
+        prior_use = prior["exp"] + prior["dom"]
+        assert prior["total_use"] == prior_use
+        assert abs(prior["su"] - prior["end"] / prior_use * 100) < 1e-9
+        prior_carry = prior_outlook[prior["aafc_carry_in_year"]]["end"]
+        assert prior["aafc_carry_in"] == prior_carry
+        assert prior["aafc_carry_in_date"] == doc["aafc"]["prior_date"]
         assert prior["aafc_carry_in"] + prior["prod"] + prior["imp"] - prior["supply"] == 1
-        assert round(prior["ha_harv"] * 2.471054) == 23243
-    assert forecast["exp"] + forecast["dom"] == 22201
-    assert abs(forecast["end"] / 22201 * 100 - 8.4140354038) < 1e-6
-    assert forecast["aafc_carry_in"] == 1889
+        assert round(prior["ha_harv"] * 2.471054) == round(prior_published["ha_harv"] * 2.471054)
+    forecast_use = forecast["exp"] + forecast["dom"]
+    assert forecast["total_use"] == forecast_use
+    assert abs(forecast["su"] - forecast["end"] / forecast_use * 100) < 1e-9
+    carry_year = forecast["aafc_carry_in_year"]
+    assert forecast["aafc_carry_in"] == outlook[carry_year]["end"]
     assert forecast["aafc_carry_in_year"] == "2025-2026"
-    assert forecast["aafc_carry_in_date"] == "2026-11-19"
-    assert forecast["supply"] == 24069
+    assert forecast["aafc_carry_in_date"] == doc["aafc"]["date"]
+    assert forecast["supply"] == published["supply"]
     assert forecast["aafc_carry_in"] + forecast["prod"] + forecast["imp"] - forecast["supply"] == 1
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     fetcher = (ROOT / "scripts" / "fetch_sd.py").read_text(encoding="utf-8")
@@ -602,8 +610,8 @@ def test_canola_sheet_prints_published_lines_only():
     assert "rec.ac_harv" in page and "rec.bu_ac" in page
     acres_per_ha = 2.471054
     bu_per_t_ha = 2204.6226 / 50 / acres_per_ha
-    assert round(forecast["ha_harv"] * acres_per_ha) == 23243
-    assert round(forecast["t_ha"] * bu_per_t_ha, 1) == 41.8
+    assert round(forecast["ha_harv"] * acres_per_ha) == round(published["ha_harv"] * acres_per_ha)
+    assert round(forecast["t_ha"] * bu_per_t_ha, 1) == round(published["t_ha"] * bu_per_t_ha, 1)
     statcan_area = crop["years"]["2025-2026"]
     assert statcan_area["ac_harv"] == 21510.7 and statcan_area["bu_ac"] == 45.6
     assert "return {v:exp+dom, title:CANADA_CALC, calc:true}" in page
