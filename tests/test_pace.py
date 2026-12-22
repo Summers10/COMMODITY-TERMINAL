@@ -153,9 +153,14 @@ def test_cgc_file_matches_the_week_17_export_example():
     series = cgc["grains"]["canola"][cgc["current"]]
     assert series["exp_cy"][16] == 3106.5
     assert series["dom_cy"][16] == 4288.7
-    assert forecast["exp"] == 7700
-    assert forecast["fi"] == 14000
-    assert sd["aafc"]["date"] == "2026-11-19"
+    import sys
+    sys.path.insert(0, str(ROOT / "tests"))
+    from aafc_outlook import assert_archive_matches_published
+    outlook = assert_archive_matches_published(sd["aafc"]["date"])
+    published = outlook[canola["forecast_year"]]
+    assert forecast["exp"] == published["exp"]
+    assert forecast["fi"] == published["fi"]
+    assert forecast["exp"] > 0 and forecast["fi"] > 0
     assert "exp" not in forecast["derived"]
     assert "fi" not in forecast["derived"]
     shares = cgc_shares(cgc, "exp_cy", 17)

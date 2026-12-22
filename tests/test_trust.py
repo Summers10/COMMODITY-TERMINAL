@@ -85,10 +85,15 @@ def test_yield_rows_are_not_treated_as_additive():
     assert "&& !r.yield" in page
 
 
-def test_canola_sheet_balances_and_matches_the_october_outlook():
+def test_canola_sheet_balances_and_matches_the_recorded_outlook():
+    import sys
+    sys.path.insert(0, str(ROOT / "tests"))
+    from aafc_outlook import assert_archive_matches_published, assert_sheet_matches_outlook
+
     sd = load("sd.json")
-    assert sd["aafc"]["date"] == "2026-11-19"
-    assert age(sd["aafc"]["date"]) <= 45
+    day = sd["aafc"]["date"]
+    assert age(day) <= 45
+    outlook = assert_archive_matches_published(day)
     canola = sd["crops"]["canola"]
     for year, row in canola["years"].items():
         supply = row["beg"] + row["prod"] + row["imp"]
@@ -98,18 +103,19 @@ def test_canola_sheet_balances_and_matches_the_october_outlook():
     y = canola["years"]["2025-2026"]
     assert y["src"] == "StatsCan"
     assert abs(y["prod"] - 22227.4) < 0.2
-    fc = canola["years"]["2026-2027"]
+    forecast_year = canola["forecast_year"]
+    fc = canola["years"][forecast_year]
     assert fc["src"] == "AAFC"
-    assert fc["prod"] == 22051
-    assert fc["exp"] == 7700
-    assert fc["fi"] == 14000
-    assert fc["end"] == 1868
+    assert_sheet_matches_outlook(fc, outlook[forecast_year], f"{day} {forecast_year}")
     prior = canola.get("prior")
     if prior is None:
         assert 'title="Not available"' in (ROOT / "index.html").read_text(encoding="utf-8")
         return
+    prior_day = sd["aafc"]["prior_date"]
+    prior_outlook = assert_archive_matches_published(prior_day)
+    assert_sheet_matches_outlook(prior, prior_outlook[forecast_year], f"{prior_day} prior {forecast_year}")
     mom = fc["end"] - prior["end"]
-    assert mom == fc["end"] - 1968
+    assert mom == fc["end"] - prior_outlook[forecast_year]["end"]
 
 
 def test_cftc_latest_week_change_matches_the_previous_row():
