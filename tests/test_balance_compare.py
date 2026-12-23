@@ -193,6 +193,10 @@ def test_prior_default_and_ten_year_average_toggle():
                 cgc = _sheet(page)
                 assert cgc["headers"][-2] == "Prior"
                 assert cgc["pace"] is False
+                cgc_labels = [row["label"] for row in cgc["rows"]]
+                assert cgc_labels[cgc_labels.index("Stocks to use") + 1].startswith("S/U percentile rank (")
+                cgc_rank = next(row for row in cgc["rows"] if row["label"].startswith("S/U percentile"))
+                assert cgc_rank["cmp"] == "—"
                 page.locator("#compare-toggle").get_by_role("button", name="10-yr avg", exact=True).click()
                 page.wait_for_selector("#balance-sheet table thead th")
                 cgc_avg = _sheet(page)
