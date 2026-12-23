@@ -68,6 +68,12 @@
       cell.removeAttribute('data-phone-full');
     });
     table.querySelectorAll('[data-phone-num]').forEach(restoreNumber);
+    table.querySelectorAll('col[data-phone-col]').forEach(col=>{
+      const saved = col.getAttribute('data-phone-col');
+      if(saved) col.setAttribute('style', saved);
+      else col.removeAttribute('style');
+      col.removeAttribute('data-phone-col');
+    });
   }
 
   function restoreNumber(cell){
@@ -125,6 +131,19 @@
     });
   }
 
+  function shareLastColumn(table){
+    const cols = [...table.querySelectorAll('colgroup col')];
+    if(cols.length < 3) return false;
+    cols.forEach(col=>{
+      if(!col.hasAttribute('data-phone-col')) col.setAttribute('data-phone-col', col.getAttribute('style') || '');
+    });
+    const first = parseFloat(cols[0].style.width) || 24;
+    const last = parseFloat(cols[cols.length-1].style.width) || 8;
+    cols[0].style.width = Math.max(18, first - 4) + '%';
+    cols[cols.length-1].style.width = (last + 4) + '%';
+    return true;
+  }
+
   function bodyOverflows(table){
     if(table.clientWidth < 8) return true;
     for(const tb of table.tBodies){
@@ -152,6 +171,13 @@
     if(!bodyOverflows(table)) return;
     table.classList.add('phone-tight');
     if(!bodyOverflows(table)) return;
+    if(shareLastColumn(table) && !bodyOverflows(table)) return;
+    table.querySelectorAll('col[data-phone-col]').forEach(col=>{
+      const saved = col.getAttribute('data-phone-col');
+      if(saved) col.setAttribute('style', saved);
+      else col.removeAttribute('style');
+      col.removeAttribute('data-phone-col');
+    });
     table.classList.remove('phone-tight');
     restoreNumbers(table);
     table.classList.add('phone-stack');
