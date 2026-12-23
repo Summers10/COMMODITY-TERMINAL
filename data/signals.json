@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T23:41:07+00:00",
+ "generated_at": "2026-12-23T23:50:24+00:00",
  "config": {
   "stu_bull_pct": 33,
   "stu_bear_pct": 67,
@@ -100,8 +100,8 @@
   },
   {
    "feed": "CFTC",
-   "as_of": "2026-12-16",
-   "last_run": "2026-12-23 20:33",
+   "as_of": "2026-12-21",
+   "last_run": "2026-12-23 23:50",
    "cadence_days": 14
   },
   {
@@ -124,7 +124,7 @@
   },
   {
    "feed": "Hogs and Pigs",
-   "as_of": "2026-09-24",
+   "as_of": "2026-12-23",
    "last_run": "2026-12-23",
    "cadence_days": 110
   },
@@ -275,28 +275,28 @@
       "mm_extension": {
        "state": "neutral",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 26.2821,
-        "net": -203136,
-        "net_oi_pct": -8.7136,
+        "percentile": 21.1538,
+        "net": -227812,
+        "net_oi_pct": -9.6944,
         "weeks": 156
        },
-       "detail": "Managed money net -203,136 contracts, -8.7% of open interest. 26th percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
+       "detail": "Managed money net -227,812 contracts, -9.7% of open interest. 21st percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
        "reason": null,
-       "text": "-8.7%"
+       "text": "-9.7%"
       },
       "mm_flow": {
        "state": "bearish",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -39440,
-        "change_4w": -108244
+        "change_1w": -24676,
+        "change_4w": -119442
        },
-       "detail": "Managed money net changed -39,440 contracts in one week and -108,244 over four weeks.",
+       "detail": "Managed money net changed -24,676 contracts in one week and -119,442 over four weeks.",
        "reason": null,
-       "text": "\u25bc -39.4k / -108k"
+       "text": "\u25bc -24.7k / -119k"
       },
       "demand": {
        "state": "bearish",
@@ -395,28 +395,28 @@
       "mm_extension": {
        "state": "neutral",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 50.641,
-        "net": -86163,
-        "net_oi_pct": -13.487,
+        "percentile": 55.1282,
+        "net": -81876,
+        "net_oi_pct": -12.7712,
         "weeks": 156
        },
-       "detail": "Managed money net -86,163 contracts, -13.5% of open interest. 51st percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
+       "detail": "Managed money net -81,876 contracts, -12.8% of open interest. 55th percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
        "reason": null,
-       "text": "-13.5%"
+       "text": "-12.8%"
       },
       "mm_flow": {
-       "state": "bearish",
+       "state": "bullish",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -6733,
-        "change_4w": -2229
+        "change_1w": 4287,
+        "change_4w": 3127
        },
-       "detail": "Managed money net changed -6,733 contracts in one week and -2,229 over four weeks.",
+       "detail": "Managed money net changed +4,287 contracts in one week and +3,127 over four weeks.",
        "reason": null,
-       "text": "\u25bc -6.7k / -2.2k"
+       "text": "\u25b2 +4.3k / +3.1k"
       },
       "demand": {
        "state": "bearish",
@@ -515,28 +515,28 @@
       "mm_extension": {
        "state": "neutral",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 37.1795,
-        "net": -42054,
-        "net_oi_pct": -12.963,
+        "percentile": 33.9744,
+        "net": -46174,
+        "net_oi_pct": -13.9841,
         "weeks": 156
        },
-       "detail": "Managed money net -42,054 contracts, -13.0% of open interest. 37th percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
+       "detail": "Managed money net -46,174 contracts, -14.0% of open interest. 34th percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
        "reason": null,
-       "text": "-13.0%"
+       "text": "-14.0%"
       },
       "mm_flow": {
        "state": "bearish",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -3877,
-        "change_4w": -16346
+        "change_1w": -4120,
+        "change_4w": -13437
        },
-       "detail": "Managed money net changed -3,877 contracts in one week and -16,346 over four weeks.",
+       "detail": "Managed money net changed -4,120 contracts in one week and -13,437 over four weeks.",
        "reason": null,
-       "text": "\u25bc -3.9k / -16.3k"
+       "text": "\u25bc -4.1k / -13.4k"
       },
       "demand": {
        "state": "bearish",
@@ -635,28 +635,28 @@
       "mm_extension": {
        "state": "neutral",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 60.2564,
-        "net": -11961,
-        "net_oi_pct": -17.3348,
+        "percentile": 56.4103,
+        "net": -13805,
+        "net_oi_pct": -19.6286,
         "weeks": 156
        },
-       "detail": "Managed money net -11,961 contracts, -17.3% of open interest. 60th percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
+       "detail": "Managed money net -13,805 contracts, -19.6% of open interest. 56th percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
        "reason": null,
-       "text": "-17.3%"
+       "text": "-19.6%"
       },
       "mm_flow": {
        "state": "bearish",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -1274,
-        "change_4w": -3585
+        "change_1w": -1844,
+        "change_4w": -8179
        },
-       "detail": "Managed money net changed -1,274 contracts in one week and -3,585 over four weeks.",
+       "detail": "Managed money net changed -1,844 contracts in one week and -8,179 over four weeks.",
        "reason": null,
-       "text": "\u25bc -1.3k / -3.6k"
+       "text": "\u25bc -1.8k / -8.2k"
       },
       "demand": {
        "state": "bearish",
@@ -802,28 +802,28 @@
       "mm_extension": {
        "state": "neutral",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 71.7949,
-        "net": 112920,
-        "net_oi_pct": 9.5496,
+        "percentile": 74.359,
+        "net": 122245,
+        "net_oi_pct": 10.2761,
         "weeks": 156
        },
-       "detail": "Managed money net +112,920 contracts, +9.5% of open interest. 72nd percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
+       "detail": "Managed money net +122,245 contracts, +10.3% of open interest. 74th percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
        "reason": null,
-       "text": "+9.5%"
+       "text": "+10.3%"
       },
       "mm_flow": {
        "state": "neutral",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -11895,
-        "change_4w": 1199
+        "change_1w": 9325,
+        "change_4w": -5157
        },
-       "detail": "Managed money net changed -11,895 contracts in one week and +1,199 over four weeks.",
+       "detail": "Managed money net changed +9,325 contracts in one week and -5,157 over four weeks.",
        "reason": null,
-       "text": "-11.9k / +1.2k"
+       "text": "+9.3k / -5.2k"
       },
       "demand": {
        "state": "bullish",
@@ -916,28 +916,28 @@
       "mm_extension": {
        "state": "neutral",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 48.7179,
-        "net": -37790,
-        "net_oi_pct": -11.1325,
+        "percentile": 49.359,
+        "net": -28403,
+        "net_oi_pct": -8.9963,
         "weeks": 156
        },
-       "detail": "Managed money net -37,790 contracts, -11.1% of open interest. 49th percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
+       "detail": "Managed money net -28,403 contracts, -9.0% of open interest. 49th percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
        "reason": null,
-       "text": "-11.1%"
+       "text": "-9.0%"
       },
       "mm_flow": {
-       "state": "bearish",
+       "state": "neutral",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -11983,
-        "change_4w": -27189
+        "change_1w": 9387,
+        "change_4w": -22209
        },
-       "detail": "Managed money net changed -11,983 contracts in one week and -27,189 over four weeks.",
+       "detail": "Managed money net changed +9,387 contracts in one week and -22,209 over four weeks.",
        "reason": null,
-       "text": "\u25bc -12.0k / -27.2k"
+       "text": "+9.4k / -22.2k"
       },
       "demand": {
        "state": "bullish",
@@ -1038,28 +1038,28 @@
       "mm_extension": {
        "state": "bearish",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 91.0256,
-        "net": 126188,
-        "net_oi_pct": 19.7479,
+        "percentile": 91.6667,
+        "net": 126461,
+        "net_oi_pct": 20.6797,
         "weeks": 156
        },
-       "detail": "Managed money net +126,188 contracts, +19.7% of open interest. 91st percentile of the last 156 weeks. Extended long, read as bearish.",
+       "detail": "Managed money net +126,461 contracts, +20.7% of open interest. 92nd percentile of the last 156 weeks. Extended long, read as bearish.",
        "reason": null,
-       "text": "\u25bc +19.7%"
+       "text": "\u25bc +20.7%"
       },
       "mm_flow": {
        "state": "neutral",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -15584,
-        "change_4w": 14927
+        "change_1w": 273,
+        "change_4w": -24280
        },
-       "detail": "Managed money net changed -15,584 contracts in one week and +14,927 over four weeks.",
+       "detail": "Managed money net changed +273 contracts in one week and -24,280 over four weeks.",
        "reason": null,
-       "text": "-15.6k / +14.9k"
+       "text": "+0.3k / -24.3k"
       },
       "demand": {
        "state": "neutral",
@@ -1158,28 +1158,28 @@
       "mm_extension": {
        "state": "neutral",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 35.8974,
-        "net": -4998,
-        "net_oi_pct": -0.7333,
+        "percentile": 37.1795,
+        "net": -3503,
+        "net_oi_pct": -0.5262,
         "weeks": 156
        },
-       "detail": "Managed money net -4,998 contracts, -0.7% of open interest. 36th percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
+       "detail": "Managed money net -3,503 contracts, -0.5% of open interest. 37th percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
        "reason": null,
-       "text": "-0.7%"
+       "text": "-0.5%"
       },
       "mm_flow": {
-       "state": "neutral",
+       "state": "bullish",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -3651,
-        "change_4w": 2944
+        "change_1w": 1495,
+        "change_4w": 665
        },
-       "detail": "Managed money net changed -3,651 contracts in one week and +2,944 over four weeks.",
+       "detail": "Managed money net changed +1,495 contracts in one week and +665 over four weeks.",
        "reason": null,
-       "text": "-3.7k / +2.9k"
+       "text": "\u25b2 +1.5k / +0.7k"
       },
       "demand": {
        "state": "bearish",
@@ -1367,28 +1367,28 @@
       "mm_extension": {
        "state": "bullish",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 0.641,
-        "net": 507,
-        "net_oi_pct": 0.2954,
+        "percentile": 5.7692,
+        "net": 6048,
+        "net_oi_pct": 3.4817,
         "weeks": 156
        },
-       "detail": "Managed money net +507 contracts, +0.3% of open interest. 1st percentile of the last 156 weeks. Extended short, read as bullish.",
+       "detail": "Managed money net +6,048 contracts, +3.5% of open interest. 6th percentile of the last 156 weeks. Extended short, read as bullish.",
        "reason": null,
-       "text": "\u25b2 +0.3%"
+       "text": "\u25b2 +3.5%"
       },
       "mm_flow": {
-       "state": "bearish",
+       "state": "bullish",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -864,
-        "change_4w": -3238
+        "change_1w": 5541,
+        "change_4w": 3388
        },
-       "detail": "Managed money net changed -864 contracts in one week and -3,238 over four weeks.",
+       "detail": "Managed money net changed +5,541 contracts in one week and +3,388 over four weeks.",
        "reason": null,
-       "text": "\u25bc -0.9k / -3.2k"
+       "text": "\u25b2 +5.5k / +3.4k"
       }
      },
      "figures": [],
@@ -1472,28 +1472,28 @@
       "mm_extension": {
        "state": "neutral",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 81.4103,
-        "net": 121140,
-        "net_oi_pct": 8.9293,
+        "percentile": 82.0513,
+        "net": 124027,
+        "net_oi_pct": 9.1928,
         "weeks": 156
        },
-       "detail": "Managed money net +121,140 contracts, +8.9% of open interest. 81st percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
+       "detail": "Managed money net +124,027 contracts, +9.2% of open interest. 82nd percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
        "reason": null,
-       "text": "+8.9%"
+       "text": "+9.2%"
       },
       "mm_flow": {
-       "state": "bearish",
+       "state": "neutral",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -6176,
-        "change_4w": -27700
+        "change_1w": 2887,
+        "change_4w": -33339
        },
-       "detail": "Managed money net changed -6,176 contracts in one week and -27,700 over four weeks.",
+       "detail": "Managed money net changed +2,887 contracts in one week and -33,339 over four weeks.",
        "reason": null,
-       "text": "\u25bc -6.2k / -27.7k"
+       "text": "+2.9k / -33.3k"
       }
      },
      "figures": [],
@@ -1579,28 +1579,28 @@
       "mm_extension": {
        "state": "bearish",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 91.6667,
-        "net": 85814,
-        "net_oi_pct": 18.3975,
+        "percentile": 93.5897,
+        "net": 87739,
+        "net_oi_pct": 19.0202,
         "weeks": 156
        },
-       "detail": "Managed money net +85,814 contracts, +18.4% of open interest. 92nd percentile of the last 156 weeks. Extended long, read as bearish.",
+       "detail": "Managed money net +87,739 contracts, +19.0% of open interest. 94th percentile of the last 156 weeks. Extended long, read as bearish.",
        "reason": null,
-       "text": "\u25bc +18.4%"
+       "text": "\u25bc +19.0%"
       },
       "mm_flow": {
        "state": "bullish",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": 2096,
-        "change_4w": 39011
+        "change_1w": 1925,
+        "change_4w": 29908
        },
-       "detail": "Managed money net changed +2,096 contracts in one week and +39,011 over four weeks.",
+       "detail": "Managed money net changed +1,925 contracts in one week and +29,908 over four weeks.",
        "reason": null,
-       "text": "\u25b2 +2.1k / +39.0k"
+       "text": "\u25b2 +1.9k / +29.9k"
       }
      },
      "figures": [],
@@ -1677,30 +1677,30 @@
        "text": "+0.8 pp"
       },
       "mm_extension": {
-       "state": "bullish",
+       "state": "neutral",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 14.7436,
-        "net": 38400,
-        "net_oi_pct": 1.6838,
+        "percentile": 17.9487,
+        "net": 50666,
+        "net_oi_pct": 2.2247,
         "weeks": 156
        },
-       "detail": "Managed money net +38,400 contracts, +1.7% of open interest. 15th percentile of the last 156 weeks. Extended short, read as bullish.",
+       "detail": "Managed money net +50,666 contracts, +2.2% of open interest. 18th percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
        "reason": null,
-       "text": "\u25b2 +1.7%"
+       "text": "+2.2%"
       },
       "mm_flow": {
-       "state": "bearish",
+       "state": "neutral",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -2346,
-        "change_4w": -19164
+        "change_1w": 12266,
+        "change_4w": -10134
        },
-       "detail": "Managed money net changed -2,346 contracts in one week and -19,164 over four weeks.",
+       "detail": "Managed money net changed +12,266 contracts in one week and -10,134 over four weeks.",
        "reason": null,
-       "text": "\u25bc -2.3k / -19.2k"
+       "text": "+12.3k / -10.1k"
       }
      },
      "figures": [
@@ -1748,30 +1748,30 @@
        "text": "+0.4 pp"
       },
       "mm_extension": {
-       "state": "neutral",
+       "state": "bearish",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 82.0513,
-        "net": 77069,
-        "net_oi_pct": 22.0906,
+        "percentile": 88.4615,
+        "net": 80414,
+        "net_oi_pct": 23.0169,
         "weeks": 156
        },
-       "detail": "Managed money net +77,069 contracts, +22.1% of open interest. 82nd percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
+       "detail": "Managed money net +80,414 contracts, +23.0% of open interest. 88th percentile of the last 156 weeks. Extended long, read as bearish.",
        "reason": null,
-       "text": "+22.1%"
+       "text": "\u25bc +23.0%"
       },
       "mm_flow": {
-       "state": "neutral",
+       "state": "bullish",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -339,
-        "change_4w": 3253
+        "change_1w": 3345,
+        "change_4w": 7007
        },
-       "detail": "Managed money net changed -339 contracts in one week and +3,253 over four weeks.",
+       "detail": "Managed money net changed +3,345 contracts in one week and +7,007 over four weeks.",
        "reason": null,
-       "text": "-0.3k / +3.3k"
+       "text": "\u25b2 +3.3k / +7.0k"
       }
      },
      "figures": [
@@ -1821,28 +1821,28 @@
       "mm_extension": {
        "state": "neutral",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 30.7692,
-        "net": 1838,
-        "net_oi_pct": 0.6264,
+        "percentile": 39.7436,
+        "net": 3926,
+        "net_oi_pct": 1.3544,
         "weeks": 156
        },
-       "detail": "Managed money net +1,838 contracts, +0.6% of open interest. 31st percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
+       "detail": "Managed money net +3,926 contracts, +1.4% of open interest. 40th percentile of the last 156 weeks. Inside the 15th to 85th percentiles.",
        "reason": null,
-       "text": "+0.6%"
+       "text": "+1.4%"
       },
       "mm_flow": {
-       "state": "bearish",
+       "state": "neutral",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -1362,
-        "change_4w": -2512
+        "change_1w": 2088,
+        "change_4w": -3523
        },
-       "detail": "Managed money net changed -1,362 contracts in one week and -2,512 over four weeks.",
+       "detail": "Managed money net changed +2,088 contracts in one week and -3,523 over four weeks.",
        "reason": null,
-       "text": "\u25bc -1.4k / -2.5k"
+       "text": "+2.1k / -3.5k"
       }
      },
      "figures": [
@@ -1892,28 +1892,28 @@
       "mm_extension": {
        "state": "bullish",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 1.9231,
-        "net": -238427,
-        "net_oi_pct": -15.5797,
+        "percentile": 3.8462,
+        "net": -210694,
+        "net_oi_pct": -13.9114,
         "weeks": 156
        },
-       "detail": "Managed money net -238,427 contracts, -15.6% of open interest. 2nd percentile of the last 156 weeks. Extended short, read as bullish.",
+       "detail": "Managed money net -210,694 contracts, -13.9% of open interest. 4th percentile of the last 156 weeks. Extended short, read as bullish.",
        "reason": null,
-       "text": "\u25b2 -15.6%"
+       "text": "\u25b2 -13.9%"
       },
       "mm_flow": {
        "state": "bullish",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": 6271,
-        "change_4w": 1525
+        "change_1w": 27733,
+        "change_4w": 39881
        },
-       "detail": "Managed money net changed +6,271 contracts in one week and +1,525 over four weeks.",
+       "detail": "Managed money net changed +27,733 contracts in one week and +39,881 over four weeks.",
        "reason": null,
-       "text": "\u25b2 +6.3k / +1.5k"
+       "text": "\u25b2 +27.7k / +39.9k"
       }
      },
      "figures": [
@@ -2013,28 +2013,28 @@
       "mm_extension": {
        "state": "bullish",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 3.8462,
-        "net": 34941,
-        "net_oi_pct": 8.5015,
+        "percentile": 5.7692,
+        "net": 35479,
+        "net_oi_pct": 8.9278,
         "weeks": 156
        },
-       "detail": "Managed money net +34,941 contracts, +8.5% of open interest. 4th percentile of the last 156 weeks. Extended short, read as bullish.",
+       "detail": "Managed money net +35,479 contracts, +8.9% of open interest. 6th percentile of the last 156 weeks. Extended short, read as bullish.",
        "reason": null,
-       "text": "\u25b2 +8.5%"
+       "text": "\u25b2 +8.9%"
       },
       "mm_flow": {
-       "state": "bearish",
+       "state": "neutral",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -3977,
-        "change_4w": -12149
+        "change_1w": 538,
+        "change_4w": -10504
        },
-       "detail": "Managed money net changed -3,977 contracts in one week and -12,149 over four weeks.",
+       "detail": "Managed money net changed +538 contracts in one week and -10,504 over four weeks.",
        "reason": null,
-       "text": "\u25bc -4.0k / -12.1k"
+       "text": "+0.5k / -10.5k"
       },
       "seasonal": {
        "state": "bullish",
@@ -2104,28 +2104,28 @@
       "mm_extension": {
        "state": "bullish",
        "rule_id": "mm_extension",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "percentile": 9.6154,
-        "net": 3497,
-        "net_oi_pct": 3.7105,
+        "percentile": 14.1026,
+        "net": 4412,
+        "net_oi_pct": 4.836,
         "weeks": 156
        },
-       "detail": "Managed money net +3,497 contracts, +3.7% of open interest. 10th percentile of the last 156 weeks. Extended short, read as bullish.",
+       "detail": "Managed money net +4,412 contracts, +4.8% of open interest. 14th percentile of the last 156 weeks. Extended short, read as bullish.",
        "reason": null,
-       "text": "\u25b2 +3.7%"
+       "text": "\u25b2 +4.8%"
       },
       "mm_flow": {
-       "state": "bearish",
+       "state": "neutral",
        "rule_id": "mm_flow",
-       "as_of": "2026-12-16",
+       "as_of": "2026-12-21",
        "inputs": {
-        "change_1w": -964,
-        "change_4w": -5056
+        "change_1w": 915,
+        "change_4w": -3144
        },
-       "detail": "Managed money net changed -964 contracts in one week and -5,056 over four weeks.",
+       "detail": "Managed money net changed +915 contracts in one week and -3,144 over four weeks.",
        "reason": null,
-       "text": "\u25bc -1.0k / -5.1k"
+       "text": "+0.9k / -3.1k"
       },
       "seasonal": {
        "state": "bullish",
