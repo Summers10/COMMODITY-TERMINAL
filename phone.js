@@ -1,235 +1,200 @@
-/* Phone table cuts. Desktop widths leave every column in place. */
+/* Phone tables keep every desktop column. Wide tables stack instead of dropping values. */
 (function(){
-  const PHONE = '(max-width: 767px)';
+  const PHONE = '(max-width: 767px), (max-width: 950px) and (max-height: 500px)';
+  const SHORT = {
+    'Outstanding Sales': 'Outstd',
+    'Accum. Exports (YTD)': 'Exp YTD',
+    'Total Commitment': 'Commit',
+    'Accum. Exports YoY': 'Exp YoY',
+    'Total Commitment YoY': 'Cmt YoY',
+    'Net Sales (Wk)': 'Net wk',
+    'Domestic YoY': 'Dom YoY',
+    'Exporters YoY': 'Exp YoY',
+    'Total Commit. YoY': 'Cmt YoY',
+    'Net position': 'Net',
+    'Change in net': 'Chg net',
+    'Gross long': 'Long',
+    'Gross short': 'Short',
+    'Open interest': 'OI',
+    'OI change': 'OI chg',
+    'Year ago': 'Yr ago',
+    '5-yr avg': '5yr',
+    'vs 5-yr': 'vs 5y',
+    '% of yr ago': '% yr',
+    'Week ending': 'Week'
+  };
+  const NUM = /^[+\-−]?\d{1,3}(?:,\d{3})+(?:\.\d+)?[%*]?$/;
 
   function isPhone(){
     return window.matchMedia(PHONE).matches;
   }
 
-  function restore(table){
-    table.querySelectorAll('.phone-hide').forEach(el=>el.classList.remove('phone-hide'));
-    table.querySelectorAll('[data-phone-span]').forEach(cell=>{
-      const span = cell.getAttribute('data-phone-span');
-      if(span) cell.setAttribute('colspan', span);
-      else cell.removeAttribute('colspan');
-      cell.removeAttribute('data-phone-span');
-    });
-    table.querySelectorAll('col[data-phone-hide]').forEach(col=>{
-      col.style.display = '';
-      col.removeAttribute('data-phone-hide');
-    });
-  }
-
-  function occupy(table){
-    const rows = [...table.rows];
+  function headerGrid(table){
+    const rows = table.tHead ? [...table.tHead.rows] : [];
     const grid = [];
     rows.forEach((tr, r)=>{
       grid[r] = grid[r] || [];
       let c = 0;
       [...tr.cells].forEach(cell=>{
         while(grid[r][c]) c += 1;
-        const rs = cell.rowSpan || 1;
         const cs = cell.colSpan || 1;
-        cell._phoneCol = c;
-        cell._phoneSpan = cs;
+        const rs = cell.rowSpan || 1;
+        const text = cell.getAttribute('data-phone-full') || cell.textContent.trim();
         for(let i=0;i<rs;i++){
           grid[r+i] = grid[r+i] || [];
-          for(let j=0;j<cs;j++) grid[r+i][c+j] = cell;
+          for(let j=0;j<cs;j++) grid[r+i][c+j] = text;
         }
         c += cs;
       });
     });
-    const width = grid.reduce((m, row)=>Math.max(m, row.length), 0);
-    return {rows, grid, width};
+    const labels = grid.length ? grid[grid.length-1].slice() : [];
+    const counts = {};
+    labels.forEach(lab=>{ counts[lab] = (counts[lab]||0) + 1; });
+    return labels.map((lab, i)=>{
+      if(!lab || counts[lab] < 2) return lab;
+      for(let j=i-1;j>=0;j--){
+        if(labels[j] && labels[j] !== lab) return labels[j] + ' ' + lab;
+      }
+      return lab;
+    });
   }
 
-  function hideColumns(table, hide){
-    if(!hide.size) return;
-    const cols = table.querySelectorAll('colgroup col');
-    cols.forEach((col, i)=>{
-      if(hide.has(i)){
-        col.setAttribute('data-phone-hide', '1');
-        col.style.display = 'none';
-      }
+  function restore(table){
+    table.classList.remove('phone-stack');
+    table.classList.remove('phone-tight');
+    table.querySelectorAll('[data-phone-label]').forEach(cell=>cell.removeAttribute('data-phone-label'));
+    table.querySelectorAll('[data-phone-full]').forEach(cell=>{
+      cell.textContent = cell.getAttribute('data-phone-full');
+      cell.removeAttribute('data-phone-full');
     });
-    const map = occupy(table);
-    map.rows.forEach(tr=>{
+    table.querySelectorAll('[data-phone-num]').forEach(restoreNumber);
+  }
+
+  function restoreNumber(cell){
+    const saved = cell.getAttribute('data-phone-num');
+    const textNode = [...cell.childNodes].find(n=>n.nodeType===3);
+    if(textNode) textNode.textContent = saved;
+    else cell.textContent = saved;
+    cell.removeAttribute('data-phone-num');
+  }
+
+  function shortenHeaders(table){
+    if(!table.tHead) return;
+    [...table.tHead.rows].forEach(tr=>{
       [...tr.cells].forEach(cell=>{
-        const start = cell._phoneCol || 0;
-        const span = cell._phoneSpan || 1;
-        let visible = 0;
-        for(let i=0;i<span;i++) if(!hide.has(start+i)) visible += 1;
-        if(visible===0){
-          cell.classList.add('phone-hide');
-          return;
-        }
-        if(visible!==span){
-          if(!cell.hasAttribute('data-phone-span')){
-            cell.setAttribute('data-phone-span', cell.getAttribute('colspan') || String(span));
-          }
-          cell.setAttribute('colspan', String(visible));
-        }
+        if(cell.children.length) return;
+        const full = cell.textContent.trim();
+        const short = SHORT[full];
+        if(!short || short===full) return;
+        cell.setAttribute('data-phone-full', full);
+        cell.textContent = short;
       });
     });
   }
 
-  function headerLabels(table){
-    const row = table.tHead && table.tHead.rows[table.tHead.rows.length-1];
-    if(!row) return [];
-    return [...row.cells].map(c=>c.textContent.trim());
+  function compactNumbers(table){
+    table.querySelectorAll('td').forEach(cell=>{
+      if(cell.hasAttribute('data-phone-num')) return;
+      const kids = [...cell.childNodes];
+      if(!kids.length) return;
+      if(!kids.every(n=>n.nodeType===3 || (n.nodeType===1 && n.classList.contains('calc-mark')))) return;
+      const textNode = kids.find(n=>n.nodeType===3);
+      if(!textNode) return;
+      const full = textNode.textContent.trim();
+      if(!/,/.test(full) || !/^[+\-−]?[\d,]+(?:\.\d+)?%?$/.test(full)) return;
+      cell.setAttribute('data-phone-num', textNode.textContent);
+      textNode.textContent = textNode.textContent.replace(/,/g, '');
+    });
   }
 
-  function hideByIndex(count, keep){
-    const hide = new Set();
-    for(let i=0;i<count;i++) if(!keep.has(i)) hide.add(i);
-    return hide;
+  function restoreNumbers(table){
+    table.querySelectorAll('[data-phone-num]').forEach(restoreNumber);
   }
 
-  function cutBalance(table, width){
-    if(width<=5) return new Set();
-    const keep = new Set([0]);
-    for(let i=Math.max(1, width-3); i<width; i++) keep.add(i);
-    return hideByIndex(width, keep);
+  function labelCells(table){
+    const labels = headerGrid(table);
+    [...table.tBodies].forEach(tb=>{
+      [...tb.rows].forEach(tr=>{
+        let c = 0;
+        [...tr.cells].forEach(cell=>{
+          const cs = cell.colSpan || 1;
+          if(cs===1 && labels[c]) cell.setAttribute('data-phone-label', labels[c]);
+          c += cs;
+        });
+      });
+    });
   }
 
-  function cutCftc(table, width){
-    if(!table.classList.contains('cftc-table') || width<10) return new Set();
-    return hideByIndex(width, new Set([0,1,2,3,4]));
-  }
-
-  function cutPrint(table, width){
-    if(!table.classList.contains('cftc-print-table')) return new Set();
-    return hideByIndex(width, new Set([0,1,2,5]));
-  }
-
-  function cutCalendar(table, width){
-    if(!table.classList.contains('cal-table') || width<6) return new Set();
-    const heads = [...(table.tHead ? table.tHead.rows[0].cells : [])];
-    let cur = heads.findIndex(th=>th.classList.contains('cal-cur-month'));
-    if(cur<1) cur = new Date().getMonth()+1;
-    const keep = new Set([0]);
-    for(let i=0;i<4;i++){
-      const month = ((cur-1+i)%12)+1;
-      keep.add(month);
+  function bodyOverflows(table){
+    if(table.clientWidth < 8) return true;
+    for(const tb of table.tBodies){
+      for(const tr of tb.rows){
+        const cells = [...tr.cells];
+        for(let i=1;i<cells.length;i++){
+          const cell = cells[i];
+          if((cell.colSpan||1)>1) continue;
+          if(!cell.getClientRects().length || cell.clientWidth < 2) continue;
+          if(cell.scrollWidth > cell.clientWidth + 1) return true;
+        }
+      }
     }
-    return hideByIndex(width, keep);
-  }
-
-  function cutSeasonals(table, width){
-    if(!table.classList.contains('seas-table') || width<=7) return new Set();
-    const keep = new Set([0,1,2,3,4,5,6]);
-    return hideByIndex(width, keep);
-  }
-
-  function cutCgc(table, width){
-    if(!table.classList.contains('cgc-wow')) return new Set();
-    return hideByIndex(width, new Set([0,1,7,10,11]));
-  }
-
-  function cutEnergy(table){
-    if(!table.closest('#root') || table.classList.contains('livestock-table')) return new Set();
-    const labels = headerLabels(table);
-    if(labels[0]!=='Item' || labels[1]!=='Latest') return new Set();
-    return new Set([3,4,6]);
-  }
-
-  function cutExports(table, width){
-    if(!table.classList.contains('exp-table') || width<=5) return new Set();
-    const labels = headerLabels(table).join(' ');
-    if(/Outstanding/.test(labels) && width>=7) return hideByIndex(width, new Set([0,1,3,5]));
-    if(width>=7) return hideByIndex(width, new Set([0,1,3,5,6]));
-    if(width===6) return hideByIndex(width, new Set([0,1,3,5]));
-    return new Set();
-  }
-
-  function cutOil(table, width){
-    if(!table.classList.contains('oil-table') || width<=5) return new Set();
-    const keep = new Set([0]);
-    for(let i=Math.max(1, width-4); i<width; i++) keep.add(i);
-    return hideByIndex(width, keep);
+    return table.scrollWidth > table.clientWidth + 1;
   }
 
   function applyTable(table){
     restore(table);
     if(!isPhone()) return;
-    const width = occupy(table).width;
-    const hide = new Set([
-      ...cutCftc(table, width),
-      ...cutPrint(table, width),
-      ...cutCalendar(table, width),
-      ...cutSeasonals(table, width),
-      ...cutCgc(table, width),
-      ...cutEnergy(table),
-      ...cutExports(table, width),
-      ...cutOil(table, width),
-    ]);
-    if(table.classList.contains('bal-table') && !table.classList.contains('cgc-wow') && !table.classList.contains('livestock-table') && width>=9){
-      cutBalance(table, width).forEach(i=>hide.add(i));
-    }
-    hideColumns(table, hide);
+    if(!table.getClientRects().length) return;
+    shortenHeaders(table);
+    labelCells(table);
+    if(!bodyOverflows(table)) return;
+    compactNumbers(table);
+    if(!bodyOverflows(table)) return;
+    table.classList.add('phone-tight');
+    if(!bodyOverflows(table)) return;
+    table.classList.remove('phone-tight');
+    restoreNumbers(table);
+    table.classList.add('phone-stack');
   }
 
   let applying = false;
-  let phoneChartActive = false;
-  let desktopChartYears = null;
-
-  function chartIsDrawn(){
-    const box = document.getElementById('cftc-chart');
-    return !!(box && box.innerHTML);
-  }
-
-  function redrawChart(){
-    if(typeof renderCftcChart==='function' && chartIsDrawn()) renderCftcChart();
-  }
-
-  function syncChartYears(){
-    if(typeof cftcChartYears==='undefined') return;
-    if(isPhone()){
-      if(!phoneChartActive){
-        desktopChartYears = cftcChartYears;
-        phoneChartActive = true;
-      }
-      if(cftcChartYears!==1){
-        cftcChartYears = 1;
-        redrawChart();
-      }
-      return;
-    }
-    if(phoneChartActive){
-      phoneChartActive = false;
-      if(desktopChartYears!=null && cftcChartYears!==desktopChartYears){
-        cftcChartYears = desktopChartYears;
-        redrawChart();
-      }
-      desktopChartYears = null;
-    }
-  }
-
+  let queued = false;
   function applyAll(){
-    if(applying) return;
+    if(applying) { queued = true; return; }
     applying = true;
     observer.disconnect();
     try{
       document.querySelectorAll('table').forEach(applyTable);
-      syncChartYears();
     } finally {
-      observer.observe(document.body, {childList:true, subtree:true});
+      observer.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['class','style','hidden']});
       applying = false;
+    }
+    if(queued){
+      queued = false;
+      schedule();
     }
   }
 
   let timer = 0;
+  let late = 0;
+  let later = 0;
   function schedule(){
-    if(applying) return;
+    if(applying){ queued = true; return; }
     clearTimeout(timer);
-    timer = setTimeout(applyAll, 30);
+    timer = setTimeout(()=>{
+      applyAll();
+      requestAnimationFrame(()=>applyAll());
+    }, 30);
+    if(!late) late = setTimeout(()=>{ late = 0; applyAll(); }, 220);
+    if(!later) later = setTimeout(()=>{ later = 0; applyAll(); }, 560);
   }
 
   const observer = new MutationObserver(schedule);
   function start(){
     window.addEventListener('resize', schedule);
     window.matchMedia(PHONE).addEventListener('change', schedule);
-    observer.observe(document.body, {childList:true, subtree:true});
+    document.addEventListener('click', schedule, true);
+    observer.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['class','style','hidden']});
     schedule();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start);
