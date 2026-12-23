@@ -3,14 +3,19 @@ name: Fetch CFTC
 on:
   schedule:
     # Commitments of Traders is released Wednesday and Friday at 3:30 p.m. Eastern.
-    # 20:50 UTC is 3:50 p.m. EST / 4:50 p.m. EDT. 21:15 UTC is the backup pass.
-    # A holiday moves the release to the next business day.
-    - cron: '50 20 * * 3,5'
+    # First run is 3:31 p.m. Eastern: 19:31 UTC in summer, 20:31 UTC in winter.
+    # The window job skips the UTC slot that is still before 3:31 p.m. local.
+    # Later passes stay as backups for a GitHub delay. A holiday moves the
+    # release to the next business day.
+    - cron: '31 19 * * 3,5'
+    - cron: '31 20 * * 3,5'
     - cron: '15 21 * * 3,5'
     - cron: '30 22 * * 3,5'
-    - cron: '50 20 * * 4'
+    - cron: '31 19 * * 4'
+    - cron: '31 20 * * 4'
     - cron: '30 15 * * 6'
-    - cron: '50 20 * * 1'
+    - cron: '31 19 * * 1'
+    - cron: '31 20 * * 1'
     - cron: '30 15 * * 2'
   workflow_dispatch: {}
   push:
@@ -18,6 +23,7 @@ on:
     paths:
       - '.github/workflows/fetch-cftc.yml'
       - 'scripts/fetch_cftc.py'
+      - 'scripts/release_gate.py'
 
 permissions:
   contents: write
@@ -28,7 +34,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  window:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Keep the 3:31 p.m. Eastern first run
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: >
+          python scripts/release_gate.py --zone America/New_York
+          --rule '31 19 * * 3,5|15:31' --rule '31 20 * * 3,5|15:31'
+          --rule '31 19 * * 4|15:31' --rule '31 20 * * 4|15:31'
+          --rule '31 19 * * 1|15:31' --rule '31 20 * * 1|15:31'
+
   fetch:
+    needs: window
+    if: needs.window.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

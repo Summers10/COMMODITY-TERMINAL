@@ -3,12 +3,13 @@ name: Fetch PSD and WASDE
 on:
   schedule:
     # WASDE is released at 12:00 p.m. Eastern, usually on a day from the 8th
-    # to the 12th. 17:20 UTC is 12:20 p.m. EST / 1:20 p.m. EDT. Later passes
-    # the same day wait for the PSD bulk file, which lags the release by
-    # about an hour, and cover a GitHub cron delay or a skipped slot. The
-    # minute is :20 so the job is not queued at the top of the hour.
-    # An unreleased month is a skip, not a failure.
-    - cron: '20 17 8-14 * *'
+    # to the 12th. First run is 12:01 p.m. Eastern: 16:01 UTC in summer,
+    # 17:01 UTC in winter. The window job skips the UTC slot that is still
+    # before 12:01 p.m. local. Later passes the same day wait for the PSD
+    # bulk file, which lags the release by about an hour, and cover a GitHub
+    # cron delay or a skipped slot. An unreleased month is a skip, not a failure.
+    - cron: '01 16 8-14 * *'
+    - cron: '01 17 8-14 * *'
     - cron: '20 19 8-14 * *'
     - cron: '20 21 8-14 * *'
   workflow_dispatch: {}
@@ -21,6 +22,7 @@ on:
       - 'scripts/wheat_class.py'
       - 'scripts/not_released.py'
       - 'scripts/wasde_lock.py'
+      - 'scripts/release_gate.py'
       - 'tests/wasde_edition_lock.json'
       - 'tests/test_official.py'
       - 'tests/test_trust.py'
@@ -35,7 +37,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  window:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Keep the 12:01 p.m. Eastern first run
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: >
+          python scripts/release_gate.py --zone America/New_York
+          --rule '01 16 8-14 * *|12:01' --rule '01 17 8-14 * *|12:01'
+
   fetch:
+    needs: window
+    if: needs.window.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
