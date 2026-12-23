@@ -201,8 +201,6 @@
   .oil-table td,
   .summary-table th,
   .summary-table td,
-  .weather-table th,
-  .weather-table td,
   .cal-table th,
   .cal-table td,
   .cftc-table th,
@@ -263,6 +261,11 @@
   .demand-panel .flow-chart { height: 220px; }
 
   .cftc-print {
+    width: 100%;
+    max-width: 100%;
+  }
+  .cftc-print #cftc-chart,
+  .cftc-print #cftc-chart svg {
     width: 100%;
     max-width: 100%;
   }

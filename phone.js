@@ -102,11 +102,6 @@
     return hideByIndex(width, new Set([0,1,2,5]));
   }
 
-  function cutWeather(table, width){
-    if(!table.classList.contains('weather-table') || width<8) return new Set();
-    return hideByIndex(width, new Set([0,4,5,6]));
-  }
-
   function cutCalendar(table, width){
     if(!table.classList.contains('cal-table') || width<6) return new Set();
     const heads = [...(table.tHead ? table.tHead.rows[0].cells : [])];
@@ -161,7 +156,6 @@
     const hide = new Set([
       ...cutCftc(table, width),
       ...cutPrint(table, width),
-      ...cutWeather(table, width),
       ...cutCalendar(table, width),
       ...cutSeasonals(table, width),
       ...cutCgc(table, width),
@@ -176,21 +170,48 @@
   }
 
   let applying = false;
+  let phoneChartActive = false;
+  let desktopChartYears = null;
+
+  function chartIsDrawn(){
+    const box = document.getElementById('cftc-chart');
+    return !!(box && box.innerHTML);
+  }
+
+  function redrawChart(){
+    if(typeof renderCftcChart==='function' && chartIsDrawn()) renderCftcChart();
+  }
+
+  function syncChartYears(){
+    if(typeof cftcChartYears==='undefined') return;
+    if(isPhone()){
+      if(!phoneChartActive){
+        desktopChartYears = cftcChartYears;
+        phoneChartActive = true;
+      }
+      if(cftcChartYears!==1){
+        cftcChartYears = 1;
+        redrawChart();
+      }
+      return;
+    }
+    if(phoneChartActive){
+      phoneChartActive = false;
+      if(desktopChartYears!=null && cftcChartYears!==desktopChartYears){
+        cftcChartYears = desktopChartYears;
+        redrawChart();
+      }
+      desktopChartYears = null;
+    }
+  }
+
   function applyAll(){
     if(applying) return;
     applying = true;
     observer.disconnect();
     try{
       document.querySelectorAll('table').forEach(applyTable);
-      if(isPhone() && typeof cftcChartYears!=='undefined' && !window._phoneChartYears){
-        window._phoneChartYears = true;
-        if(cftcChartYears>1){
-          cftcChartYears = 1;
-          if(typeof renderCftcChart==='function' && document.getElementById('cftc-chart') && document.getElementById('cftc-chart').innerHTML){
-            renderCftcChart();
-          }
-        }
-      }
+      syncChartYears();
     } finally {
       observer.observe(document.body, {childList:true, subtree:true});
       applying = false;
