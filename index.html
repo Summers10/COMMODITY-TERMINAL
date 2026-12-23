@@ -2434,6 +2434,7 @@ fetch('data/psd_data.json')
 .cftc-print .cftc-chart-hdr{margin-bottom:8px}
 .cftc-print .cftc-chart-title{font-size:15px}
 .cftc-print .cftc-chart-name{min-width:0}
+.cftc-print .cftc-chart-title small{font-size:14px;font-weight:700;color:var(--text)}
 .cal-table{border:1px solid var(--border2);background:var(--bg)}
 .cal-cot .tbl-wrap{width:100%;max-width:100%}
 .cal-cot-stack{min-width:0}
@@ -2890,7 +2891,17 @@ function renderCftcChart(target){
   lines.forEach(l=>{ lo = Math.min(lo, l.v); hi = Math.max(hi, l.v); });
   const pad = (hi - lo) * 0.05 || 1; lo -= pad; hi += pad;
 
-  const W = 1300, H = chartH, M = {l:64, r:118, t:12, b:32};
+  // Print view draws this 1300-wide SVG at 820px, so 11px labels land near 7px. Scale them by 1300/820
+  // and match the 13px print table, with darker heavier type and wider side margins so they are not clipped.
+  const printPhone = printPlain && window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
+  const W = 1300, H = chartH;
+  const M = printPlain ? {l:96, r:214, t:18, b:44} : {l:64, r:118, t:12, b:32};
+  const axisFs = printPlain ? 21 : 11;
+  const axisFill = printPlain ? 'var(--text)' : 'var(--text3)';
+  const axisStyle = printPlain
+    ? `fill:${axisFill};font-size:${axisFs}px;font-weight:700`
+    : `fill:${axisFill};font-size:${axisFs}px`;
+  const labelGap = printPlain ? 24 : 13;
   const plotW = W - M.l - M.r, plotH = H - M.t - M.b, n = pts.length, step = plotW / n;
   const bw = Math.max(1, Math.min(step * 0.72, 14));
   const y = v => M.t + (hi - v) / (hi - lo) * plotH;
@@ -2899,7 +2910,7 @@ function renderCftcChart(target){
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet" role="img">`;
   cftcNiceTicks(lo, hi, 7).forEach(t=>{
     svg += `<line x1="${M.l}" x2="${M.l + plotW}" y1="${y(t)}" y2="${y(t)}" style="stroke:var(--border);stroke-width:1"/>`;
-    svg += `<text x="${M.l - 8}" y="${y(t) + 4}" text-anchor="end" style="fill:var(--text3);font-size:11px">${cftcAxisFmt(t, pct)}</text>`;
+    svg += `<text x="${M.l - 8}" y="${y(t) + 4}" text-anchor="end" style="${axisStyle}">${cftcAxisFmt(t, pct)}</text>`;
   });
   // gross long (up) and gross short (down) histograms
   pts.forEach((p, i)=>{
@@ -2911,31 +2922,32 @@ function renderCftcChart(target){
   // historical maxima: faint dashed lines, labelled at the right (labels nudged apart if two sit close together)
   const fmtV = v => pct ? cftcPct(v) : cftcFmt(v);
   const lastPt = pts[pts.length - 1];
-  const labelled = lines.map(l=>({name:l.name, v:l.v, date:l.date, yy:y(l.v), fill:'var(--text2)'}));
+  const labelled = lines.map(l=>({name:l.name, v:l.v, date:l.date, yy:y(l.v), fill: printPlain ? 'var(--text)' : 'var(--text2)'}));
   labelled.push({name:'Net', yy:y(lastPt[kN]), fill:'var(--amber)'});
   labelled.sort((a,b)=>a.yy-b.yy);
   let prevLabel = -1e9;
   labelled.forEach(l=>{
     let ly = l.yy + 4;
-    if(ly - prevLabel < 13) ly = prevLabel + 13;
+    if(ly - prevLabel < labelGap) ly = prevLabel + labelGap;
     prevLabel = ly;
     if(l.v!==undefined) svg += `<line x1="${M.l}" x2="${M.l + plotW}" y1="${l.yy}" y2="${l.yy}" style="stroke:var(--ref-color);stroke-opacity:.85;stroke-width:1.2;stroke-dasharray:5 5"><title>${l.name} ${fmtV(l.v)} set ${l.date}</title></line>`;
-    ly = Math.max(M.t + 11, Math.min(M.t + plotH, ly));
-    svg += `<text x="${M.l + plotW + 8}" y="${ly}" text-anchor="start" style="fill:${l.fill};font-size:11px">${l.name}</text>`;
+    ly = Math.max(M.t + axisFs, Math.min(M.t + plotH, ly));
+    svg += `<text x="${M.l + plotW + 8}" y="${ly}" text-anchor="start" style="fill:${l.fill};font-size:${axisFs}px${printPlain?';font-weight:700':''}">${l.name}</text>`;
   });
   // net position line
   svg += `<polyline fill="none" points="${pts.map((p, i)=>cx(i).toFixed(1) + ',' + y(p[kN]).toFixed(1)).join(' ')}" style="stroke:var(--amber);stroke-width:2;stroke-linejoin:round"/>`;
   // x axis: a label every few months
-  const every = chartYears <= 1 ? 1 : chartYears <= 2 ? 3 : chartYears <= 5 ? 6 : 12;
+  const every = printPhone ? 3 : (chartYears <= 1 ? 1 : chartYears <= 2 ? 3 : chartYears <= 5 ? 6 : 12);
   let lastMi = -1;
   pts.forEach((p, i)=>{
     const d = new Date(p.date + 'T00:00:00Z'), mi = d.getUTCFullYear() * 12 + d.getUTCMonth();
     if(mi % every === 0 && mi !== lastMi){
       lastMi = mi;
-      const anchor = cx(i) < M.l + 40 ? 'start' : (cx(i) > M.l + plotW - 40 ? 'end' : 'middle');
+      const edge = printPlain ? 56 : 40;
+      const anchor = cx(i) < M.l + edge ? 'start' : (cx(i) > M.l + plotW - edge ? 'end' : 'middle');
       const lx = anchor==='start' ? M.l : (anchor==='end' ? M.l + plotW : cx(i));
       svg += `<line x1="${cx(i)}" x2="${cx(i)}" y1="${M.t + plotH}" y2="${M.t + plotH + 5}" style="stroke:var(--text3)"/>`;
-      svg += `<text x="${lx}" y="${H - 8}" text-anchor="${anchor}" style="fill:var(--text3);font-size:11px">${d.toLocaleDateString('en-US', {month:'short', year:'2-digit', timeZone:'UTC'})}</text>`;
+      svg += `<text x="${lx}" y="${H - (printPlain ? 12 : 8)}" text-anchor="${anchor}" style="${axisStyle}">${d.toLocaleDateString('en-US', {month:'short', year:'2-digit', timeZone:'UTC'})}</text>`;
     }
   });
   svg += `<g class="cftc-hover" pointer-events="none"></g><rect class="cftc-hit" x="${M.l}" y="${M.t}" width="${plotW}" height="${plotH}" fill="transparent"/></svg>`;
@@ -2977,30 +2989,35 @@ function renderCftcChangeChart(box, headerHtml, full, cutIso, idx, list, chartYe
   }
   let mx = 0; pts.forEach(p=>{ mx = Math.max(mx, Math.abs(p.chg)); });
   mx = (mx || 1) * 1.1;
-  const W = 1300, H = chartH || 420, M = {l:64, r:16, t:12, b:32};
+  const printPlain = cftcPrint && !box._cot;
+  const printPhone = printPlain && window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
+  const W = 1300, H = chartH || 420;
+  const M = printPlain ? {l:96, r:16, t:18, b:44} : {l:64, r:16, t:12, b:32};
+  const axisStyle = printPlain ? 'fill:var(--text);font-size:21px;font-weight:700' : 'fill:var(--text3);font-size:11px';
   const plotW = W - M.l - M.r, plotH = H - M.t - M.b, n = pts.length, step = plotW / n, bw = Math.max(1, Math.min(step * 0.72, 16));
   const y = v => M.t + (mx - v) / (2 * mx) * plotH, cx = i => M.l + (i + 0.5) * step;
   const signed = v => v === null ? '—' : (v > 0 ? '+' : '') + cftcFmt(v);
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet" role="img">`;
   cftcNiceTicks(-mx, mx, 8).forEach(t=>{
     svg += `<line x1="${M.l}" x2="${M.l + plotW}" y1="${y(t)}" y2="${y(t)}" style="stroke:var(--border);stroke-width:1"/>`;
-    svg += `<text x="${M.l - 8}" y="${y(t) + 4}" text-anchor="end" style="fill:var(--text3);font-size:11px">${t > 0 ? '+' : ''}${cftcAxisFmt(t, false)}</text>`;
+    svg += `<text x="${M.l - 8}" y="${y(t) + 4}" text-anchor="end" style="${axisStyle}">${t > 0 ? '+' : ''}${cftcAxisFmt(t, false)}</text>`;
   });
   pts.forEach((p, i)=>{
     const top = Math.min(y(p.chg), y(0)), h = Math.abs(y(p.chg) - y(0));
     svg += `<rect x="${(cx(i) - bw / 2).toFixed(2)}" y="${top.toFixed(2)}" width="${bw.toFixed(2)}" height="${h.toFixed(2)}" fill="${p.chg >= 0 ? '#2e8f52' : '#c0392b'}" fill-opacity=".62"/>`;
   });
   svg += `<line x1="${M.l}" x2="${M.l + plotW}" y1="${y(0)}" y2="${y(0)}" style="stroke:var(--text3);stroke-width:1"/>`;
-  const every = (chartYears||cftcChartYears) <= 1 ? 1 : (chartYears||cftcChartYears) <= 2 ? 3 : (chartYears||cftcChartYears) <= 5 ? 6 : 12;
+  const every = printPhone ? 3 : ((chartYears||cftcChartYears) <= 1 ? 1 : (chartYears||cftcChartYears) <= 2 ? 3 : (chartYears||cftcChartYears) <= 5 ? 6 : 12);
   let lastMi = -1;
   pts.forEach((p, i)=>{
     const d = new Date(p.date + 'T00:00:00Z'), mi = d.getUTCFullYear() * 12 + d.getUTCMonth();
     if(mi % every === 0 && mi !== lastMi){
       lastMi = mi;
-      const anchor = cx(i) < M.l + 40 ? 'start' : (cx(i) > M.l + plotW - 40 ? 'end' : 'middle');
+      const edge = printPlain ? 56 : 40;
+      const anchor = cx(i) < M.l + edge ? 'start' : (cx(i) > M.l + plotW - edge ? 'end' : 'middle');
       const lx = anchor==='start' ? M.l : (anchor==='end' ? M.l + plotW : cx(i));
       svg += `<line x1="${cx(i)}" x2="${cx(i)}" y1="${M.t + plotH}" y2="${M.t + plotH + 5}" style="stroke:var(--text3)"/>`;
-      svg += `<text x="${lx}" y="${H - 8}" text-anchor="${anchor}" style="fill:var(--text3);font-size:11px">${d.toLocaleDateString('en-US', {month:'short', year:'2-digit', timeZone:'UTC'})}</text>`;
+      svg += `<text x="${lx}" y="${H - (printPlain ? 12 : 8)}" text-anchor="${anchor}" style="${axisStyle}">${d.toLocaleDateString('en-US', {month:'short', year:'2-digit', timeZone:'UTC'})}</text>`;
     }
   });
   svg += `<g class="cftc-hover" pointer-events="none"></g><rect class="cftc-hit" x="${M.l}" y="${M.t}" width="${plotW}" height="${plotH}" fill="transparent"/></svg>`;
