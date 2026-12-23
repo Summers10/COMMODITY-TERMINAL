@@ -16,6 +16,7 @@ DARK = {
     "--bg": "#111418",
     "--bg1": "#181c22",
     "--bg2": "#1e232b",
+    "--header-bg": "#181c22",
     "--th-bg": "#1e232b",
     "--section-bg": "#1e232b",
     "--row-alt": "#15191f",
@@ -32,6 +33,7 @@ LIGHT = {
     "--bg": "#FFFFFF",
     "--bg1": "#F7F8FA",
     "--bg2": "#F0F1F4",
+    "--header-bg": "#FFF8EE",
     "--border": "#E0E2E8",
     "--border2": "#C8CCD4",
     "--text": "#1A1D24",
@@ -78,8 +80,9 @@ def test_light_mode_uses_the_high_contrast_palette():
 
 
 def test_chrome_backgrounds_follow_theme_variables():
-    assert "#site-header{padding:14px 20px;border-bottom:1px solid var(--amber);background:var(--bg)" in PAGE
-    assert "#page-tabs{display:flex;align-items:center;border-bottom:2px solid var(--amber);background:var(--bg)}" in PAGE
+    assert "#site-header{padding:14px 20px;border-bottom:1px solid var(--amber);background:var(--header-bg)" in PAGE
+    assert "#page-tabs{display:flex;align-items:center;border-bottom:2px solid var(--amber);background:var(--header-bg)}" in PAGE
+    assert ".page-topbar{position:sticky;top:0;z-index:10;box-sizing:border-box;height:48px;min-height:48px;max-height:48px;padding:0 20px;border-bottom:1px solid var(--amber);background:var(--bg)" in PAGE
     assert "#site-header h1{" in PAGE and "color:var(--amber)" in PAGE.split("#site-header h1{", 1)[1].split("}", 1)[0]
     assert ".page-tab.active{color:var(--amber)}" in PAGE
     assert ".global-theme-btn.active{background:var(--amber);color:#000}" in PAGE
@@ -188,12 +191,15 @@ def test_dark_and_light_chrome_paint_the_theme_background():
                     "() => getComputedStyle(document.body).backgroundColor === 'rgb(17, 20, 24)'"
                 )
                 dark_bg = "rgb(17, 20, 24)"
-                for sel in ("body", "#site-header", "#page-tabs", "#topbar"):
+                dark_header = "rgb(24, 28, 34)"
+                for sel in ("body", "#topbar"):
                     assert _rgb(page, sel) == dark_bg, (sel, _rgb(page, sel))
+                for sel in ("#site-header", "#page-tabs"):
+                    assert _rgb(page, sel) == dark_header, (sel, _rgb(page, sel))
                 page.locator("button.page-tab[data-page=cftc]").click()
                 page.wait_for_selector("#cftc-topbar")
                 assert _rgb(page, "#cftc-topbar") == dark_bg
-                assert _rgb(page, "#site-header") == dark_bg
+                assert _rgb(page, "#site-header") == dark_header
 
                 page.locator('.global-theme-btn[data-t="light"]').click()
                 page.wait_for_function("() => document.body.classList.contains('light')")
@@ -201,8 +207,22 @@ def test_dark_and_light_chrome_paint_the_theme_background():
                     "() => getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)'"
                 )
                 light_bg = "rgb(255, 255, 255)"
-                for sel in ("body", "#site-header", "#page-tabs", "#cftc-topbar"):
+                light_header = "rgb(255, 248, 238)"
+                for sel in ("body", "#cftc-topbar"):
                     assert _rgb(page, sel) == light_bg, (sel, _rgb(page, sel))
+                for sel in ("#site-header", "#page-tabs"):
+                    assert _rgb(page, sel) == light_header, (sel, _rgb(page, sel))
+
+                page.set_viewport_size({"width": 390, "height": 844})
+                page.wait_for_timeout(100)
+                for sel in ("#site-header", "#page-tabs"):
+                    assert _rgb(page, sel) == light_header, ("phone light", sel, _rgb(page, sel))
+                assert _rgb(page, "#cftc-topbar") == light_bg
+                page.locator('.global-theme-btn[data-t="dark"]').click()
+                page.wait_for_function("() => document.body.classList.contains('dark')")
+                for sel in ("#site-header", "#page-tabs"):
+                    assert _rgb(page, sel) == dark_header, ("phone dark", sel, _rgb(page, sel))
+                assert _rgb(page, "#cftc-topbar") == dark_bg
             finally:
                 browser.close()
     finally:
@@ -282,9 +302,11 @@ def test_light_and_dark_accents_keep_strong_contrast():
                     assert sample["tabs"]["borderBottom"] == LIGHT_ACCENT, (label, sample["tabs"])
                     assert sample["lightToggle"]["background"] == LIGHT_ACCENT, (label, sample["lightToggle"])
                     assert sample["lightToggle"]["color"] == WHITE, (label, sample["lightToggle"])
-                    for key in ("title", "activeTab", "pageTitle"):
-                        ratio = _contrast(sample[key]["color"], sample["body"])
-                        assert ratio >= 4.5, (label, key, ratio, sample[key])
+                    for key in ("title", "activeTab"):
+                        ratio = _contrast(sample[key]["color"], sample["header"]["background"])
+                        assert ratio >= 4.5, (label, key, ratio, sample[key], sample["header"])
+                    page_ratio = _contrast(sample["pageTitle"]["color"], sample["body"])
+                    assert page_ratio >= 4.5, (label, "pageTitle", page_ratio, sample["pageTitle"])
                     toggle_ratio = _contrast(sample["lightToggle"]["color"], sample["lightToggle"]["background"])
                     assert toggle_ratio >= 4.5, (label, "LIGHT toggle", toggle_ratio)
                     blob = str(sample).lower()

@@ -26,13 +26,13 @@ body{
   transition:background .15s,color .15s;
 }
 body.dark{
-  --bg:#111418;--bg1:#181c22;--bg2:#1e232b;--border:#282f3a;--border2:#343d4a;
+  --bg:#111418;--bg1:#181c22;--bg2:#1e232b;--header-bg:#181c22;--border:#282f3a;--border2:#343d4a;
   --text:#e6eaf0;--text2:#8a7a68;--text3:#6a5a4a;--na:#8d8478;
   --amber:#f5a623;--green:#2e8f52;--red:#b83838;
   --th-bg:#1e232b;--section-bg:#1e232b;--row-alt:#15191f;--row-latest:#26231a;--grp-line:#4a4034;--sig-split:#f0e2cc;--ref-color:#8496bd;--ref-bg:rgba(132,150,189,.07);
 }
 body.light{
-  --bg:#FFFFFF;--bg1:#F7F8FA;--bg2:#F0F1F4;--border:#E0E2E8;--border2:#C8CCD4;
+  --bg:#FFFFFF;--bg1:#F7F8FA;--bg2:#F0F1F4;--header-bg:#FFF8EE;--border:#E0E2E8;--border2:#C8CCD4;
   --text:#1A1D24;--text2:#3A3F4A;--text3:#6B7280;--na:#8b909a;
   --amber:#9A5B00;--green:#0E7A3A;--red:#C4302B;
   --th-bg:#F2F3F6;--section-bg:#ECEDF0;--row-alt:#F7F8FA;--row-latest:#FFF3DC;--grp-line:#9AA1AD;--sig-split:#1A1D24;--ref-color:#5b6f94;--ref-bg:rgba(91,111,148,.07);
@@ -151,9 +151,9 @@ td.pctile-neutral,td.latest.pctile-neutral{color:var(--text2) !important;font-we
 #pw-input::placeholder{color:#8d8478}
 #pw-gate .pw-enter{margin-top:12px;background:#f5a623;border:none;color:#000;font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:700;padding:8px 24px;cursor:pointer;letter-spacing:.1em;border-radius:3px}
 #pw-err{color:#b83838;font-size:12px;margin-top:10px;height:16px}
-#site-header{padding:14px 20px;border-bottom:1px solid var(--amber);background:var(--bg);display:flex;align-items:center}
+#site-header{padding:14px 20px;border-bottom:1px solid var(--amber);background:var(--header-bg);display:flex;align-items:center}
 #site-header h1{font-size:18px;font-weight:900;letter-spacing:.12em;color:var(--amber);white-space:nowrap;font-family:'Courier New',Courier,monospace}
-#page-tabs{display:flex;align-items:center;border-bottom:2px solid var(--amber);background:var(--bg)}
+#page-tabs{display:flex;align-items:center;border-bottom:2px solid var(--amber);background:var(--header-bg)}
 .page-tab{flex:0 0 auto;padding:10px 22px;background:none;border:none;color:var(--text3);cursor:pointer;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:900;letter-spacing:.08em}
 .page-tab.active{color:var(--amber)}
 .theme-switch{display:flex;border:1px solid var(--border2);border-radius:3px;overflow:hidden}
