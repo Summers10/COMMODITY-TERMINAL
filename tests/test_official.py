@@ -615,7 +615,8 @@ def test_canola_sheet_prints_published_lines_only():
     statcan_area = crop["years"]["2025-2026"]
     assert statcan_area["ac_harv"] == 21510.7 and statcan_area["bu_ac"] == 45.6
     assert "return {v:exp+dom, title:CANADA_CALC, calc:true}" in page
-    assert "return {v:end/use*100, title:CANADA_CALC, calc:true}" in page
+    assert "return end/use*100" in page
+    assert "return {v, title:CANADA_CALC, calc:true}" in page
     assert "derived.includes(row.k)" in page
     assert "HA_TO_AC" not in fetcher
     assert 'd.get("Seed requirements")' in fetcher

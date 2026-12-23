@@ -1244,7 +1244,12 @@ function renderCanolaCgcPage(root){
   rows.forEach(row=>{
     if(row.sec){ body += `<tr class="row-section"><td colspan="${cols.length+3}">${row.sec}</td></tr>`; return; }
     body += `<tr class="${row.cls||''}"><td>${row.n}</td>`;
-    cols.forEach(cy=>{ body += canadaCell(Y[cy], row, cy===fc?'latest':''); });
+    cols.forEach(cy=>{
+      const shownV = canadaShown(canadaLine(Y[cy], row).v, row);
+      const cls = row.k==='stu_pctile' ? yearCellClass(row, cy, fc, shownV, null) : (cy===fc?'latest':'');
+      body += canadaCell(Y[cy], row, cls);
+    });
+    if(row.k==='stu_pctile'){ body += compareBlank()+`</tr>`; return; }
     const curL = canadaLine(Y[fc], row), pvL = canadaLine(P, row);
     const cur = canadaShown(curL.v, row), pv = canadaShown(pvL.v, row);
     const chg = (cur!=null && pv!=null) ? cur-pv : null;
@@ -1554,7 +1559,8 @@ function canadaBalanceRows(){
     {k:'total_use', n:'Total use', cls:'row-total', vol:true, calc:true},
     {sec:'Balance'},
     {k:'end', n:'Ending stocks', cls:'row-ending', vol:true, line:'Total ending stocks', aafc:'Carry-out stocks, thousand tonnes'},
-    {k:'su', n:'Stocks to use', cls:'row-stu', pct:true, calc:true}
+    {k:'su', n:'Stocks to use', cls:'row-stu', pct:true, calc:true},
+    {k:'stu_pctile', n:'S/U percentile rank ('+canadaSuHistory().length+'yr hist)', cls:'row-pctile'}
   ];
 }
 const CANADA_CALC = 'Calculated from published StatCan/AAFC figures';
@@ -1589,6 +1595,25 @@ function canadaPublished(rec, key){
   if(!rec || rec[key]==null || (rec.derived||[]).includes(key)) return null;
   return Number(rec[key]);
 }
+function canadaSu(rec){
+  if(!rec) return null;
+  const exp = canadaPublished(rec, 'exp'), dom = canadaPublished(rec, 'dom'), end = canadaPublished(rec, 'end');
+  const use = (exp==null || dom==null) ? null : exp+dom;
+  if(end==null || !use) return null;
+  return end/use*100;
+}
+function canadaSuHistory(){
+  const years = SD && SD.crops && SD.crops.canola && SD.crops.canola.years;
+  if(!years) return [];
+  return Object.keys(years).sort().map(cy=>canadaSu(years[cy])).filter(v=>v!=null);
+}
+// Same rank as buildBalanceTable stuPctile: count of history at or below this year, over the years used.
+function canadaStuPctile(rec){
+  const hist = canadaSuHistory();
+  const v = canadaSu(rec);
+  if(v==null || !hist.length) return null;
+  return (hist.filter(x=>x<=v).length / hist.length)*100;
+}
 function canadaLine(rec, row){
   if(!rec) return {v:null, title:''};
   const derived = rec.derived || [];
@@ -1621,10 +1646,14 @@ function canadaLine(rec, row){
     return {v:exp+dom, title:CANADA_CALC, calc:true};
   }
   if(row.k==='su'){
-    const exp = canadaPublished(rec, 'exp'), dom = canadaPublished(rec, 'dom'), end = canadaPublished(rec, 'end');
-    const use = (exp==null || dom==null) ? null : exp+dom;
-    if(end==null || !use) return {v:null, title:''};
-    return {v:end/use*100, title:CANADA_CALC, calc:true};
+    const v = canadaSu(rec);
+    if(v==null) return {v:null, title:''};
+    return {v, title:CANADA_CALC, calc:true};
+  }
+  if(row.k==='stu_pctile'){
+    const v = canadaStuPctile(rec);
+    if(v==null) return {v:null, title:''};
+    return {v, title:''};
   }
   if(rec[row.k]==null || derived.includes(row.k)) return {v:null, title:''};
   const who = rec.src==='AAFC' ? 'AAFC Canada Outlook' : 'Statistics Canada 32-10-0013';
@@ -1633,6 +1662,7 @@ function canadaLine(rec, row){
 }
 function canadaText(v, row){
   if(v==null || isNaN(v)) return na();
+  if(row.k==='stu_pctile') return ordinal(v);
   if(row.pct) return Number(v).toFixed(1)+'%';
   if(row.kind==='yield') return Number(v).toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1});
   if(row.kind==='area') return Math.round(Number(v)).toLocaleString();
@@ -1652,6 +1682,7 @@ function canadaShown(v, row){
 }
 function canadaChgText(chg, row){
   if(chg==null || isNaN(chg)) return na();
+  if(row.k==='stu_pctile') return fmtChg(chg, 0);
   if(row.pct){
     const r = Number(chg.toFixed(1));
     return (r===0 ? '0.0' : (r>0?'+':'')+r.toFixed(1))+'pp';
@@ -1674,7 +1705,8 @@ function canadaChgCell(chg, row, calc){
   const marked = calc && chg!=null;
   const title = marked ? ` title="${CANADA_CALC}"` : '';
   const star = marked ? '<sup class="calc-mark">*</sup>' : '';
-  return `<td class="${chgClass(chg, row.pct?1:0)}"${title}>${canadaChgText(chg, row)}${star}</td>`;
+  const dec = row.k==='stu_pctile' ? 0 : (row.pct?1:0);
+  return `<td class="${chgClass(chg, dec)}"${title}>${canadaChgText(chg, row)}${star}</td>`;
 }
 function statcanBalanceHtml(){
   const scope = canadaSourceToggle();
@@ -1711,9 +1743,10 @@ function statcanBalanceHtml(){
       const avg = canadaShown(avgRaw, row);
       const chg = (cur!=null && avg!=null) ? cur-avg : null;
       body += `<td class="grp-l prior" title="10-year average of published marketing years">${canadaText(avgRaw, row)}</td>`;
-      body += canadaChgCell(chg, row, true)+`</tr>`;
+      body += canadaChgCell(chg, row, row.k!=='stu_pctile')+`</tr>`;
       return;
     }
+    if(row.k==='stu_pctile'){ body += compareBlank()+`</tr>`; return; }
     const pvL = canadaLine(P, row);
     const pv = canadaShown(pvL.v, row);
     const chg = (cur!=null && pv!=null) ? cur-pv : null;
