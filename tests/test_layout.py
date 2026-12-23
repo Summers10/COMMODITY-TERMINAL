@@ -443,6 +443,7 @@ def _cal_cot_metrics(page):
             height: Math.round(el.getBoundingClientRect().height)
           }));
           const weatherBtn = document.querySelector('#cal-cot-toggle [data-view="weather"]');
+          const weatherTable = document.querySelector('.weather-table, .cal-cot .weather-table');
           const title = panel.querySelector('.cftc-chart-title');
           const mode = panel.querySelector('.cftc-mode') && panel.querySelector('.cftc-mode').closest('.toggle');
           const name = panel.querySelector('.cftc-chart-name');
@@ -460,6 +461,8 @@ def _cal_cot_metrics(page):
             active: document.querySelector('#cal-cot-toggle .tbtn.active').dataset.view,
             weatherDisabled: weatherBtn ? weatherBtn.disabled : null,
             weatherTitle: weatherBtn ? (weatherBtn.getAttribute('title') || '') : '',
+            weatherButton: !!weatherBtn,
+            weatherTable: !!weatherTable,
             standaloneWeather: !!document.querySelector('#comm-weather, .wx-cond, #wx-cond-toggle'),
             cropConditions: [...document.querySelectorAll('button,.panel-title,.sec-hdr')].some(el => /crop conditions/i.test(el.textContent)),
             table: !!panel.querySelector('#cot-table, table.cftc-table'),
@@ -476,12 +479,16 @@ def _cal_cot_metrics(page):
     )
 
 
-def test_weather_shares_the_combined_fundamentals_panel():
+def test_fundamentals_panel_has_no_weather_view():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     desk = (ROOT / "js" / "desk.js").read_text(encoding="utf-8")
     assert "Crop conditions" not in page
     assert "wx-cond" not in page
     assert 'id="comm-weather"' not in page
+    assert "weather-table" not in page
+    assert 'data-view="weather"' not in page
+    assert ">Weather</button>" not in page
+    assert "function buildWeatherTable" not in page
     assert "cropConditionsBundle" not in desk
     assert "function renderProgress()" not in desk
     assert "crop_progress.json" not in desk
@@ -504,33 +511,28 @@ def test_weather_shares_the_combined_fundamentals_panel():
                 page.wait_for_selector(".cal-cot")
                 corn = _cal_cot_metrics(page)
                 assert corn["active"] == "calendar"
-                page.locator("#cal-cot-toggle").get_by_role("button", name="Weather", exact=True).click()
-                page.wait_for_selector(".cal-cot .weather-table")
-                weather = _cal_cot_metrics(page)
-                assert weather["active"] == "weather"
-                assert weather["hdr"] == 40
-                assert weather["weatherDisabled"] is False
-                assert weather["standaloneWeather"] is False
-                assert weather["cropConditions"] is False
-                assert weather["scroll"] is True
-                shown = {row["view"]: row for row in weather["views"]}
-                assert shown["weather"]["display"] != "none"
-                assert shown["calendar"]["display"] == "none"
+                assert corn["hdr"] == 40
+                assert corn["weatherButton"] is False
+                assert corn["weatherTable"] is False
+                assert corn["standaloneWeather"] is False
+                assert corn["cropConditions"] is False
+                assert corn["scroll"] is True
+                shown = {row["view"]: row for row in corn["views"]}
+                assert "weather" not in shown
+                assert shown["calendar"]["display"] != "none"
                 assert shown["cftc"]["display"] == "none"
-                assert shown["calendar"]["height"] == 0
-                assert shown["cftc"]["height"] == 0
-                assert abs(weather["panel"] - (weather["hdr"] + shown["weather"]["height"])) <= 2
                 page.locator("#comm-toggle").get_by_role("button", name="Energy", exact=True).click()
-                page.wait_for_selector("#cal-cot-toggle [data-view='weather'][disabled]")
+                page.wait_for_selector(".cal-cot")
                 energy = _cal_cot_metrics(page)
-                assert energy["weatherDisabled"] is True
-                assert "Not available" in energy["weatherTitle"]
+                assert energy["weatherButton"] is False
+                assert energy["weatherTable"] is False
                 assert energy["hdr"] == 40
                 assert energy["scroll"] is True
                 page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
                 page.wait_for_selector(".cal-cot .cal-table")
                 switched = _cal_cot_metrics(page)
                 assert switched["active"] == "calendar"
+                assert switched["weatherButton"] is False
             finally:
                 browser.close()
     finally:
@@ -560,9 +562,8 @@ def test_fundamentals_cftc_view_is_the_chart_and_panels_fit_content():
                 shown = {row["view"]: row for row in calendar["views"]}
                 assert shown["calendar"]["display"] != "none"
                 assert shown["cftc"]["display"] == "none"
-                assert shown["weather"]["display"] == "none"
+                assert "weather" not in shown
                 assert shown["cftc"]["height"] == 0
-                assert shown["weather"]["height"] == 0
                 page.locator("#cal-cot-toggle").get_by_role("button", name="CFTC COT", exact=True).click()
                 page.wait_for_selector("#cot-embed .cftc-chart-name")
                 cftc = _cal_cot_metrics(page)
@@ -576,9 +577,8 @@ def test_fundamentals_cftc_view_is_the_chart_and_panels_fit_content():
                 shown = {row["view"]: row for row in cftc["views"]}
                 assert shown["cftc"]["display"] != "none"
                 assert shown["calendar"]["display"] == "none"
-                assert shown["weather"]["display"] == "none"
+                assert "weather" not in shown
                 assert shown["calendar"]["height"] == 0
-                assert shown["weather"]["height"] == 0
                 assert cftc["scroll"] is True
                 # The panel follows the visible view, so the views need not share a height.
                 assert calendar["panel"] != cftc["panel"] or shown["calendar"]["height"] == shown["cftc"]["height"]
@@ -639,6 +639,8 @@ def _fundamentals_tab(page):
             label: active ? active.textContent.trim() : '',
             labels: buttons.map(b => b.textContent.trim()),
             weatherActive: !!(active && active.dataset.view === 'weather'),
+            weatherButton: buttons.some(b => b.dataset.view === 'weather' || b.textContent.trim() === 'Weather'),
+            weatherTable: !!document.querySelector('.weather-table'),
             calendarVisible: (() => {
               const view = document.querySelector('.cal-cot-view[data-view="calendar"]');
               return !!(view && getComputedStyle(view).display !== 'none');
@@ -654,7 +656,8 @@ def _fundamentals_tab(page):
 
 def test_crop_calendar_is_the_default_fundamentals_tab():
     page_src = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert "localStorage.getItem('cal-cot:'" not in page_src
+    assert "localStorage.getItem('cal-cot:'" in page_src
+    assert "==='weather'" in page_src
     assert "localStorage.setItem('cal-cot:'" not in page_src
     assert "function commodityHasCropCalendar" in page_src
     pytest.importorskip("playwright")
@@ -669,7 +672,7 @@ def test_crop_calendar_is_the_default_fundamentals_tab():
                 page.add_init_script(
                     """
                     sessionStorage.setItem('pw-ok','1');
-                    for (const comm of ['Wheat','Corn','Soybeans','Rapeseed/Canola','Cotton','Coffee','Sugar']) {
+                    for (const comm of ['Wheat','Corn','Soybeans','Rapeseed/Canola','Cotton','Coffee','Sugar','Meal','Vegoils','Energy','Cattle']) {
                       localStorage.setItem('cal-cot:'+comm, 'weather');
                     }
                     """
@@ -678,10 +681,12 @@ def test_crop_calendar_is_the_default_fundamentals_tab():
                 page.wait_for_selector(".cal-cot")
 
                 wheat = _fundamentals_tab(page)
-                assert wheat["labels"] == ["Crop calendar", "CFTC COT", "Weather"]
+                assert wheat["labels"] == ["Crop calendar", "CFTC COT"]
                 assert wheat["active"] == "calendar"
                 assert wheat["label"] == "Crop calendar"
                 assert wheat["weatherActive"] is False
+                assert wheat["weatherButton"] is False
+                assert wheat["weatherTable"] is False
                 assert wheat["calendarVisible"] is True
                 assert wheat["weatherVisible"] is False
 
@@ -689,18 +694,20 @@ def test_crop_calendar_is_the_default_fundamentals_tab():
                     page.locator("#comm-toggle").get_by_role("button", name=label, exact=True).click()
                     page.wait_for_selector(".cal-cot")
                     tab = _fundamentals_tab(page)
-                    assert tab["labels"][0] == "Crop calendar", label
+                    assert tab["labels"] == ["Crop calendar", "CFTC COT"], label
                     assert tab["active"] == "calendar", label
                     assert tab["label"] == "Crop calendar", label
                     assert tab["weatherActive"] is False, label
+                    assert tab["weatherButton"] is False, label
+                    assert tab["weatherTable"] is False, label
                     assert tab["calendarVisible"] is True, label
                     assert tab["weatherVisible"] is False, label
 
                 page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
                 page.wait_for_selector(".cal-cot")
-                page.locator("#cal-cot-toggle").get_by_role("button", name="Weather", exact=True).click()
-                page.wait_for_selector(".cal-cot .weather-table")
-                assert _fundamentals_tab(page)["active"] == "weather"
+                page.locator("#cal-cot-toggle").get_by_role("button", name="CFTC COT", exact=True).click()
+                page.wait_for_selector("#cot-embed .cftc-chart-name")
+                assert _fundamentals_tab(page)["active"] == "cftc"
 
                 page.locator("#comm-toggle").get_by_role("button", name="Soybeans", exact=True).click()
                 page.wait_for_selector(".cal-cot")
@@ -708,12 +715,14 @@ def test_crop_calendar_is_the_default_fundamentals_tab():
                 assert soy["active"] == "calendar"
                 assert soy["label"] == "Crop calendar"
                 assert soy["weatherActive"] is False
+                assert soy["weatherButton"] is False
 
                 page.locator("#comm-toggle").get_by_role("button", name="Canola", exact=True).click()
                 page.wait_for_selector(".cal-cot")
                 canola = _fundamentals_tab(page)
                 assert canola["active"] == "calendar"
                 assert canola["weatherActive"] is False
+                assert canola["weatherButton"] is False
 
                 page.locator("#comm-toggle").get_by_role("button", name="Corn", exact=True).click()
                 page.wait_for_selector(".cal-cot")
@@ -729,6 +738,7 @@ def test_crop_calendar_is_the_default_fundamentals_tab():
                 corn_reload = _fundamentals_tab(page)
                 assert corn_reload["active"] == "calendar"
                 assert corn_reload["weatherActive"] is False
+                assert corn_reload["weatherButton"] is False
 
                 for label, (view, tab_label) in NO_CROP_CALENDAR_DEFAULTS.items():
                     page.locator("#comm-toggle").get_by_role("button", name=label, exact=True).click()
@@ -737,6 +747,8 @@ def test_crop_calendar_is_the_default_fundamentals_tab():
                     assert tab["active"] == view, label
                     assert tab["label"] == tab_label, label
                     assert tab["weatherActive"] is False, label
+                    assert tab["weatherButton"] is False, label
+                    assert "Weather" not in tab["labels"], label
             finally:
                 browser.close()
     finally:
