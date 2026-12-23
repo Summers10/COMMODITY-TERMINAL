@@ -82,6 +82,9 @@ def test_each_workflow_owns_its_files_and_can_be_dispatched():
         assert re.search(r"group: fetch-\S+", text)
         assert "cancel-in-progress: false" in text
         assert "schedule:" in text and "cron:" in text
+        if "release_gate.py" in text:
+            assert "needs: window" in text
+            assert "scripts/release_gate.py" in text
         assert "-X theirs" not in text
         assert "gh workflow run pages.yml --ref main" in text
         match = re.search(r'commit_fetch\.sh "[^"]+" ([^\n]+)', text)

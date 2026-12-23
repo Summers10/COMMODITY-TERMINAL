@@ -3,12 +3,16 @@ name: Fetch export sales
 on:
   schedule:
     # USDA FAS export sales is released Thursday at 8:30 a.m. Eastern.
-    # 13:45 UTC is 8:45 a.m. EST / 9:45 a.m. EDT. A Thursday holiday moves
-    # the release to Friday. A not-yet-released page is a skip.
-    - cron: '45 13 * * 4'
+    # First run is 8:31 a.m. Eastern: 12:31 UTC in summer, 13:31 UTC in winter.
+    # The window job skips the UTC slot that is still before 8:31 a.m. local.
+    # A Thursday holiday moves the release to Friday. Later passes stay as
+    # backups. A not-yet-released page is a skip.
+    - cron: '31 12 * * 4'
+    - cron: '31 13 * * 4'
     - cron: '15 16 * * 4'
     - cron: '30 19 * * 4'
-    - cron: '45 13 * * 5'
+    - cron: '31 12 * * 5'
+    - cron: '31 13 * * 5'
     - cron: '15 16 * * 5'
     - cron: '45 13 * * 1'
   workflow_dispatch: {}
@@ -18,6 +22,7 @@ on:
       - '.github/workflows/fetch-exports.yml'
       - 'scripts/fetch_exports.py'
       - 'scripts/not_released.py'
+      - 'scripts/release_gate.py'
 
 permissions:
   contents: write
@@ -28,7 +33,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  window:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Keep the 8:31 a.m. Eastern first run
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: >
+          python scripts/release_gate.py --zone America/New_York
+          --rule '31 12 * * 4|08:31' --rule '31 13 * * 4|08:31'
+          --rule '31 12 * * 5|08:31' --rule '31 13 * * 5|08:31'
+
   fetch:
+    needs: window
+    if: needs.window.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

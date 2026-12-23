@@ -2,11 +2,17 @@ name: Fetch EIA energy
 
 on:
   schedule:
-    # WPSR is Wednesday at 10:30 a.m. Eastern. 15:50 UTC is 10:50 a.m. EST / 11:50 a.m. EDT.
-    - cron: '50 15 * * 3'
+    # WPSR is Wednesday at 10:30 a.m. Eastern. First run is 10:31 a.m. Eastern:
+    # 14:31 UTC in summer, 15:31 UTC in winter. The window job skips the early slot.
+    - cron: '31 14 * * 3'
+    - cron: '31 15 * * 3'
     - cron: '20 17 * * 3'
     - cron: '45 20 * * 3'
-    # Wednesday WPSR slips to Thursday after a holiday. Monday checks the late file.
+    # WNGSR is Thursday at 10:30 a.m. Eastern. Holiday WPSR is Thursday at noon Eastern.
+    - cron: '31 14 * * 4'
+    - cron: '31 15 * * 4'
+    - cron: '01 16 * * 4'
+    - cron: '01 17 * * 4'
     - cron: '50 15 * * 4'
     - cron: '30 16 * * 1'
     - cron: '30 18 * * 6'
@@ -16,6 +22,7 @@ on:
     paths:
       - '.github/workflows/fetch-energy.yml'
       - 'scripts/fetch_energy.py'
+      - 'scripts/release_gate.py'
 
 permissions:
   contents: write
@@ -26,7 +33,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  window:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Keep the Eastern first run
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: >
+          python scripts/release_gate.py --zone America/New_York
+          --rule '31 14 * * 3|10:31' --rule '31 15 * * 3|10:31'
+          --rule '31 14 * * 4|10:31' --rule '31 15 * * 4|10:31'
+          --rule '01 16 * * 4|12:01' --rule '01 17 * * 4|12:01'
+
   fetch:
+    needs: window
+    if: needs.window.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

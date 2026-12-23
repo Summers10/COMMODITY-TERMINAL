@@ -2,7 +2,13 @@ name: Fetch production shares
 
 on:
   schedule:
-    # The annual summaries move in January and through the spring revisions.
+    # NASS Crop Production Annual Summary is released with the January WASDE
+    # at 12:00 p.m. Eastern. First January run is 12:01 p.m. Eastern:
+    # 16:01 UTC in summer, 17:01 UTC in winter. The window job skips the early slot.
+    # StatCan and Eurostat dates are not a fixed monthly clock; the 15th-20th
+    # passes stay as the later checks.
+    - cron: '01 16 8-14 1 *'
+    - cron: '01 17 8-14 1 *'
     - cron: '40 16 15-20 * *'
   workflow_dispatch: {}
   push:
@@ -12,6 +18,7 @@ on:
       - 'scripts/fetch_shares.py'
       - 'scripts/desk_parse.py'
       - 'scripts/not_released.py'
+      - 'scripts/release_gate.py'
 
 permissions:
   contents: write
@@ -22,7 +29,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  window:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Keep the 12:01 p.m. Eastern January first run
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: >
+          python scripts/release_gate.py --zone America/New_York
+          --rule '01 16 8-14 1 *|12:01' --rule '01 17 8-14 1 *|12:01'
+
   fetch:
+    needs: window
+    if: needs.window.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -3,8 +3,11 @@ name: Fetch hogs
 on:
   schedule:
     # Quarterly Hogs and Pigs is released near the end of March, June,
-    # September, and December, at 3:00 p.m. Eastern.
-    - cron: '20 20 20-28 3,6,9,12 *'
+    # September, and December, at 3:00 p.m. Eastern. The calendar day moves.
+    # First run is 3:01 p.m. Eastern: 19:01 UTC in summer, 20:01 UTC in winter.
+    # The window job skips the UTC slot that is still before 3:01 p.m. local.
+    - cron: '01 19 20-28 3,6,9,12 *'
+    - cron: '01 20 20-28 3,6,9,12 *'
     - cron: '20 16 * * 1'
   workflow_dispatch: {}
   push:
@@ -13,6 +16,7 @@ on:
       - '.github/workflows/fetch-hogs.yml'
       - 'scripts/fetch_hogs.py'
       - 'scripts/http_get.py'
+      - 'scripts/release_gate.py'
 
 permissions:
   contents: write
@@ -23,7 +27,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  window:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Keep the 3:01 p.m. Eastern first run
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: >
+          python scripts/release_gate.py --zone America/New_York
+          --rule '01 19 20-28 3,6,9,12 *|15:01' --rule '01 20 20-28 3,6,9,12 *|15:01'
+
   fetch:
+    needs: window
+    if: needs.window.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

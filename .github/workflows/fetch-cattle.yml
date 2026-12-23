@@ -2,9 +2,12 @@ name: Fetch cattle
 
 on:
   schedule:
-    # Cattle on Feed, Hogs and Pigs, and the Cattle inventory are 3:00 p.m. Eastern.
-    # 20:20 UTC is 3:20 p.m. EST / 4:20 p.m. EDT.
-    - cron: '20 20 * * 1-5'
+    # Cattle on Feed and the January/July Cattle inventory are 3:00 p.m. Eastern.
+    # First weekday run is 3:01 p.m. Eastern: 19:01 UTC in summer, 20:01 UTC in winter.
+    # The window job skips the UTC slot that is still before 3:01 p.m. local.
+    # Later passes stay as backups, including the afternoon boxed-beef cutout.
+    - cron: '01 19 * * 1-5'
+    - cron: '01 20 * * 1-5'
     - cron: '20 21 * * 1-5'
     - cron: '20 16 * * 5'
     - cron: '20 18 * * 6'
@@ -16,6 +19,7 @@ on:
       - '.github/workflows/fetch-cattle.yml'
       - 'scripts/fetch_cattle.py'
       - 'scripts/wasde_tables.py'
+      - 'scripts/release_gate.py'
 
 permissions:
   contents: write
@@ -26,7 +30,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  window:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Keep the 3:01 p.m. Eastern first run
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: >
+          python scripts/release_gate.py --zone America/New_York
+          --rule '01 19 * * 1-5|15:01' --rule '01 20 * * 1-5|15:01'
+
   fetch:
+    needs: window
+    if: needs.window.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
