@@ -100,7 +100,7 @@ body.light .tbtn.active{color:#FFFFFF}
 .seas-expired{outline:2px dashed var(--red);outline-offset:-2px}
 .seas-exp-tag{display:block;margin-top:2px;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--red);font-weight:900}
 .tbl-wrap{max-width:100%}
-.bal-table,.oil-table,.summary-table,.weather-table,.cal-table,.cftc-table,.exp-table,.seas-table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse}
+.bal-table,.oil-table,.summary-table,.cal-table,.cftc-table,.exp-table,.seas-table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse}
 .bal-table{border:1px solid var(--border2);background:var(--bg)}
 .bal-table th{background:var(--th-bg);padding:4px 3px;text-align:right;letter-spacing:.02em;color:var(--text2);border-bottom:2px solid var(--border2);white-space:normal;overflow-wrap:anywhere}
 .bal-table th:first-child{text-align:left;letter-spacing:.04em}
@@ -1316,17 +1316,6 @@ const SEASONAL_LABEL = {
   'Feeder Cattle': 'Seasonal · CME feeder cattle',
   'Hogs': 'Seasonal · CME lean hogs'
 };
-const WX_KEEP = new Set(['York, NE','Rio Verde, GO','Pekanbaru, Riau ID']);
-const WX_FOR = {
-  Wheat: ['Saskatoon, SK','Red Deer, AB','Brandon, MB','Fargo, ND','Lyons, KS','Lubbock, TX','Melun, France','Magdeburg, Germany','Poznań, Poland','Călărași, Romania','Krasnodar, Russia','Saratov, Russia','Voronezh, Russia','Cherkasy, Ukraine','Tres Arroyos, Buenos Aires','Río Cuarto, Córdoba','Rosario, Santa Fe','Cunderdin, WA','Dubbo, NSW','Roseworthy, SA','Horsham, VIC'],
-  Corn: ['Ames, IA','Decatur, IL','Grand Island, NE','Redwood Falls, MN','Lafayette, IN','Sioux Falls, SD','Washington Court House, OH','Lucas do Rio Verde, MT','Cascavel, PR','Passo Fundo, RS','Rosario, Santa Fe','Río Cuarto, Córdoba','Cherkasy, Ukraine','Melun, France','Călărași, Romania'],
-  Soybeans: ['Ames, IA','Decatur, IL','Grand Island, NE','Redwood Falls, MN','Lafayette, IN','Lucas do Rio Verde, MT','Cascavel, PR','Passo Fundo, RS','Rosario, Santa Fe','Río Cuarto, Córdoba','Tres Arroyos, Buenos Aires'],
-  'Rapeseed/Canola': ['Saskatoon, SK','Red Deer, AB','Brandon, MB','Melun, France','Magdeburg, Germany','Poznań, Poland','Cunderdin, WA','Horsham, VIC'],
-  Oats: ['Saskatoon, SK','Brandon, MB','Fargo, ND','Redwood Falls, MN'],
-  Cotton: ['Lubbock, TX','Zhengzhou, Henan'],
-  Coffee: ['Cascavel, PR','Lucas do Rio Verde, MT'],
-  Sugar: ['Lucas do Rio Verde, MT','Cascavel, PR']
-};
 let balancePick = {};
 function worldScopeSaved(){
   try{
@@ -2111,7 +2100,6 @@ const STALE_SEMIANNUAL_FETCH_DAYS = 200;
 const STALE_CFTC_ASOF_DAYS = 12;
 const STALE_WEEKLY_FETCH_DAYS = 8;
 const STALE_EXPORT_WEEK_DAYS = 18;
-const STALE_WEATHER_HOURS = 36;
 const CA_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function parseStamp(s){
   if(!s) return null;
@@ -2257,18 +2245,6 @@ function exportsStatus(){
     'Last fetch: '+fmtStamp(fetched)
   ], stale};
 }
-function weatherAsOf(){
-  const fetched = (typeof WEATHER_DATA!=='undefined' && WEATHER_DATA && WEATHER_DATA._meta) ? WEATHER_DATA._meta.fetched_at : null;
-  const d = parseStamp(fetched);
-  return d ? fmtCaDate(d) : '';
-}
-function weatherStatus(){
-  const fetched = (typeof WEATHER_DATA!=='undefined' && WEATHER_DATA && WEATHER_DATA._meta) ? WEATHER_DATA._meta.fetched_at : null;
-  const fetchDate = parseStamp(fetched);
-  let stale = null;
-  if(fetchDate) stale = (Date.now()-fetchDate.getTime())/36e5 > STALE_WEATHER_HOURS;
-  return {parts:['Source: Open-Meteo','Release: —','Last fetch: '+fmtStamp(fetched)], stale};
-}
 function seasonalsAsOf(){
   const raw = (typeof SEASONALS_REVIEWED==='string') ? SEASONALS_REVIEWED : '';
   const d = parseAnyDate(raw);
@@ -2412,26 +2388,12 @@ fetch('data/psd_data.json')
 .cftc-print-table th:first-child,.cftc-print-table td:first-child{text-align:left}
 .cftc-print-sec td{font-weight:800;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding-top:8px;border-bottom:none}
 .cal-table{border:1px solid var(--border2);background:var(--bg)}
-.cal-cot .tbl-wrap,.cal-cot .weather-table{width:100%;max-width:100%}
+.cal-cot .tbl-wrap{width:100%;max-width:100%}
 .cal-cot-stack{min-width:0}
 .cal-cot-view.is-off{display:none}
 .cal-cot-meta.is-off{display:none}
 #cal-cot-toggle .tbtn:disabled{opacity:.4;cursor:default;color:var(--text3)}
 #cal-cot-toggle .tbtn:disabled:hover{color:var(--text3)}
-.weather-table{border:1px solid var(--border2);background:var(--bg);width:100%;table-layout:fixed}
-.weather-table th{background:var(--th-bg);padding:4px 3px;text-align:right;letter-spacing:.02em;color:var(--text);border-bottom:2px solid var(--border2);white-space:normal;overflow-wrap:anywhere}
-.weather-table th:first-child{text-align:left}
-.weather-table td{padding:3px 3px;text-align:right;border-bottom:1px solid var(--border);color:var(--text2);white-space:normal;overflow-wrap:anywhere;background:var(--bg)}
-.weather-table td:first-child,.weather-table td.wx-region{text-align:left;color:var(--text);font-weight:700;white-space:normal}
-.wx-wet{background:rgba(46,143,82,.22) !important}
-.wx-wet2{background:rgba(46,143,82,.45) !important}
-.wx-dry{background:rgba(166,124,82,.28) !important}
-.wx-dry2{background:rgba(122,78,40,.45) !important}
-.wx-hot{background:rgba(184,56,56,.18) !important}
-.wx-hot2{background:rgba(184,56,56,.40) !important}
-.wx-cold{background:rgba(47,111,176,.20) !important}
-.wx-cold2{background:rgba(47,111,176,.42) !important}
-.wx-note{margin:8px 0 0;font-size:13px;color:var(--text2)}
 .summary-table{border:1px solid var(--border2);background:var(--bg)}
 /* group divider: the first column of each group gets a heavier left line, running the full height of the table */
 .grp-l{border-left:2px solid var(--grp-line)}
@@ -2547,27 +2509,8 @@ let cftcLoaded = false;
 let usdaReady = false;
 let cftcReady = false;
 let exportsReady = false;
-let WEATHER_DATA = null;
-let weatherState = 'idle';   // 'idle' | 'loading' | 'ready' | 'failed' - loaded when the Weather tab opens
 function checkSummaryReady(){
   if(usdaReady && cftcReady && exportsReady && typeof renderSummary === 'function') renderSummary();
-}
-
-function ensureWeather(){
-  if(weatherState==='loading' || weatherState==='ready') return;
-  weatherState = 'loading';
-  if(typeof renderWeatherPage === 'function') renderWeatherPage();
-  fetch('data/weather_data.json')
-    .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-    .then(data=>{
-      WEATHER_DATA = data;
-      weatherState = 'ready';
-      if(typeof renderWeatherPage === 'function') renderWeatherPage();
-    })
-    .catch(e=>{
-      weatherState = 'failed';
-      if(typeof renderWeatherPage === 'function') renderWeatherPage();
-    });
 }
 
 function cftcFmt(v){ return (v===null||v===undefined||isNaN(v)) ? na() : Math.round(v).toLocaleString(); }
@@ -3451,148 +3394,7 @@ const CROP_CALENDAR = [
 ];
 const CAL_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-function fmtPctNormal(v){
-  if(v===null||v===undefined||isNaN(v)) return na();
-  if(v>500) return '>500%';
-  return Math.round(v)+'%';
-}
-function fmtTempDep(v){
-  if(v===null||v===undefined||isNaN(v)) return na();
-  const s = v>0?'+':'';
-  return s+v.toFixed(1)+'°C';
-}
-function wxPrecipClass(v){
-  if(v===null||v===undefined||isNaN(v)) return '';
-  if(v>=150) return 'wx-wet2';
-  if(v>=120) return 'wx-wet';
-  if(v<=50) return 'wx-dry2';
-  if(v<=80) return 'wx-dry';
-  return '';
-}
-function wxTempClass(v, mild, strong){
-  if(v===null||v===undefined||isNaN(v)) return '';
-  if(v>=strong) return 'wx-hot2';
-  if(v>mild) return 'wx-hot';
-  if(v<=-strong) return 'wx-cold2';
-  if(v<-mild) return 'wx-cold';
-  return '';
-}
-
 function escHtml(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-
-function fmtPctNormalWithMm(v, mm){
-  const pct = fmtPctNormal(v);
-  if(mm===null||mm===undefined||isNaN(mm)) return pct;
-  return `${pct} <span style="color:var(--text3)">(${Math.round(mm)}mm)</span>`;
-}
-function fmtHiLo(hi, lo){
-  if((hi===null||hi===undefined||isNaN(hi)) && (lo===null||lo===undefined||isNaN(lo))) return na();
-  const hiTxt = (hi===null||hi===undefined||isNaN(hi)) ? '—' : String(Math.round(hi));
-  const loTxt = (lo===null||lo===undefined||isNaN(lo)) ? '—' : String(Math.round(lo));
-  return hiTxt+'/'+loTxt;
-}
-function fmtMm(v){
-  if(v===null||v===undefined||isNaN(v)) return na();
-  return String(Math.round(v));
-}
-
-// Footnote under the weather table: which models were used, and when the weather run was pulled.
-// "As of" is when the fetcher pulled the data (shown in the viewer's local time); Open-Meteo blends several
-// models that each run on their own schedule, so there is no single model-initialisation time to quote.
-function buildWeatherFootnote(){
-  if(!WEATHER_DATA) return weatherState === 'loading' ? '' : 'Weather data unavailable.';
-  const meta = WEATHER_DATA._meta || {};
-  const regions = WEATHER_DATA.regions || {};
-  const hasOutlook = Object.values(regions).some(r => 'outlook_temp_dep_c' in r);
-  let when = '';
-  if(meta.fetched_at){
-    const dt = new Date(meta.fetched_at);
-    when = isNaN(dt) ? String(meta.fetched_at)
-      : dt.toLocaleString('en-US', {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit', timeZoneName:'short'});
-  }
-  let txt = 'Each row is a point reading at the named station (one Open-Meteo grid point). It is not a provincial, state, or regional average. Models: Open-Meteo best-match blend of national weather models (incl. NOAA GFS/HRRR, ECMWF IFS, DWD ICON, GEM) for recent conditions and the 14-day forecast; normals from 10 years of ERA5 reanalysis';
-  if(hasOutlook) txt += '; outlook from the ECMWF SEAS5 seasonal ensemble (a lean, not a forecast)';
-  txt += '.';
-  if(when) txt += ' Last successful fetch ' + escHtml(when) + '.';
-  else txt += ' Last successful fetch: —.';
-  txt += ' Source release date: —.';
-  if(meta.outlook_error) txt += ' Outlook incomplete: ' + escHtml(meta.outlook_error) + '.';
-  return txt;
-}
-
-function buildWeatherTable(onlyNames){
-  const regions = (WEATHER_DATA && WEATHER_DATA.regions) || {};
-  const wxMeta = (WEATHER_DATA && WEATHER_DATA._meta) || {};
-  let names = (wxMeta.order && wxMeta.order.length) ? wxMeta.order.slice() : Object.keys(regions);
-  if(onlyNames) names = names.filter(n=>onlyNames.includes(n));
-  names = names.filter(n=>typeof WX_KEEP==='undefined' || !WX_KEEP.has(n));
-  const outlookLabel = wxMeta.outlook_label || '3 mo';
-  const groups = [
-    {label:'Historical', tip:'Trailing windows ending today. Precip is millimetres, coloured by percent of the 10-year ERA5 normal. 7D is the high/low in °C, coloured by the departure of the daily mean.', cols:['90D mm','30D mm','7D']},
-    {label:'Days 1–7', tip:'Forecast days 1 to 7. Precip is millimetres, coloured by percent of normal. High/low in °C, coloured by the departure from the ERA5 normal.', cols:['mm','Hi/lo']},
-    {label:'Days 8–14', tip:'Forecast days 8 to 14. Precip is millimetres, coloured by percent of normal. High/low in °C, coloured by the departure from the ERA5 normal.', cols:['mm','Hi/lo']},
-    {label:'SEAS5 '+outlookLabel, tip:'ECMWF SEAS5 ensemble mean versus the model climate over the next three months. Precip then temperature, both as departure from normal, not a daily high or low.', cols:['Precip','Temp']},
-  ];
-  const totalCols = 2 + groups.reduce((sum,g)=>sum+g.cols.length,0);
-  const pcts = colPercents([1.8, 0.7, ...Array(totalCols-2).fill(1)]);
-  let html = `<table class="term-table weather-table"><colgroup>${pcts.map(pc=>`<col style="width:${pc}">`).join('')}</colgroup><thead>`;
-  html += `<tr><th rowspan="2" style="text-align:left">Region</th><th rowspan="2" title="Share of national production in the latest complete year. The source and year are in the hover.">Share</th>`;
-  groups.forEach(g=>{ html += `<th colspan="${g.cols.length}" class="grp-l" style="text-align:center;color:var(--amber);letter-spacing:.04em" title="${escHtml(g.tip||'')}">${g.label}</th>`; });
-  html += `</tr><tr>`;
-  groups.forEach(g=>{ g.cols.forEach((c,i)=>{ html += `<th class="${i===0?'grp-l':''}">${c}</th>`; }); });
-  html += `</tr></thead><tbody>`;
-  let curDiv = null;
-  const seenRegion = new Set();
-  names.forEach(name=>{
-    const d = regions[name];
-    if(!d) return;
-    const regionName = d.region || name;
-    if(seenRegion.has(regionName)) return;
-    seenRegion.add(regionName);
-    let division = d.division || '';
-    if(division==='China' || division==='Australia' || division==='SE Asia (palm)') division = 'Oceania';
-    if(division && division !== curDiv){
-      curDiv = division;
-      html += `<tr class="cftc-row-section"><td colspan="${totalCols}">${escHtml(curDiv)}</td></tr>`;
-    }
-    const coords = (d.latitude==null || d.longitude==null) ? '' : `${Number(d.latitude).toFixed(1)}, ${Number(d.longitude).toFixed(1)}`;
-    const tip = escHtml(name) + (coords ? ' ('+coords+')' : '') + '. One grid point, not a provincial or state average.';
-    html += `<tr><td title="${tip}">${escHtml(regionName)}</td>`;
-    html += (typeof shareCell==='function') ? shareCell(currentComm, regionName) : `<td>${na()}</td>`;
-    html += `<td class="grp-l ${wxPrecipClass(d.precip_90d_pct_normal)}">${fmtMm(d.precip_90d_mm)}</td>`;
-    html += `<td class="${wxPrecipClass(d.precip_30d_pct_normal)}">${fmtMm(d.precip_30d_mm)}</td>`;
-    html += `<td class="${wxTempClass(d.temp_dep_7d_c, 1, 3)}">${fmtHiLo(d.temp_7d_hi_c, d.temp_7d_lo_c)}</td>`;
-    html += `<td class="grp-l ${wxPrecipClass(d.precip_fc_1_7_pct_normal)}">${fmtMm(d.precip_fc_1_7_mm)}</td>`;
-    html += `<td class="${wxTempClass(d.temp_dep_fc_1_7_c, 1, 3)}">${fmtHiLo(d.temp_fc_1_7_hi_c, d.temp_fc_1_7_lo_c)}</td>`;
-    html += `<td class="grp-l ${wxPrecipClass(d.precip_fc_8_14_pct_normal)}">${fmtMm(d.precip_fc_8_14_mm)}</td>`;
-    html += `<td class="${wxTempClass(d.temp_dep_fc_8_14_c, 1, 3)}">${fmtHiLo(d.temp_fc_8_14_hi_c, d.temp_fc_8_14_lo_c)}</td>`;
-    html += `<td class="grp-l ${wxPrecipClass(d.outlook_precip_pct_normal)}">${fmtPctNormal(d.outlook_precip_pct_normal)}</td>`;
-    html += `<td class="${wxTempClass(d.outlook_temp_dep_c, 0.3, 1)}">${fmtTempDep(d.outlook_temp_dep_c)}</td>`;
-    html += `</tr>`;
-  });
-  html += `</tbody></table>`;
-  return html;
-}
-function weatherContextLines(){
-  const meta = (WEATHER_DATA && WEATHER_DATA._meta) || {};
-  const enso = meta.enso || {};
-  let ensoTxt = na();
-  if(!enso.error && (enso.status || enso.nino34!=null)){
-    const anom = (enso.nino34==null||isNaN(enso.nino34)) ? na() : ((enso.nino34>0?'+':'')+Number(enso.nino34).toFixed(1)+'°C');
-    ensoTxt = `${escHtml(enso.status||na())} · Niño-3.4 ${anom}` + (enso.week ? ` (week of ${escHtml(enso.week)})` : '');
-  }
-  const drought = meta.drought || {};
-  const states = drought.states || [];
-  let dryTxt = na();
-  if(states.length){
-    dryTxt = states.map(s=>{
-      const ch = (s.change==null||isNaN(s.change)) ? na() : ((s.change>0?'+':'')+Number(s.change).toFixed(1));
-      return `${escHtml(s.code)} ${s.d1_pct}% (${ch} wk)`;
-    }).join(' · ');
-    if(drought.week) dryTxt += ` · week of ${escHtml(drought.week)}`;
-  }
-  return `<p class="wx-note">ENSO: ${ensoTxt}</p>`;
-}
 
 const COT_FOR = {
   Wheat:['001602','001612','001626'],
@@ -3657,41 +3459,34 @@ function commodityCalendarHtml(comm){
   ], null, scoreAsOf);
   return `<div class="tbl-wrap">${buildCropCalendarTable(hasCal?section:null, products)}</div>`;
 }
-function commodityWeatherBits(comm){
-  const names = (typeof WX_FOR!=='undefined' && WX_FOR[comm]) ? WX_FOR[comm] : null;
-  const hasWeather = !!(names && names.length);
-  let inner = `<p class="legend-line">${na()}</p>`;
-  if(hasWeather && !WEATHER_DATA) inner = `<p class="legend-line">${weatherState==='failed' ? na() : 'Loading…'}</p>`;
-  else if(hasWeather) inner = `<div class="tbl-wrap">${buildWeatherTable(names)}</div>`;
-  const wxAsOf = (hasWeather && WEATHER_DATA && typeof weatherAsOf==='function') ? weatherAsOf() : '';
-  const note = (hasWeather && WEATHER_DATA && typeof weatherProv==='function') ? weatherProv(wxAsOf) : '';
-  return {hasWeather, inner, note};
-}
 // Keep the open tab only while this commodity stays selected. A reload or a
 // commodity switch always starts on Crop calendar when that tab exists.
+// A saved localStorage value of Weather is ignored.
 let calCotHold = {comm:null, view:null};
-function calCotFallback(hasCal, hasCot, hasWeather){
+function calCotFallback(hasCal, hasCot){
   if(hasCal) return 'calendar';
   if(hasCot) return 'cftc';
-  if(hasWeather) return 'weather';
   return 'calendar';
 }
-function calCotDefaultView(comm, hasCal, hasCot, hasWeather){
+function calCotDefaultView(comm, hasCal, hasCot){
   if(commodityHasCropCalendar(comm) && hasCal) return 'calendar';
-  return calCotFallback(hasCal, hasCot, hasWeather);
+  return calCotFallback(hasCal, hasCot);
 }
 function calCotPanelHtml(comm){
   const cal = commodityCalendarHtml(comm);
   const codes = COT_FOR[comm] || [];
-  const wx = commodityWeatherBits(comm);
   const hasCal = !!cal;
   const hasCot = !!codes.length;
-  const hasWeather = !!wx.hasWeather;
-  if(!hasCal && !hasCot && !hasWeather) return '';
-  let view = (calCotHold.comm===comm && calCotHold.view) ? calCotHold.view : calCotDefaultView(comm, hasCal, hasCot, hasWeather);
-  if(view==='cftc' && !hasCot) view = calCotDefaultView(comm, hasCal, hasCot, hasWeather);
-  if(view==='weather' && !hasWeather) view = calCotDefaultView(comm, hasCal, hasCot, hasWeather);
-  if(view==='calendar' && !hasCal) view = calCotDefaultView(comm, hasCal, hasCot, hasWeather);
+  if(!hasCal && !hasCot) return '';
+  let view = (calCotHold.comm===comm && calCotHold.view) ? calCotHold.view : calCotDefaultView(comm, hasCal, hasCot);
+  if(!(calCotHold.comm===comm && calCotHold.view)){
+    try{
+      if(localStorage.getItem('cal-cot:'+comm)==='weather') view = calCotDefaultView(comm, hasCal, hasCot);
+    }catch(e){}
+  }
+  if(view==='cftc' && !hasCot) view = calCotDefaultView(comm, hasCal, hasCot);
+  if(view==='weather') view = calCotDefaultView(comm, hasCal, hasCot);
+  if(view==='calendar' && !hasCal) view = calCotDefaultView(comm, hasCal, hasCot);
   calCotHold = {comm, view};
   const products = SEASONAL_FOR[comm] || [];
   const hasCalRows = commodityHasCropCalendar(comm);
@@ -3710,11 +3505,10 @@ function calCotPanelHtml(comm){
   ], null, cotWhen) : '';
   const calDis = hasCal ? '' : ` disabled title="Not available"`;
   const cotDis = hasCot ? '' : ` disabled title="Not available"`;
-  const wxDis = hasWeather ? '' : ` disabled title="Not available"`;
   const off = name => view===name ? '' : ' is-off';
   const calInner = hasCal ? cal : `<p class="legend-line">${na()}</p>`;
   const cotInner = hasCot ? cotSlot(comm) : `<p class="legend-line">${na()}</p>`;
-  return `<div class="panel bal-panel cal-cot"><div class="panel-hdr"><span class="toggle" id="cal-cot-toggle"><button type="button" class="tbtn${view==='calendar'?' active':''}" data-view="calendar"${calDis}>${escHtml(calLabel)}</button><button type="button" class="tbtn${view==='cftc'?' active':''}" data-view="cftc"${cotDis}>CFTC COT</button><button type="button" class="tbtn${view==='weather'?' active':''}" data-view="weather"${wxDis}>Weather</button></span><span class="hdr-end"><span class="cal-cot-meta${off('calendar')}" data-view="calendar">${calNote}</span><span class="cal-cot-meta${off('cftc')}" data-view="cftc">${cotNote}</span><span class="cal-cot-meta${off('weather')}" data-view="weather">${wx.note}</span></span></div><div class="cal-cot-stack"><div class="cal-cot-view${off('calendar')}" data-view="calendar" aria-hidden="${view!=='calendar'}">${calInner}</div><div class="cal-cot-view${off('cftc')}" data-view="cftc" aria-hidden="${view!=='cftc'}">${cotInner}</div><div class="cal-cot-view${off('weather')}" data-view="weather" aria-hidden="${view!=='weather'}">${wx.inner}</div></div></div>`;
+  return `<div class="panel bal-panel cal-cot"><div class="panel-hdr"><span class="toggle" id="cal-cot-toggle"><button type="button" class="tbtn${view==='calendar'?' active':''}" data-view="calendar"${calDis}>${escHtml(calLabel)}</button><button type="button" class="tbtn${view==='cftc'?' active':''}" data-view="cftc"${cotDis}>CFTC COT</button></span><span class="hdr-end"><span class="cal-cot-meta${off('calendar')}" data-view="calendar">${calNote}</span><span class="cal-cot-meta${off('cftc')}" data-view="cftc">${cotNote}</span></span></div><div class="cal-cot-stack"><div class="cal-cot-view${off('calendar')}" data-view="calendar" aria-hidden="${view!=='calendar'}">${calInner}</div><div class="cal-cot-view${off('cftc')}" data-view="cftc" aria-hidden="${view!=='cftc'}">${cotInner}</div></div></div>`;
 }
 function wireCalCot(root, comm){
   const box = root.querySelector('.cal-cot');
@@ -3731,7 +3525,6 @@ function wireCalCot(root, comm){
       });
       calCotHold = {comm, view:next};
       if(next==='cftc') renderCotEmbed();
-      if(next==='weather' && typeof ensureWeather==='function') ensureWeather();
     });
   });
 }
@@ -3741,7 +3534,6 @@ function appendCalCot(root, comm){
   root.insertAdjacentHTML('beforeend', html);
   wireCalCot(root, comm);
   renderCotEmbed();
-  if(WX_FOR[comm] && WX_FOR[comm].length && weatherState==='idle' && typeof ensureWeather==='function') ensureWeather();
 }
 function buildCropCalendarTable(onlySection, products){
   const curMonth = new Date().getMonth() + 1; // 1-12
@@ -3800,35 +3592,6 @@ function renderSummary(){
   };
   if(typeof SIGNALS!=='undefined' && SIGNALS){ draw(); return; }
   fetch('data/signals.json').then(r=>r.ok?r.json():null).then(d=>{ SIGNALS = d; draw(); }).catch(draw);
-}
-
-// The Weather page: the weather table + the crop calendar (static reference). Independent of the Summary page.
-function weatherProv(asof){
-  const st = weatherStatus();
-  const meta = (WEATHER_DATA && WEATHER_DATA._meta) || {};
-  const when = asof || weatherAsOf();
-  const lines = [
-    ...st.parts,
-    'Precip is millimetres. Colour is percent of normal: green above 120% and darker above 150%, brown below 80% and darker below 50%.',
-    'Historical and days 1–14 show the high/low in °C. Colour is the departure of the daily mean: red above +1° and darker above +3°, blue below −1° and darker below −3°.',
-    'SEAS5 stays as the departure from the model climate. Precip there is percent of normal. Temperature colour starts at ±0.3°.',
-    'Each row is one station, not a provincial or state average. Models: Open-Meteo best-match blend for the recent window and the 14-day forecast. Normals: 10-year ERA5 mean of the same calendar dates, UTC.',
-    'SEAS5 is the ECMWF ensemble mean versus the model climate' + (meta.outlook_label ? ' ('+meta.outlook_label+')' : '') + '.',
-    'ENSO is the CPC discussion and the weekly Niño-3.4 anomaly. A dash is a missing value.'
-  ];
-  if(meta.outlook_error) lines.push('Outlook incomplete: '+meta.outlook_error);
-  return provMark(lines, weatherState==='ready' && st.stale===true, when);
-}
-function renderWeatherPage(){
-  if(typeof currentComm==='undefined') return;
-  const panel = document.querySelector('.cal-cot');
-  if(!panel) return;
-  const view = panel.querySelector('.cal-cot-view[data-view="weather"]');
-  const meta = panel.querySelector('.cal-cot-meta[data-view="weather"]');
-  if(!view) return;
-  const wx = commodityWeatherBits(currentComm);
-  view.innerHTML = wx.inner;
-  if(meta) meta.innerHTML = wx.note;
 }
 </script>
 

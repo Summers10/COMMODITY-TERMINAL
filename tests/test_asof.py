@@ -9,7 +9,6 @@ def test_as_of_stamps_use_the_info_control():
     assert "function asofSpan" in page
     assert "function balanceAsOf" in page
     assert "function exportAsOf" in page
-    assert "function weatherAsOf" in page
     assert "function cotAsOf" in page
     assert "function seasonalsAsOf" in page
     assert 'class="asof"' in page
