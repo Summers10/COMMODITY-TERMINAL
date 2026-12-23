@@ -1,5 +1,5 @@
-/* Phone layout. Desktop rules stay in index.html and apply above this width. */
-@media (max-width: 767px) {
+/* Phone layout. Desktop rules stay in index.html and apply outside this query. */
+@media (max-width: 767px), (max-width: 950px) and (max-height: 500px) {
   html, body {
     max-width: 100%;
     overflow-x: clip;
@@ -143,7 +143,7 @@
   #cftc-root,
   #summary-root,
   #seasonals-root {
-    padding: 12px !important;
+    padding: 8px !important;
     max-width: 100% !important;
   }
 
@@ -192,34 +192,49 @@
   .term-table,
   .term-table th,
   .term-table td,
-  .na {
-    font-size: 11px;
+  .term-table th.latest,
+  .term-table td.latest,
+  .term-table tr.row-ending td,
+  .term-table tr.row-total td,
+  .term-table tr.row-stu td,
+  .term-table tr.exp-latest td,
+  .term-table tr.exp-total td,
+  .term-table tr.row-section td,
+  .term-table tr.cftc-row-section td,
+  .term-table tr.seas-section-row td,
+  .term-table tr.exp-row-section td,
+  .term-table tr.cftc-print-sec td,
+  .term-table .gc,
+  .term-table .rp,
+  .term-table .cftc-note,
+  .term-table .cftc-ref-sub,
+  .na,
+  .calc-mark {
+    font-size: 8px;
+    letter-spacing: 0;
+    line-height: 1.2;
   }
-  .bal-table th,
-  .bal-table td,
-  .oil-table th,
-  .oil-table td,
-  .summary-table th,
-  .summary-table td,
-  .cal-table th,
-  .cal-table td,
-  .cftc-table th,
-  .cftc-table td,
-  .exp-table th,
-  .exp-table td,
-  .seas-table th,
-  .seas-table td,
-  .cftc-print-table th,
-  .cftc-print-table td {
-    padding: 4px 2px;
+  .calc-mark { font-size: 7px; }
+  .term-table th,
+  .term-table td {
+    padding: 2px 1px;
+  }
+  .term-table th {
     white-space: normal;
     overflow-wrap: anywhere;
   }
+  .term-table td:first-child,
+  .term-table th:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .term-table td:not(:first-child) {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
   .cftc-table td,
   .cftc-print-table td,
-  .cftc-print-table th {
-    white-space: normal;
-  }
+  .cftc-print-table th,
   .bal-table td:not(:first-child),
   .bal-table th:not(:first-child),
   .oil-table td:not(:first-child),
@@ -227,8 +242,99 @@
     white-space: nowrap;
     overflow-wrap: normal;
   }
+  .cftc-table td:first-child,
+  .cftc-print-table td:first-child,
+  .bal-table td:first-child,
+  .oil-table td:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .cftc-table td:first-child {
+    padding-left: 6px;
+  }
 
-  .phone-hide { display: none !important; }
+  table.phone-stack {
+    display: block;
+    width: 100%;
+  }
+  table.phone-stack colgroup,
+  table.phone-stack thead {
+    display: none;
+  }
+  table.phone-stack tbody {
+    display: block;
+  }
+  table.phone-stack tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px 10px;
+    padding: 6px 2px;
+    border-bottom: 1px solid var(--border);
+  }
+  table.phone-stack tbody tr.cftc-row-section,
+  table.phone-stack tbody tr.row-section,
+  table.phone-stack tbody tr.seas-section-row,
+  table.phone-stack tbody tr.cftc-print-sec {
+    display: block;
+    padding: 8px 2px 2px;
+  }
+  table.phone-stack td,
+  table.phone-stack td.latest,
+  table.phone-stack tr.row-ending td,
+  table.phone-stack tr.row-total td,
+  table.phone-stack tr.row-stu td,
+  table.phone-stack td .na {
+    font-size: 11px;
+  }
+  table.phone-stack td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    width: auto;
+    white-space: nowrap;
+    text-align: right;
+    border-bottom: 0;
+    padding: 2px 0;
+    background: transparent;
+  }
+  table.phone-stack td:first-child {
+    grid-column: 1 / -1;
+    display: block;
+    font-weight: 800;
+    text-align: left;
+    white-space: normal;
+    padding-left: 8px;
+  }
+  table.phone-tight,
+  table.phone-tight th,
+  table.phone-tight td,
+  table.phone-tight td.latest,
+  table.phone-tight tr.row-ending td,
+  table.phone-tight tr.row-total td,
+  table.phone-tight tr.row-stu td,
+  table.phone-tight .calc-mark {
+    font-size: 7px;
+  }
+  table.phone-tight .calc-mark { font-size: 6px; }
+  table.phone-stack td::before {
+    content: attr(data-phone-label);
+    color: var(--text3);
+    font-weight: 600;
+    text-align: left;
+    white-space: normal;
+  }
+  table.phone-stack td:first-child::before,
+  table.phone-stack td:not([data-phone-label])::before {
+    content: none;
+  }
+  table.phone-stack tr.cftc-row-section td,
+  table.phone-stack tr.row-section td,
+  table.phone-stack tr.seas-section-row td,
+  table.phone-stack tr.cftc-print-sec td {
+    display: block;
+    text-align: left;
+  }
 
   .cftc-chart-hdr,
   .cftc-chart-title,
