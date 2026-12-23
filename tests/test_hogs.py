@@ -80,11 +80,19 @@ def test_hogs_file_covers_every_quarter_from_2021():
     released = datetime.strptime(last["released"], "%B %d, %Y").date()
     assert last["rows"]["all_hogs"]["current"] > 0
     assert isinstance(last["rows"]["all_hogs"]["pct_of_year_ago"], int)
+    # The December 23, 2026 report revised September 1. The September 24 print
+    # of 74,302 is superseded; the stored history keeps the latest printed revision.
     september = rows["2026-09-01"]["rows"]["all_hogs"]
-    assert september["current"] == 74302
-    assert september["year_ago"] == 75438
-    assert september["pct_of_year_ago"] == 98
-    assert released >= datetime.strptime("September 24, 2026", "%B %d, %Y").date()
+    assert september["current"] == 75482
+    assert september["year_ago"] == 75578
+    assert september["pct_of_year_ago"] == 100
+    assert released >= datetime.strptime("December 23, 2026", "%B %d, %Y").date()
+    assert book["latest"]["as_of"] == "2026-12-01"
+    assert book["latest"]["released"] == "December 23, 2026"
+    december = rows["2026-12-01"]["rows"]["all_hogs"]
+    assert december["current"] == 75797
+    assert december["year_ago"] == 75345
+    assert december["pct_of_year_ago"] == 101
     page = (ROOT / "js" / "cattle.js").read_text(encoding="utf-8")
     assert "data/hogs.json" in page
     assert "Peak" not in page

@@ -3,7 +3,8 @@ name: Fetch hogs
 on:
   schedule:
     # Quarterly Hogs and Pigs is released near the end of March, June,
-    # September, and December, at 3:00 p.m. Eastern. The calendar day moves.
+    # September, and December, at 3:00 p.m. Eastern.
+    # A later report can revise an earlier quarter; the fetch keeps the latest print. The calendar day moves.
     # First run is 3:01 p.m. Eastern: 19:01 UTC in summer, 20:01 UTC in winter.
     # The window job skips the UTC slot that is still before 3:01 p.m. local.
     - cron: '01 19 20-28 3,6,9,12 *'
