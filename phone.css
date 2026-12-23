@@ -249,6 +249,9 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
+  .cftc-table td:first-child {
+    padding-left: 6px;
+  }
 
   table.phone-stack {
     display: block;
