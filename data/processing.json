@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-23T14:14Z",
+  "fetched_at": "2026-12-23T20:07Z",
   "soy": {
     "source": "USDA NASS Fats and Oils: Oilseed Crushings, Production, Consumption and Stocks",
     "url": "https://esmis.nal.usda.gov/sites/default/release-files/796175/cafo1226.txt",
@@ -2854,15 +2854,15 @@
     "stocks_url": "https://ir.eia.gov/wpsr/psw01.2.xlsx",
     "release": null,
     "production": {
-      "week": "2026-12-11",
-      "value": 1205.0,
-      "prior_week": "2026-12-04",
-      "prior": 1170.0,
-      "wow": 35.0,
-      "year_ago_week": "2025-12-12",
-      "year_ago": 1131.0,
-      "yoy": 74.0,
-      "avg4": 1161.5
+      "week": "2026-12-18",
+      "value": 1190.0,
+      "prior_week": "2026-12-11",
+      "prior": 1205.0,
+      "wow": -15.0,
+      "year_ago_week": "2025-12-19",
+      "year_ago": 1095.0,
+      "yoy": 95.0,
+      "avg4": 1176.75
     },
     "weeks": [
       {
@@ -6316,18 +6316,22 @@
       {
         "week": "2026-12-11",
         "value": 1205.0
+      },
+      {
+        "week": "2026-12-18",
+        "value": 1190.0
       }
     ],
     "stocks": {
-      "week": "2026-12-11",
-      "value": 24121.0,
-      "prior_week": "2026-12-04",
-      "prior": 23992.0,
-      "wow": 129.0,
-      "year_ago_week": "2025-12-12",
-      "year_ago": 22353.0,
-      "yoy": 1768.0,
-      "avg4": 24605.75
+      "week": "2026-12-18",
+      "value": 24580.0,
+      "prior_week": "2026-12-11",
+      "prior": 24121.0,
+      "wow": 459.0,
+      "year_ago_week": "2025-12-19",
+      "year_ago": 22528.0,
+      "yoy": 2052.0,
+      "avg4": 24437.5
     },
     "implied_grind": {
       "gallons_per_bushel": 2.9766515904665325,
@@ -6340,8 +6344,8 @@
         "2026-10-30",
         "2026-11-06"
       ],
-      "week_million_bu": 119.01628028441012,
-      "avg4_million_bu": 114.71984195049157,
+      "week_million_bu": 117.53474982443821,
+      "avg4_million_bu": 116.22606458479635,
       "note": "Implied. Gallons per bushel is the EIA daily production rate applied to the days of each week that fall in 2026-10, divided by NASS corn consumed for fuel alcohol that month. The same factor is applied to the latest week. It is not a published corn grind."
     },
     "production_unit": "thousand barrels per day",
