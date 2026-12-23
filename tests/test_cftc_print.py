@@ -1,6 +1,7 @@
-"""The COT print view is a plain table MJ can screenshot."""
+"""The COT print view is a plain table MJ can screenshot, with one chart underneath."""
 from __future__ import annotations
 
+import re
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -23,6 +24,9 @@ def test_print_view_is_wired_to_the_disaggregated_report():
     assert "@media print{" in page
     assert ".cftc-print-table th,.cftc-print-table td{padding:2px 3px" in page
     assert "fitColgroup([2.15,1.15,1.22,1.05,1.12,1.28,1.05])" in page
+    assert ".cftc-print #cftc-chart{width:100%;max-width:100%;margin-top:18px}" in page
+    assert 'html += `</tbody></table><div id="cftc-chart"></div></div>`' in page
+    assert "function cftcPrintSelect(code){" in page
 
 
 def test_print_view_is_compact_and_plain_at_1280():
@@ -51,18 +55,30 @@ def test_print_view_is_compact_and_plain_at_1280():
                 page.wait_for_selector("#cftc-root table")
                 page.locator("#cftc-print").click()
                 page.wait_for_selector(".cftc-print-title")
+                page.wait_for_selector("#cftc-chart svg")
                 info = page.evaluate(
                     """() => {
                       const box = document.querySelector('.cftc-print');
                       const table = box.querySelector('table');
+                      const chart = document.querySelector('#cftc-chart');
                       const text = box.innerText;
                       const rect = table.getBoundingClientRect();
+                      const chartRect = chart.getBoundingClientRect();
                       const vw = window.innerWidth;
                       return {
                         title: document.querySelector('.cftc-print-title').textContent,
                         sub: document.querySelector('.cftc-print-sub').textContent,
-                        chart: !!document.querySelector('#cftc-chart'),
+                        chart: !!chart && !!chart.querySelector('svg'),
+                        chartInPrint: box.contains(chart),
+                        chartButtons: chart.querySelectorAll('button, .toggle, .cftc-step, .cftc-mode, .cftc-years, .cftc-legend').length,
+                        chartName: chart.querySelector('.cftc-chart-name') ? chart.querySelector('.cftc-chart-name').childNodes[0].textContent.trim() : '',
+                        chartSub: chart.querySelector('.cftc-chart-name small') ? chart.querySelector('.cftc-chart-name small').textContent.trim() : '',
+                        chartW: Math.round(chartRect.width),
+                        chartLeft: chartRect.left,
+                        chartAlign: Math.abs(chartRect.left - rect.left) <= 1 && Math.abs(chartRect.right - rect.right) <= 1,
                         clicks: document.querySelectorAll('#cftc-root tr.cftc-click').length,
+                        printRows: document.querySelectorAll('.cftc-print-table tr.cftc-print-row').length,
+                        selected: document.querySelectorAll('.cftc-print-table tr.cftc-sel, #cftc-root tr.cftc-sel').length,
                         coloured: document.querySelectorAll('#cftc-root .cftc-up, #cftc-root .cftc-dn, #cftc-root .cftc-extreme-hi').length,
                         heads: [...table.querySelectorAll('thead th')].map(th => th.textContent.trim()),
                         sections: [...box.querySelectorAll('.cftc-print-sec td')].map(td => td.textContent.trim()),
@@ -97,8 +113,16 @@ def test_print_view_is_compact_and_plain_at_1280():
                 )
                 assert info["title"] == "Commitments of Traders - Managed Money, Aggregated"
                 assert info["sub"].startswith("CFTC Disaggregated, futures and options combined. As of ")
-                assert info["chart"] is False
+                assert info["chart"] is True
+                assert info["chartInPrint"] is True
+                assert info["chartButtons"] == 0
+                assert info["chartName"] == "Corn"
+                assert info["chartSub"] == "Managed Money"
+                assert info["chartW"] == info["tableW"]
+                assert info["chartAlign"] is True
                 assert info["clicks"] == 0
+                assert info["printRows"] == 11
+                assert info["selected"] == 0
                 assert info["coloured"] == 0
                 assert info["heads"] == ["Market", "Net position", "Change in net", "Gross long", "Gross short", "Open interest", "OI change"]
                 assert info["sections"] == ["Grains", "Oilseeds", "Meats"]
@@ -126,16 +150,22 @@ def test_print_view_is_compact_and_plain_at_1280():
                 printed = page.evaluate(
                     """() => {
                       const table = document.querySelector('.cftc-print-table');
+                      const chart = document.querySelector('#cftc-chart');
                       const r = table.getBoundingClientRect();
+                      const c = chart.getBoundingClientRect();
                       const vw = window.innerWidth;
                       return {
                         width: Math.round(r.width),
+                        chartW: Math.round(c.width),
                         marginDelta: Math.abs(r.left - (vw - r.right)),
+                        chartAlign: Math.abs(c.left - r.left) <= 1 && Math.abs(c.right - r.right) <= 1,
                         scroll: document.documentElement.scrollWidth > vw
                       };
                     }"""
                 )
                 assert printed["width"] <= 820
+                assert printed["chartW"] == printed["width"]
+                assert printed["chartAlign"] is True
                 assert printed["marginDelta"] <= 2
                 assert printed["scroll"] is False
                 page.emulate_media(media="screen")
@@ -181,22 +211,99 @@ def test_print_view_is_compact_and_plain_at_1280():
                 assert light["bg"] == "rgb(255, 255, 255)"
                 assert light["marginDelta"] <= 2
                 assert light["scroll"] is False
+                corn_style = page.evaluate(
+                    """() => {
+                      const row = [...document.querySelectorAll('.cftc-print-table tr.cftc-print-row')]
+                        .find(tr => tr.querySelector('td').textContent.trim() === 'Corn');
+                      const td = row.querySelector('td');
+                      return {bg: getComputedStyle(td).backgroundColor, color: getComputedStyle(td).color, shadow: getComputedStyle(td).boxShadow};
+                    }"""
+                )
+                page.locator(".cftc-print-table tr.cftc-print-row td:first-child", has_text=re.compile(r"^Soybeans$")).click()
+                page.wait_for_function(
+                    "() => document.querySelector('#cftc-chart .cftc-chart-name') && document.querySelector('#cftc-chart .cftc-chart-name').childNodes[0].textContent.trim() === 'Soybeans'"
+                )
+                clicked = page.evaluate(
+                    """() => {
+                      const rows = [...document.querySelectorAll('.cftc-print-table tr.cftc-print-row')];
+                      const soy = rows.find(tr => tr.querySelector('td').textContent.trim() === 'Soybeans');
+                      const corn = rows.find(tr => tr.querySelector('td').textContent.trim() === 'Corn');
+                      const soyTd = soy.querySelector('td');
+                      const cornTd = corn.querySelector('td');
+                      return {
+                        name: document.querySelector('#cftc-chart .cftc-chart-name').childNodes[0].textContent.trim(),
+                        sub: document.querySelector('#cftc-chart .cftc-chart-name small').textContent.trim(),
+                        buttons: document.querySelectorAll('#cftc-chart button, #cftc-chart .toggle, #cftc-chart .cftc-legend').length,
+                        selected: document.querySelectorAll('.cftc-print-table .cftc-sel, #cftc-root .cftc-sel').length,
+                        soyClass: soy.className,
+                        soyBg: getComputedStyle(soyTd).backgroundColor,
+                        soyColor: getComputedStyle(soyTd).color,
+                        soyShadow: getComputedStyle(soyTd).boxShadow,
+                        cornBg: getComputedStyle(cornTd).backgroundColor,
+                        cornColor: getComputedStyle(cornTd).color
+                      };
+                    }"""
+                )
+                assert clicked["name"] == "Soybeans"
+                assert clicked["sub"] == "Managed Money"
+                assert clicked["buttons"] == 0
+                assert clicked["selected"] == 0
+                assert "cftc-sel" not in clicked["soyClass"]
+                assert clicked["soyBg"] == corn_style["bg"]
+                assert clicked["soyColor"] == corn_style["color"]
+                assert clicked["soyShadow"] == corn_style["shadow"]
+                assert clicked["soyBg"] == clicked["cornBg"]
+                assert clicked["soyColor"] == clicked["cornColor"]
                 page.locator("#cftc-print").click()
                 page.wait_for_selector("#cftc-root table.cftc-table")
+                page.wait_for_selector("#cftc-chart .cftc-legend")
+                page.locator("#cftc-chart .cftc-mode[data-v=pct]").click()
+                page.locator("#cftc-chart .cftc-years[data-v='5']").click()
+                page.wait_for_selector("#cftc-chart svg")
+                page.locator("#cftc-print").click()
+                page.wait_for_selector("#cftc-chart svg")
+                settings = page.evaluate(
+                    """() => {
+                      const chart = document.querySelector('#cftc-chart');
+                      const labels = [...chart.querySelectorAll('svg text')].map(t => t.textContent);
+                      return {
+                        name: chart.querySelector('.cftc-chart-name').childNodes[0].textContent.trim(),
+                        buttons: chart.querySelectorAll('button, .toggle, .cftc-legend').length,
+                        pctAxis: labels.some(t => t.includes('%'))
+                      };
+                    }"""
+                )
+                assert settings["name"] == "Soybeans"
+                assert settings["buttons"] == 0
+                assert settings["pctAxis"] is True
+                page.locator("#cftc-print").click()
+                page.wait_for_selector("#cftc-root table.cftc-table")
+                page.wait_for_selector("#cftc-chart .cftc-legend")
+                page.locator("#cftc-root tr.cftc-click td:first-child", has_text=re.compile(r"^Soybeans$")).click()
+                page.wait_for_selector("#cftc-root tr.cftc-sel")
                 full = page.evaluate(
                     """() => {
                       const table = document.querySelector('#cftc-root table.cftc-table');
                       const root = document.querySelector('#cftc-root');
+                      const sel = document.querySelector('#cftc-root tr.cftc-sel td');
                       return {
                         tableW: Math.round(table.getBoundingClientRect().width),
                         rootW: Math.round(root.getBoundingClientRect().width),
-                        scroll: document.documentElement.scrollWidth > 1280
+                        scroll: document.documentElement.scrollWidth > 1280,
+                        selected: document.querySelector('#cftc-root tr.cftc-sel td').textContent.trim(),
+                        highlight: sel ? getComputedStyle(sel).backgroundImage : '',
+                        legend: document.querySelectorAll('#cftc-chart .cftc-legend').length,
+                        steps: document.querySelectorAll('#cftc-chart .cftc-step').length
                       };
                     }"""
                 )
                 assert "Rough Rice" in page.locator("#cftc-root").inner_text()
                 assert full["tableW"] > full["rootW"] * 0.9
                 assert full["scroll"] is False
+                assert full["selected"] == "Soybeans"
+                assert "linear-gradient" in full["highlight"]
+                assert full["legend"] == 1
+                assert full["steps"] == 2
             finally:
                 browser.close()
     finally:

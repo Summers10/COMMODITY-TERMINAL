@@ -2420,6 +2420,11 @@ fetch('data/psd_data.json')
 .cftc-print-table td{white-space:nowrap}
 .cftc-print-table th:first-child,.cftc-print-table td:first-child{text-align:left}
 .cftc-print-sec td{font-weight:800;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding-top:8px;border-bottom:none}
+.cftc-print-table tr.cftc-print-row{cursor:pointer}
+.cftc-print #cftc-chart{width:100%;max-width:100%;margin-top:18px}
+.cftc-print .cftc-chart-hdr{margin-bottom:8px}
+.cftc-print .cftc-chart-title{font-size:15px}
+.cftc-print .cftc-chart-name{min-width:0}
 .cal-table{border:1px solid var(--border2);background:var(--bg)}
 .cal-cot .tbl-wrap{width:100%;max-width:100%}
 .cal-cot-stack{min-width:0}
@@ -2786,6 +2791,19 @@ function cftcSelect(code, scroll){
   renderCftcChart();
   if(scroll){ const box = document.getElementById('cftc-chart'); if(box) box.scrollIntoView({behavior:'smooth', block:'nearest'}); }
 }
+function cftcPrintProductList(){
+  const out = [];
+  CFTC_GROUPS.filter(g=>CFTC_PRINT_GROUPS.includes(g.label)).forEach(g=>g.codes.forEach(e=>{
+    if(CFTC_PRINT_SKIP_CODES.includes(e.code)) return;
+    const h = CFTC_DATA.codes && CFTC_DATA.codes[e.code] ? CFTC_DATA.codes[e.code].history : null;
+    if(h && h.length) out.push(e);
+  }));
+  return out;
+}
+function cftcPrintSelect(code){
+  cftcSelected = code;
+  renderCftcChart();
+}
 function cftcNiceTicks(lo, hi, n){
   const span = (hi - lo) || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), norm = raw / mag;
   const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
@@ -2833,15 +2851,17 @@ function renderCftcChart(target){
 
   const idx = list.findIndex(e=>e.code === selected);
   const toggle = (cls, items, active) => `<div class="toggle">${items.map(([v, t])=>`<button class="tbtn ${cls}${String(v)===String(active)?' active':''}" data-v="${v}">${t}</button>`).join('')}</div>`;
-  const stepBtns = list.length>1;
+  const printPlain = cftcPrint && !embed;
+  const stepBtns = !printPlain && list.length>1;
   const chartSub = `${rec.category || 'Managed Money'}${embed?' · 2-year history':''}`;
+  const nameStyle = printPlain ? '' : ` style="min-width:${cftcNameWidth(chartSub)}ch"`;
   let html = `<div class="cftc-chart-hdr">
     <div class="cftc-chart-title">${stepBtns?`<button class="tbtn cftc-step" data-d="-1" title="Previous contract">◀</button>`:''}
-      <span class="cftc-chart-name" style="min-width:${cftcNameWidth(chartSub)}ch">${escHtml(entry.label)}<small>${escHtml(chartSub)}</small></span>
+      <span class="cftc-chart-name"${nameStyle}>${escHtml(entry.label)}<small>${escHtml(chartSub)}</small></span>
       ${stepBtns?`<button class="tbtn cftc-step" data-d="1" title="Next contract">▶</button>`:''}</div>
-    ${toggle('cftc-mode', [['contracts','Contracts'], ['pct','% OI'], ['chg','Net chg']], chartMode)}
-    ${embed?'':toggle('cftc-years', [[1,'1Y'], [2,'2Y'], [5,'5Y'], [10,'10Y']], chartYears)}
-    ${embed?'':`<div class="cftc-legend">${chartMode === 'chg' ? '<span><i class="lg-bar lg-g"></i>Net buying (net position up on the week)</span><span><i class="lg-bar lg-r"></i>Net selling (net position down)</span>' : `<span><i class="lg-line"></i>Net position</span><span><i class="lg-bar lg-g"></i>Gross long</span><span><i class="lg-bar lg-r"></i>Gross short (shown negative)</span><span><i class="lg-dash"></i>Historical max</span>`}</div>`}
+    ${printPlain?'':toggle('cftc-mode', [['contracts','Contracts'], ['pct','% OI'], ['chg','Net chg']], chartMode)}
+    ${embed||printPlain?'':toggle('cftc-years', [[1,'1Y'], [2,'2Y'], [5,'5Y'], [10,'10Y']], chartYears)}
+    ${embed||printPlain?'':`<div class="cftc-legend">${chartMode === 'chg' ? '<span><i class="lg-bar lg-g"></i>Net buying (net position up on the week)</span><span><i class="lg-bar lg-r"></i>Net selling (net position down)</span>' : `<span><i class="lg-line"></i>Net position</span><span><i class="lg-bar lg-g"></i>Gross long</span><span><i class="lg-bar lg-r"></i>Gross short (shown negative)</span><span><i class="lg-dash"></i>Historical max</span>`}</div>`}
   </div>`;
   if(chartMode === 'chg'){ renderCftcChangeChart(box, html, full, cutIso, idx, list, chartYears, chartH); return; }
   if(pts.length < 2){
@@ -3050,7 +3070,9 @@ function buildCftcPrint(){
       if(CFTC_PRINT_SKIP_CODES.includes(entry.code)) return;
       const hist = (CFTC_DATA.codes && CFTC_DATA.codes[entry.code]) ? CFTC_DATA.codes[entry.code].history : null;
       const m = computeLatestMetrics(entry, hist);
-      html += `<tr><td>${entry.label}</td>`;
+      html += m
+        ? `<tr class="cftc-print-row" data-code="${entry.code}" title="Click to chart"><td>${entry.label}</td>`
+        : `<tr><td>${entry.label}</td>`;
       if(!m){
         html += `<td colspan="6">${na()}</td></tr>`;
         return;
@@ -3060,7 +3082,7 @@ function buildCftcPrint(){
       html += `<td>${cftcFmt(m.oi)}</td><td>${cftcSignedNum(m.oiChg)}</td></tr>`;
     });
   });
-  html += `</tbody></table></div>`;
+  html += `</tbody></table><div id="cftc-chart"></div></div>`;
   return html;
 }
 function renderCftc(){
@@ -3071,7 +3093,11 @@ function renderCftc(){
   const cftcMeta = document.getElementById('cftc-meta');
   if(cftcMeta) cftcMeta.innerHTML = cftcStampHtml();
   if(cftcPrint){
+    const printList = cftcPrintProductList();
+    if(!printList.some(e=>e.code === cftcSelected)) cftcSelected = printList.length ? printList[0].code : null;
     root.insertAdjacentHTML('beforeend', buildCftcPrint());
+    root.querySelectorAll('tr.cftc-print-row').forEach(tr=>tr.addEventListener('click', ()=>cftcPrintSelect(tr.dataset.code)));
+    renderCftcChart();
     return;
   }
   const list = cftcProductList();
