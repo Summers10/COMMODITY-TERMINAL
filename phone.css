@@ -1,0 +1,284 @@
+/* Phone layout. Desktop rules stay in index.html and apply above this width. */
+@media (max-width: 767px) {
+  html, body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  body {
+    font-size: 15px;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  #pw-gate {
+    padding: 16px;
+    padding-top: calc(16px + env(safe-area-inset-top));
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    background: #111418;
+    color: #e6eaf0;
+  }
+  #pw-gate .pw-card {
+    width: min(100%, 340px);
+    padding: 22px 16px;
+    background: #181c22;
+    border-color: #282f3a;
+  }
+  #pw-gate .pw-title {
+    font-size: 15px;
+    letter-spacing: .08em;
+    color: #f5a623;
+  }
+  #pw-input {
+    width: 100%;
+    max-width: 240px;
+    min-height: 44px;
+    font-size: 16px;
+    background: #111418;
+    color: #e6eaf0;
+    border-color: #282f3a;
+  }
+  #pw-gate .pw-enter {
+    min-height: 44px;
+    min-width: 120px;
+    background: #f5a623;
+    color: #000;
+  }
+
+  #site-header {
+    padding: 10px 12px;
+    padding-top: calc(10px + env(safe-area-inset-top));
+  }
+  #site-header h1 {
+    font-size: 14px;
+    letter-spacing: .08em;
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  #page-tabs {
+    flex-wrap: wrap;
+    padding: 0 4px 4px;
+  }
+  #page-tabs > div {
+    margin-left: 0 !important;
+    padding: 4px 8px 8px !important;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .page-tab {
+    min-height: 44px;
+    padding: 12px 10px !important;
+    font-size: 13px;
+  }
+  .theme-switch { min-height: 44px; }
+  .global-theme-btn {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+
+  .page-topbar {
+    height: auto;
+    min-height: 48px;
+    max-height: none;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 8px;
+    padding: 8px 12px;
+    align-items: stretch;
+  }
+  .page-topbar h1 {
+    font-size: 15px;
+    letter-spacing: .08em;
+    white-space: normal;
+    width: 100%;
+  }
+  .page-stamp {
+    margin-left: 0;
+    white-space: normal;
+    width: 100%;
+    max-width: 100%;
+    font-size: 12px;
+    overflow: visible;
+    text-overflow: unset;
+  }
+  #cftc-topbar,
+  #summary-topbar,
+  #topbar {
+    overflow: visible;
+  }
+  .print-toggle {
+    margin-left: 0;
+    min-height: 44px;
+    padding: 8px 0;
+  }
+
+  #topbar #comm-toggle {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    max-width: 100%;
+    width: 100%;
+  }
+  #topbar #comm-toggle .tbtn,
+  .tbtn {
+    min-height: 44px;
+    height: auto;
+    line-height: 1.2;
+    padding: 10px 10px;
+    white-space: normal;
+  }
+  .toggle {
+    flex-wrap: wrap;
+    max-width: 100%;
+    overflow: visible;
+    height: auto !important;
+  }
+  #balance-toggle,
+  .bal-panel > .panel-hdr .toggle {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  #root,
+  #cftc-root,
+  #summary-root,
+  #seasonals-root {
+    padding: 12px !important;
+    max-width: 100% !important;
+  }
+
+  .sec-hdr {
+    flex-wrap: wrap;
+    gap: 8px;
+    letter-spacing: .08em;
+    font-size: 13px;
+  }
+  .sec-hdr-end,
+  .hdr-end {
+    margin-left: 0;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 100%;
+    justify-content: flex-start;
+  }
+  .sec-hdr .asof,
+  .hdr-end .asof {
+    white-space: normal;
+  }
+  .panel-hdr {
+    flex-wrap: wrap;
+    height: auto !important;
+    min-height: 40px;
+    max-height: none !important;
+    padding: 8px 10px;
+  }
+  .panel-title,
+  .panel-sub,
+  .asof {
+    white-space: normal;
+  }
+  #sd-unit-slot,
+  #unit-toggle {
+    flex-wrap: wrap;
+  }
+  #conv-label { white-space: normal; }
+
+  .prov-card {
+    max-width: calc(100vw - 24px);
+    right: 0;
+    left: auto;
+  }
+
+  .term-table,
+  .term-table th,
+  .term-table td,
+  .na {
+    font-size: 11px;
+  }
+  .bal-table th,
+  .bal-table td,
+  .oil-table th,
+  .oil-table td,
+  .summary-table th,
+  .summary-table td,
+  .weather-table th,
+  .weather-table td,
+  .cal-table th,
+  .cal-table td,
+  .cftc-table th,
+  .cftc-table td,
+  .exp-table th,
+  .exp-table td,
+  .seas-table th,
+  .seas-table td,
+  .cftc-print-table th,
+  .cftc-print-table td {
+    padding: 4px 2px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .cftc-table td,
+  .cftc-print-table td,
+  .cftc-print-table th {
+    white-space: normal;
+  }
+  .bal-table td:not(:first-child),
+  .bal-table th:not(:first-child),
+  .oil-table td:not(:first-child),
+  .oil-table th:not(:first-child) {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .phone-hide { display: none !important; }
+
+  .cftc-chart-hdr,
+  .cftc-chart-title,
+  .cftc-legend,
+  .livestock-chart-tools,
+  .cof-legend {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .cftc-chart-name {
+    min-width: 0 !important;
+    white-space: normal;
+    width: auto;
+    max-width: 100%;
+  }
+  .cftc-chart-title small { white-space: normal; }
+  #cftc-chart,
+  #cftc-chart svg,
+  #en-chart,
+  #en-chart svg,
+  .flow-chart,
+  .flow-chart svg,
+  .cof-chart,
+  .cof-chart svg,
+  .cot-embed svg {
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+  }
+  .demand-panel .flow-chart { height: 220px; }
+
+  .cftc-print {
+    width: 100%;
+    max-width: 100%;
+  }
+  .cftc-print-title,
+  .cftc-print-sub {
+    white-space: normal;
+  }
+
+  #origin-toggle,
+  #wheat-class-toggle {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  img, svg, table, .panel, .tbl-wrap {
+    max-width: 100%;
+  }
+}

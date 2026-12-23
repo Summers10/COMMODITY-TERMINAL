@@ -27,8 +27,9 @@ jobs:
       - uses: actions/checkout@v7
       - name: Stage site
         run: |
-          mkdir -p _site/js _site/data/history
-          cp index.html terminal-tables.css _site/
+          mkdir -p _site/js _site/data/history _site/icons
+          cp index.html terminal-tables.css phone.css phone.js manifest.webmanifest apple-touch-icon.png favicon-32.png _site/
+          cp -a icons/. _site/icons/
           cp -a js/. _site/js/
           cp -a data/. _site/data/
       - uses: actions/upload-pages-artifact@v5

@@ -2,10 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WINNIPEG COMMODITY TRADING">
+<meta name="mobile-web-app-capable" content="yes">
 <title>WINNIPEG COMMODITY TRADING</title>
 <style>html{background:#111418}</style>
 <link rel="stylesheet" href="terminal-tables.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%239a5b00'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{height:100%;overflow-x:clip;max-width:100%;background:#111418}
@@ -4330,6 +4339,7 @@ function renderMealInto(root){
 <script src="js/desk.js"></script>
 <script src="js/energy.js"></script>
 <script src="js/cattle.js"></script>
+<script src="phone.js"></script>
 <script>
 function openPage(page, comm){
   if(page==='exports') page = 'usda';
@@ -4391,5 +4401,6 @@ tr.xsub td{font-weight:500;color:var(--text2)}
 tr.xsub td:first-child{padding-left:16px;font-weight:500}
 #origin-toggle{margin:8px 0 10px}
 </style>
+<link rel="stylesheet" href="phone.css">
 </body>
 </html>
