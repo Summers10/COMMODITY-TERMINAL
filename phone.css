@@ -456,6 +456,11 @@
   #spreads-root .spreads-curve .curve-x {
     font-size: 17px;
   }
+  #spreads-root .spreads-curve svg[data-compact="1"] .curve-y,
+  #spreads-root .spreads-curve svg[data-compact="1"] .curve-axis,
+  #spreads-root .spreads-curve svg[data-compact="1"] .curve-x {
+    font-size: 11px;
+  }
   #cftc-chart,
   #cftc-chart svg,
   .spreads-curve,

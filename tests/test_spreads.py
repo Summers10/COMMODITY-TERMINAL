@@ -430,6 +430,14 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             })""")
             assert phone_headers == ["Spread", "Value", "Day", "Week", "Carry", "% carry", "/mo"]
             assert page.evaluate("() => document.documentElement.scrollWidth") <= 391
+            page.wait_for_timeout(700)
+            label_h = page.locator("#spreads-root .curve-y").first.bounding_box()["height"]
+            axis_w = page.locator("#spreads-root .curve-axis").bounding_box()["width"]
+            assert 10 <= label_h <= 12.5
+            assert 10 <= axis_w <= 12.5
+            x_boxes = page.locator("#spreads-root .curve-x").evaluate_all("els => els.map(el => { const r = el.getBoundingClientRect(); return {left: r.left, right: r.right}; })")
+            assert all(x_boxes[i]["left"] >= x_boxes[i-1]["right"] - 1 for i in range(1, len(x_boxes)))
+            assert page.locator("#spreads-root .spreads-curve svg").get_attribute("data-compact") == "1"
             assert page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").count() == 7
             page.locator('button.page-tab[data-page=cftc]').click()
             page.wait_for_selector("#cftc-print")

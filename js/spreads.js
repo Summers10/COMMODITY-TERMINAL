@@ -253,17 +253,21 @@ function drawCurveChart(box, market){
   }
   let lo = Math.min(...values), hi = Math.max(...values);
   const pad = (hi-lo)*0.08 || 1; lo -= pad; hi += pad;
-  const W = 1300, H = 300, M = {l:78, r:24, t:18, b:50};
+  const compact = box.clientWidth > 0 && box.clientWidth < 520;
+  const W = compact ? 390 : 1300;
+  const H = compact ? 220 : 300;
+  const M = compact ? {l:56, r:12, t:14, b:32} : {l:78, r:24, t:18, b:50};
   const plotW = W-M.l-M.r, plotH = H-M.t-M.b;
   const x = i => M.l + (contracts.length===1 ? plotW/2 : i/(contracts.length-1)*plotW);
   const y = v => M.t + (hi-v)/(hi-lo)*plotH;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escAttr(market.label+' forward curve, difference from the front month')}">`;
-  svg += `<text class="curve-axis" x="16" y="${(M.t+plotH/2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 16 ${(M.t+plotH/2).toFixed(1)})">vs front</text>`;
+  const axisX = compact ? 12 : 16;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" data-compact="${compact?1:0}" role="img" aria-label="${escAttr(market.label+' forward curve, difference from the front month')}">`;
+  svg += `<text class="curve-axis" x="${axisX}" y="${(M.t+plotH/2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 ${axisX} ${(M.t+plotH/2).toFixed(1)})">vs front</text>`;
   for(let i=0;i<=4;i++){
     const v = lo + (hi-lo)*i/4;
     const yy = y(v);
     svg += `<line x1="${M.l}" x2="${W-M.r}" y1="${yy}" y2="${yy}" stroke="var(--border)" />`;
-    svg += `<text class="curve-y" x="${M.l-8}" y="${yy+4}" text-anchor="end">${v.toFixed(1)}</text>`;
+    svg += `<text class="curve-y" x="${M.l-(compact?6:8)}" y="${yy+4}" text-anchor="end">${v.toFixed(1)}</text>`;
   }
   series.forEach(item=>{
     let d = '';
@@ -275,9 +279,13 @@ function drawCurveChart(box, market){
     });
     if(d) svg += `<path d="${d.trim()}" fill="none" stroke="${item[2]}" stroke-width="${item[0]==='today'?2.4:1.6}"/>`;
   });
+  const labelStep = Math.ceil(contracts.length/(compact?4:8));
   contracts.forEach((c,i)=>{
-    if(i%Math.ceil(contracts.length/8)!==0 && i!==contracts.length-1) return;
-    svg += `<text class="curve-x" x="${x(i)}" y="${H-18}" text-anchor="middle">${escHtml(c.label)}</text>`;
+    const last = i===contracts.length-1;
+    if(i%labelStep!==0 && !last) return;
+    if(compact && !last && contracts.length-1-i < labelStep) return;
+    const anchor = compact && i===0 ? 'start' : (compact && last ? 'end' : 'middle');
+    svg += `<text class="curve-x" x="${x(i)}" y="${H-(compact?10:18)}" text-anchor="${anchor}">${escHtml(c.label)}</text>`;
   });
   svg += `</svg>`;
   box.innerHTML = html + `<div class="flow-chart spreads-curve">${svg}</div>`;
@@ -340,6 +348,14 @@ function fitSpreadsBlock(){
   const calendarNeed = spreadsOneLineWidth(root.querySelector('.panel-hdr'));
   if(titleNeed <= width && calendarNeed <= width) root.classList.add('spreads-hdr-line');
   root.style.setProperty('--spreads-block', width+'px');
+  const box = document.getElementById('spreads-curve-box');
+  const svg = box && box.querySelector('svg');
+  const compact = !!(box && box.clientWidth > 0 && box.clientWidth < 520);
+  const drawn = svg && svg.getAttribute('data-compact') === '1';
+  if(box && svg && compact !== drawn){
+    const market = spreadsMarketDoc();
+    if(market) drawCurveChart(box, market);
+  }
 }
 function spreadsOneLineWidth(el){
   const clone = el.cloneNode(true);
