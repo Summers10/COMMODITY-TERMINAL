@@ -255,7 +255,7 @@ function drawCurveChart(box, market){
   const pad = (hi-lo)*0.08 || 1; lo -= pad; hi += pad;
   const compact = box.clientWidth > 0 && box.clientWidth < 520;
   const W = compact ? 390 : 1300;
-  const H = compact ? 220 : 300;
+  const H = compact ? 280 : 384;
   const M = compact ? {l:56, r:12, t:14, b:32} : {l:78, r:24, t:18, b:50};
   const plotW = W-M.l-M.r, plotH = H-M.t-M.b;
   const x = i => M.l + (contracts.length===1 ? plotW/2 : i/(contracts.length-1)*plotW);

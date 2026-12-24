@@ -324,6 +324,8 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             sec_box = sec.bounding_box()
             assert abs(table_box["width"] - panel_box["width"]) <= 2
             assert abs(table_box["width"] - curve_box["width"]) <= 2
+            assert page.locator("#spreads-root .spreads-curve svg").get_attribute("viewBox") == "0 0 1300 384"
+            assert 200 <= curve_box["height"] <= 225
             assert abs(table_box["width"] - sec_box["width"]) <= 2
             assert table_box["width"] < root_box["width"] - 40
             assert 715 <= table_box["width"] <= 725
@@ -417,7 +419,12 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             }""")
             assert shape["shifted"] is False
             assert shape["first"][0] == 0
-            assert abs(shape["first"][1] - (458.5 - 447.25)) < 1e-9
+            corn_prices = page.evaluate("""() => {
+              const market = SPREADS.markets.corn;
+              const contracts = curveContracts(market);
+              return contracts.slice(0, 2).map(c => market.curves.today.prices[c.key]);
+            }""")
+            assert abs(shape["first"][1] - (corn_prices[1] - corn_prices[0])) < 1e-9
             assert page.locator("#spreads-print").count() == 0
             assert page.locator("#spreads-page .print-toggle").count() == 0
             assert "print view" not in page.locator("#spreads-page").inner_text().lower()
@@ -438,6 +445,9 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             x_boxes = page.locator("#spreads-root .curve-x").evaluate_all("els => els.map(el => { const r = el.getBoundingClientRect(); return {left: r.left, right: r.right}; })")
             assert all(x_boxes[i]["left"] >= x_boxes[i-1]["right"] - 1 for i in range(1, len(x_boxes)))
             assert page.locator("#spreads-root .spreads-curve svg").get_attribute("data-compact") == "1"
+            assert page.locator("#spreads-root .spreads-curve svg").get_attribute("viewBox") == "0 0 390 280"
+            phone_curve = page.locator("#spreads-root .spreads-curve").bounding_box()
+            assert 255 <= phone_curve["height"] <= 280
             assert page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").count() == 7
             page.locator('button.page-tab[data-page=cftc]').click()
             page.wait_for_selector("#cftc-print")
