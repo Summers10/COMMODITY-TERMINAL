@@ -7,6 +7,9 @@ let spreadsChartId = null;
 const SPREAD_ORDER = ['canola','corn','soybeans','chicago_wheat','kc_wheat','minneapolis_wheat','soybean_meal','soybean_oil','oats'];
 /* Restore the canola spread chart by setting this to true. The draw logic stays in drawSpreadChart. */
 const SHOW_CANOLA_SPREAD_CHART = false;
+const SPREADS_PHONE = '(max-width: 767px), (max-width: 950px) and (max-height: 500px)';
+/* Desktop split chart is one size for every commodity: canola calendar table plus its section header. */
+const SPREADS_CURVE_DESKTOP = {w: 580, h: 345};
 const SPREAD_SHORT = {
   canola: 'Canola',
   corn: 'Corn',
@@ -127,8 +130,9 @@ function spreadDayTip(row, text, extraClass){
   const items = carryDaysTip(row).map(t=>`<li>${escHtml(t)}</li>`).join('');
   return `<span class="spreads-daytip${extraClass||''}" tabindex="0">${text}<span class="prov-card" role="tooltip"><ul>${items}</ul></span></span>`;
 }
-function spreadTable(market, kind, title){
-  const rows = (market.spreads||[]).filter(r=>r.kind===kind);
+function spreadTable(market, kind, title, limit){
+  let rows = (market.spreads||[]).filter(r=>r.kind===kind);
+  if(limit!=null) rows = rows.slice(0, limit);
   let html = `<table class="term-table bal-table spreads-table"><thead><tr><th>Spread</th><th>Value</th><th>Day</th><th>Week</th><th>Full carry</th><th>% carry ${provMark([CARRY_NOTE], null, '')}</th><th>Per month</th></tr></thead><tbody>`;
   if(!rows.length){
     html += `<tr><td colspan="7">${na()}</td></tr>`;
@@ -254,14 +258,15 @@ function drawCurveChart(box, market){
   }
   let lo = Math.min(...values), hi = Math.max(...values);
   const pad = (hi-lo)*0.08 || 1; lo -= pad; hi += pad;
-  const compact = box.clientWidth > 0 && box.clientWidth < 520;
-  const W = compact ? 390 : 1300;
-  const H = compact ? 280 : 384;
-  const M = compact ? {l:56, r:12, t:14, b:32} : {l:78, r:24, t:18, b:50};
+  const split = spreadsDesktopSplit();
+  const compact = !split && box.clientWidth > 0 && box.clientWidth < 520;
+  const W = compact ? 390 : (split ? SPREADS_CURVE_DESKTOP.w : 1300);
+  const H = compact ? 280 : (split ? SPREADS_CURVE_DESKTOP.h : 384);
+  const M = compact ? {l:56, r:12, t:14, b:32} : (split ? {l:78, r:28, t:16, b:40} : {l:78, r:24, t:18, b:50});
   const plotW = W-M.l-M.r, plotH = H-M.t-M.b;
   const x = i => M.l + (contracts.length===1 ? plotW/2 : i/(contracts.length-1)*plotW);
   const y = v => M.t + (hi-v)/(hi-lo)*plotH;
-  const axisX = compact ? 12 : 16;
+  const axisX = compact ? 12 : (split ? 12 : 16);
   let svg = `<svg viewBox="0 0 ${W} ${H}" data-compact="${compact?1:0}" role="img" aria-label="${escAttr(market.label+' forward curve, difference from the front month')}">`;
   svg += `<text class="curve-axis" x="${axisX}" y="${(M.t+plotH/2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 ${axisX} ${(M.t+plotH/2).toFixed(1)})">vs front</text>`;
   for(let i=0;i<=4;i++){
@@ -280,13 +285,21 @@ function drawCurveChart(box, market){
     });
     if(d) svg += `<path d="${d.trim()}" fill="none" stroke="${item[2]}" stroke-width="${item[0]==='today'?2.4:1.6}"/>`;
   });
-  const labelStep = Math.ceil(contracts.length/(compact?4:8));
+  const labelStep = Math.ceil(contracts.length/(compact?4:(split?6:8)));
+  const lastIndex = contracts.length-1;
+  const labelPx = label => String(label).length * (split ? 7.4 : 7.2);
   contracts.forEach((c,i)=>{
-    const last = i===contracts.length-1;
+    const last = i===lastIndex;
     if(i%labelStep!==0 && !last) return;
-    if(compact && !last && contracts.length-1-i < labelStep) return;
-    const anchor = compact && i===0 ? 'start' : (compact && last ? 'end' : 'middle');
-    svg += `<text class="curve-x" x="${x(i)}" y="${H-(compact?10:18)}" text-anchor="${anchor}">${escHtml(c.label)}</text>`;
+    if(compact && !last && lastIndex-i < labelStep) return;
+    if(split && !last){
+      const gap = x(lastIndex) - x(i);
+      const need = labelPx(c.label)/2 + labelPx(contracts[lastIndex].label) + 8;
+      if(gap < need) return;
+    }
+    const edge = compact || split || spreadsPhoneLayout();
+    const anchor = edge && i===0 ? 'start' : (edge && last ? 'end' : 'middle');
+    svg += `<text class="curve-x" x="${x(i)}" y="${H-(compact?10:(split?16:18))}" text-anchor="${anchor}">${escHtml(c.label)}</text>`;
   });
   svg += `</svg>`;
   box.innerHTML = html + `<div class="flow-chart spreads-curve">${svg}</div>`;
@@ -320,13 +333,16 @@ function renderSpreads(){
   const toggle = document.getElementById('spreads-toggle');
   if(toggle) toggle.outerHTML = spreadsToggle();
   let html = `<div class="sec-hdr"><span class="sec-title">${escHtml(market.label)}</span><span class="sec-hdr-end">${provMark(spreadsProv(market), null, spreadsAsof(market))}</span><span class="spreads-rates">${escHtml(spreadsRateLine(market))}</span></div>`;
+  html += `<div class="spreads-split">`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Calendar spreads</span><span class="panel-sub">Nearby minus deferred</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div>`;
   html += spreadTable(market, 'calendar', 'Consecutive months') + `</div>`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Forward curve</span><span class="panel-sub">${escHtml(market.unit)}</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div><div id="spreads-curve-box"></div></div>`;
+  html += `</div>`;
   if(SHOW_CANOLA_SPREAD_CHART && market.id==='canola'){
     html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Canola spread chart</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div><div id="spreads-chart-box"></div></div>`;
   }
   root.innerHTML = html;
+  root.classList.toggle('spreads-split-on', spreadsDesktopSplit());
   drawCurveChart(document.getElementById('spreads-curve-box'), market);
   if(SHOW_CANOLA_SPREAD_CHART && market.id==='canola') drawSpreadChart(document.getElementById('spreads-chart-box'), market);
   wireSpreads();
@@ -336,24 +352,44 @@ function renderSpreads(){
   setTimeout(fitSpreadsBlock, 280);
   setTimeout(fitSpreadsBlock, 620);
 }
+function spreadsPhoneLayout(){
+  return window.matchMedia(SPREADS_PHONE).matches;
+}
+function spreadsDesktopSplit(){
+  return window.innerWidth >= 1100 && !spreadsPhoneLayout();
+}
+function spreadsCurveViewBox(box){
+  const split = spreadsDesktopSplit();
+  const compact = !split && !!(box && box.clientWidth > 0 && box.clientWidth < 520);
+  if(compact) return '0 0 390 280';
+  if(split) return '0 0 '+SPREADS_CURVE_DESKTOP.w+' '+SPREADS_CURVE_DESKTOP.h;
+  return '0 0 1300 384';
+}
 function fitSpreadsBlock(){
   const root = document.getElementById('spreads-root');
   if(!root) return;
   const table = root.querySelector('table.spreads-table');
   if(!table) return;
+  const split = spreadsDesktopSplit();
+  root.classList.toggle('spreads-split-on', split);
   root.classList.remove('spreads-hdr-line');
   const style = getComputedStyle(root);
   const max = Math.floor(root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
-  const width = Math.min(720, max || 720);
+  const width = split ? max : Math.min(720, max || 720);
   const titleNeed = spreadsOneLineWidth(root.querySelector('.sec-hdr .sec-title')) + spreadsOneLineWidth(root.querySelector('.sec-hdr .sec-hdr-end')) + 24;
-  const calendarNeed = spreadsOneLineWidth(root.querySelector('.panel-hdr'));
-  if(titleNeed <= width && calendarNeed <= width) root.classList.add('spreads-hdr-line');
+  const calendarHdr = root.querySelector('.spreads-split .panel-hdr');
+  const curveHdr = root.querySelectorAll('.spreads-split .panel-hdr')[1];
+  const calendarNeed = spreadsOneLineWidth(calendarHdr);
+  const curveNeed = curveHdr ? spreadsOneLineWidth(curveHdr) : 0;
+  const calendarCol = split && calendarHdr ? calendarHdr.getBoundingClientRect().width : width;
+  const curveCol = split && curveHdr ? curveHdr.getBoundingClientRect().width : width;
+  if(titleNeed <= width && calendarNeed <= calendarCol && curveNeed <= curveCol) root.classList.add('spreads-hdr-line');
   root.style.setProperty('--spreads-block', width+'px');
   const box = document.getElementById('spreads-curve-box');
   const svg = box && box.querySelector('svg');
-  const compact = !!(box && box.clientWidth > 0 && box.clientWidth < 520);
-  const drawn = svg && svg.getAttribute('data-compact') === '1';
-  if(box && svg && compact !== drawn){
+  const compact = !split && !!(box && box.clientWidth > 0 && box.clientWidth < 520);
+  const drawnCompact = svg && svg.getAttribute('data-compact') === '1';
+  if(box && svg && (svg.getAttribute('viewBox') !== spreadsCurveViewBox(box) || compact !== drawnCompact)){
     const market = spreadsMarketDoc();
     if(market) drawCurveChart(box, market);
   }
@@ -402,10 +438,46 @@ function wireSpreads(){
     });
   });
 }
+const FUNDAMENTALS_SPREADS = {
+  'Rapeseed/Canola': 'canola',
+  Corn: 'corn',
+  Soybeans: 'soybeans',
+  Oats: 'oats',
+  Meal: 'soybean_meal',
+  Vegoils: 'soybean_oil'
+};
+function wheatSpreadMarketId(){
+  if(typeof usWheatClass==='undefined' || !usWheatClass) return 'chicago_wheat';
+  const key = String(typeof wheatClassPick==='undefined' ? '' : wheatClassPick);
+  if(/soft red winter|\bSRW\b/i.test(key)) return 'chicago_wheat';
+  if(/hard red winter|\bHRW\b/i.test(key)) return 'kc_wheat';
+  if(/hard red spring|\bHRS\b/i.test(key)) return 'minneapolis_wheat';
+  return null;
+}
+function fundamentalsSpreadMarketId(comm){
+  if(comm==='Wheat') return wheatSpreadMarketId();
+  return FUNDAMENTALS_SPREADS[comm] || null;
+}
+function fundamentalsSpreadMarket(comm){
+  const id = fundamentalsSpreadMarketId(comm);
+  if(!id || !SPREADS || !SPREADS.markets) return null;
+  const market = SPREADS.markets[id];
+  if(!market || !(market.spreads||[]).some(r=>r && r.kind==='calendar')) return null;
+  return market;
+}
+function fundamentalsSpreadsHtml(comm){
+  const market = fundamentalsSpreadMarket(comm);
+  if(!market) return `<p class="legend-line">${typeof na==='function'?na():'—'}</p>`;
+  return `<div class="tbl-wrap">${spreadTable(market, 'calendar', 'Calendar spreads', 2)}</div>`;
+}
+function loadSpreadsData(done){
+  if(SPREADS){ if(done) done(); return; }
+  fetch('data/spreads.json').then(r=>r.ok?r.json():null).then(d=>{ SPREADS = d; if(done) done(); }).catch(()=>{ if(done) done(); });
+}
 function ensureSpreads(){
   const draw = ()=>renderSpreads();
   if(SPREADS){ draw(); return; }
-  fetch('data/spreads.json').then(r=>r.ok?r.json():null).then(d=>{ SPREADS = d; draw(); }).catch(()=>draw());
+  loadSpreadsData(draw);
 }
 window.addEventListener('resize', ()=>{
   const page = document.getElementById('spreads-page');

@@ -28,7 +28,8 @@ def test_page_headers_share_one_fixed_height():
 def test_data_tab_sits_left_of_the_theme_toggle():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     tabs = page.split('id="page-tabs"', 1)[1].split("</div>", 2)[0]
-    assert tabs.find("CFTC REPORT") < tabs.find("SPREADS")
+    assert tabs.find("Positioning") < tabs.find("SPREADS")
+    assert "CFTC REPORT" not in tabs
     assert tabs.find("SPREADS") < tabs.find("DATA")
     assert tabs.find("DATA") < tabs.find("global-theme-btn")
     left = page.split('id="page-tabs"', 1)[1].split("margin-left:auto", 1)[0]

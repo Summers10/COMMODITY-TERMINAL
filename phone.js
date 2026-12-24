@@ -1,4 +1,4 @@
-/* Phone tables keep every desktop column. Wide tables stack instead of dropping values. */
+/* Phone tables keep every desktop column. Wide tables scroll sideways with the first column held in place. */
 (function(){
   const PHONE = '(max-width: 767px), (max-width: 950px) and (max-height: 500px)';
   const SHORT = {
@@ -11,23 +11,16 @@
     'Domestic YoY': 'Dom YoY',
     'Exporters YoY': 'Exp YoY',
     'Total Commit. YoY': 'Cmt YoY',
-    'Net position': 'Net',
-    'Change in net': 'Chg net',
-    'Gross long': 'Long',
-    'Gross short': 'Short',
-    'Open interest': 'OI',
-    'OI change': 'OI chg',
     'Year ago': 'Yr ago',
     '5-yr avg': '5yr',
     'vs 5-yr': 'vs 5y',
     '% of yr ago': '% yr',
     'Week ending': 'Week',
     'Full carry': 'Carry',
-    '% carry': '% fc',
+    '% carry': '% carry',
     'Per month': '/mo',
     'Source date': 'Src date'
   };
-  const NUM = /^[+\-−]?\d{1,3}(?:,\d{3})+(?:\.\d+)?[%*]?$/;
 
   function isPhone(){
     return window.matchMedia(PHONE).matches;
@@ -57,22 +50,29 @@
         c += cs;
       });
     });
-    const labels = grid.length ? grid[grid.length-1].slice() : [];
-    const counts = {};
-    labels.forEach(lab=>{ counts[lab] = (counts[lab]||0) + 1; });
-    return labels.map((lab, i)=>{
-      if(!lab || counts[lab] < 2) return lab;
-      for(let j=i-1;j>=0;j--){
-        if(labels[j] && labels[j] !== lab) return labels[j] + ' ' + lab;
-      }
-      return lab;
-    });
+    return grid.length ? grid[grid.length-1].slice() : [];
+  }
+
+  function scrollHost(table){
+    return table.closest('.tbl-wrap') || table.parentElement;
+  }
+
+  function clearHint(host){
+    if(!host) return;
+    const hint = host.nextElementSibling;
+    if(hint && hint.classList.contains('phone-scroll-hint')) hint.remove();
+  }
+
+  function restoreNumber(cell){
+    const saved = cell.getAttribute('data-phone-num');
+    const textNode = [...cell.childNodes].find(n=>n.nodeType===3);
+    if(textNode) textNode.textContent = saved;
+    else cell.textContent = saved;
+    cell.removeAttribute('data-phone-num');
   }
 
   function restore(table){
-    table.classList.remove('phone-stack');
-    table.classList.remove('phone-tight');
-    table.classList.remove('spreads-fit');
+    table.classList.remove('phone-stack', 'phone-wide', 'phone-fit', 'phone-fresh', 'spreads-fit');
     table.querySelectorAll('[data-phone-label]').forEach(cell=>cell.removeAttribute('data-phone-label'));
     table.querySelectorAll('[data-phone-full]').forEach(cell=>{
       cell.textContent = cell.getAttribute('data-phone-full');
@@ -85,23 +85,33 @@
       else col.removeAttribute('style');
       col.removeAttribute('data-phone-col');
     });
+    const host = scrollHost(table);
+    if(host){
+      host.classList.remove('phone-scroll', 'phone-scroll-more');
+      clearHint(host);
+    }
   }
 
-  function restoreNumber(cell){
-    const saved = cell.getAttribute('data-phone-num');
-    const textNode = [...cell.childNodes].find(n=>n.nodeType===3);
-    if(textNode) textNode.textContent = saved;
-    else cell.textContent = saved;
-    cell.removeAttribute('data-phone-num');
+  function labelCells(table){
+    const labels = headerGrid(table);
+    [...table.tBodies].forEach(tb=>{
+      [...tb.rows].forEach(tr=>{
+        let c = 0;
+        [...tr.cells].forEach(cell=>{
+          const cs = cell.colSpan || 1;
+          if(cs===1 && labels[c]) cell.setAttribute('data-phone-label', labels[c]);
+          c += cs;
+        });
+      });
+    });
   }
 
   function shortenHeaders(table){
     if(!table.tHead) return;
-    if(table.classList.contains('spreads-table')) return;
     [...table.tHead.rows].forEach(tr=>{
       [...tr.cells].forEach(cell=>{
         if(cell.children.length) return;
-        const full = cell.textContent.trim();
+        const full = cell.getAttribute('data-phone-full') || cell.textContent.trim();
         const short = SHORT[full];
         if(!short || short===full) return;
         cell.setAttribute('data-phone-full', full);
@@ -125,93 +135,101 @@
     });
   }
 
-  function restoreNumbers(table){
-    table.querySelectorAll('[data-phone-num]').forEach(restoreNumber);
-  }
-
-  function labelCells(table){
-    const labels = headerGrid(table);
-    [...table.tBodies].forEach(tb=>{
-      [...tb.rows].forEach(tr=>{
-        let c = 0;
-        [...tr.cells].forEach(cell=>{
-          const cs = cell.colSpan || 1;
-          if(cs===1 && labels[c]) cell.setAttribute('data-phone-label', labels[c]);
-          c += cs;
-        });
-      });
-    });
-  }
-
-  function shareLastColumn(table){
+  function setColWidths(table, widths){
     const cols = [...table.querySelectorAll('colgroup col')];
-    if(cols.length < 3) return false;
-    cols.forEach(col=>{
+    if(cols.length !== widths.length) return false;
+    cols.forEach((col, i)=>{
       if(!col.hasAttribute('data-phone-col')) col.setAttribute('data-phone-col', col.getAttribute('style') || '');
+      col.style.width = widths[i];
     });
-    const first = parseFloat(cols[0].style.width) || 24;
-    const last = parseFloat(cols[cols.length-1].style.width) || 8;
-    cols[0].style.width = Math.max(18, first - 4) + '%';
-    cols[cols.length-1].style.width = (last + 4) + '%';
     return true;
   }
 
-  function bodyOverflows(table){
-    if(table.clientWidth < 8) return true;
+  function fitColumns(table){
+    const cols = [...table.querySelectorAll('colgroup col')];
+    if(table.classList.contains('bal-table') && cols.length===9){
+      return setColWidths(table, ['16%','10.6%','10.6%','10.6%','10.6%','10.6%','10.6%','12.2%','12.2%']);
+    }
+    if(table.classList.contains('bal-table') && cols.length===7){
+      return setColWidths(table, ['22%','13%','11%','13%','12%','11%','18%']);
+    }
+    if(table.classList.contains('cal-table') && cols.length===13){
+      return setColWidths(table, ['12%', ...Array(12).fill('7.333%')]);
+    }
+    if(table.classList.contains('exp-table') && cols.length===7){
+      const first = table.tHead && table.tHead.rows[0] && table.tHead.rows[0].cells[0];
+      const label = first ? (first.getAttribute('data-phone-full') || first.textContent.trim()) : '';
+      if(/^Country$/i.test(label)) return setColWidths(table, ['18%','11%','13%','15%','15%','14%','14%']);
+      return setColWidths(table, ['16%','12%','13%','17%','17%','12.5%','12.5%']);
+    }
+    return false;
+  }
+
+  function tableOverflows(table){
+    const host = scrollHost(table);
+    const limit = host ? host.clientWidth : table.clientWidth;
+    if(table.scrollWidth > limit + 1) return true;
     for(const tb of table.tBodies){
       for(const tr of tb.rows){
-        const cells = [...tr.cells];
-        for(let i=1;i<cells.length;i++){
-          const cell = cells[i];
+        for(const cell of tr.cells){
           if((cell.colSpan||1)>1) continue;
           if(!cell.getClientRects().length || cell.clientWidth < 2) continue;
+          if(getComputedStyle(cell).whiteSpace !== 'nowrap') continue;
           if(cell.scrollWidth > cell.clientWidth + 1) return true;
         }
       }
     }
-    return table.scrollWidth > table.clientWidth + 1;
+    return false;
+  }
+
+  function markScroll(table){
+    const host = scrollHost(table);
+    if(!host) return;
+    table.classList.add('phone-wide');
+    host.classList.add('phone-scroll');
+    const more = host.scrollWidth > host.clientWidth + 2;
+    host.classList.toggle('phone-scroll-more', more);
+    clearHint(host);
+    if(more){
+      const hint = document.createElement('div');
+      hint.className = 'phone-scroll-hint';
+      hint.textContent = 'Swipe sideways for the other columns';
+      host.insertAdjacentElement('afterend', hint);
+    }
+  }
+
+  function columnCount(table){
+    const row = table.tHead && table.tHead.rows[table.tHead.rows.length-1];
+    if(!row) return 0;
+    return [...row.cells].reduce((n, cell)=>n + (cell.colSpan || 1), 0);
   }
 
   function applyTable(table){
     restore(table);
     if(!isPhone()) return;
-    if(!table.getClientRects().length) return;
     if(table.classList.contains('spreads-table')){
-      const parent = table.parentElement;
-      const overflows = ()=>{
-        const wide = parent && table.getBoundingClientRect().width > parent.clientWidth + 1;
-        return wide || bodyOverflows(table) || document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
-      };
-      if(overflows()){
-        table.querySelectorAll('th').forEach(cell=>{
-          if(cell.children.length) return;
-          const full = cell.textContent.trim();
-          const short = SHORT[full];
-          if(!short || short===full) return;
-          cell.setAttribute('data-phone-full', full);
-          cell.textContent = short;
-        });
-      }
-      if(overflows()) table.classList.add('spreads-fit');
+      shortenHeaders(table);
+      table.classList.add('spreads-fit');
+      const host = scrollHost(table);
+      const limit = host ? host.clientWidth : table.clientWidth;
+      if(table.scrollWidth > limit + 1 || table.getBoundingClientRect().width > limit + 1) markScroll(table);
       return;
     }
+    if(table.classList.contains('cftc-table') || table.classList.contains('cftc-print-table')){
+      labelCells(table);
+      table.classList.add('phone-stack');
+      return;
+    }
+    if(table.classList.contains('summary-table') && !table.classList.contains('sig-table') && columnCount(table)===4){
+      table.classList.add('phone-fresh');
+    }
+    table.classList.add('phone-fit');
     shortenHeaders(table);
-    labelCells(table);
-    if(!bodyOverflows(table)) return;
+    fitColumns(table);
+    if(!tableOverflows(table)) return;
     compactNumbers(table);
-    if(!bodyOverflows(table)) return;
-    table.classList.add('phone-tight');
-    if(!bodyOverflows(table)) return;
-    if(shareLastColumn(table) && !bodyOverflows(table)) return;
-    table.querySelectorAll('col[data-phone-col]').forEach(col=>{
-      const saved = col.getAttribute('data-phone-col');
-      if(saved) col.setAttribute('style', saved);
-      else col.removeAttribute('style');
-      col.removeAttribute('data-phone-col');
-    });
-    table.classList.remove('phone-tight');
-    restoreNumbers(table);
-    table.classList.add('phone-stack');
+    if(!tableOverflows(table)) return;
+    markScroll(table);
   }
 
   let applying = false;

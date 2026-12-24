@@ -164,6 +164,8 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "SHOW_CANOLA_SPREAD_CHART = false" in js
     assert "drawSpreadChart" in js
     assert "Calendar spreads" in js
+    assert "SPREADS_CURVE_DESKTOP = {w: 580, h: 345}" in js
+    assert "spreads-split" in js
     assert "ICE delivery fee schedule" in js
     assert "CBOT rule 10108" in js
     assert "CME SER 9809" in js
@@ -325,13 +327,18 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             panel_box = panel.bounding_box()
             curve_box = curve.bounding_box()
             sec_box = sec.bounding_box()
+            curve_panel = page.locator("#spreads-root .spreads-split .panel").nth(1)
+            curve_panel_box = curve_panel.bounding_box()
             assert abs(table_box["width"] - panel_box["width"]) <= 2
-            assert abs(table_box["width"] - curve_box["width"]) <= 2
-            assert page.locator("#spreads-root .spreads-curve svg").get_attribute("viewBox") == "0 0 1300 384"
-            assert 200 <= curve_box["height"] <= 225
-            assert abs(table_box["width"] - sec_box["width"]) <= 2
-            assert table_box["width"] < root_box["width"] - 40
-            assert 715 <= table_box["width"] <= 725
+            assert abs(curve_box["width"] - 580) <= 2
+            assert page.locator("#spreads-root .spreads-curve svg").get_attribute("viewBox") == "0 0 580 345"
+            assert abs(curve_box["height"] - 345) <= 2
+            assert abs(panel_box["y"] - curve_panel_box["y"]) <= 2
+            assert table_box["x"] + table_box["width"] < curve_box["x"]
+            assert abs(sec_box["width"] - root_box["width"] + 44) <= 4
+            assert table_box["width"] >= 620
+            assert curve_panel_box["width"] >= 560
+            assert page.evaluate("() => document.documentElement.scrollWidth") <= 1280
             assert page.locator("#spreads-topbar #spreads-toggle").count() == 1
             assert page.locator("#spreads-root #spreads-toggle").count() == 0
             calendar_hdr = page.locator("#spreads-root .panel-hdr").first
@@ -354,9 +361,7 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert all(row["full"].startswith("-") for row in carry_cells)
             red = next(row for row in carry_cells if float(row["pct"].replace("%", "").replace("+", "")) <= 20)
             assert float(red["pct"].replace("%", "").replace("+", "")) <= 20
-            table_mid = table_box["x"] + table_box["width"] / 2
-            root_mid = root_box["x"] + root_box["width"] / 2
-            assert abs(table_mid - root_mid) <= 3
+            assert table_box["x"] <= 30
             low = page.locator("#spreads-root td.spreads-carry-low").first
             assert low.count() == 1
             styles = low.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, shadow: s.boxShadow, color: s.color}; }")
@@ -465,6 +470,22 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             phone_curve = page.locator("#spreads-root .spreads-curve").bounding_box()
             assert 255 <= phone_curve["height"] <= 280
             assert page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").count() == 7
+            phone_table = page.locator("#spreads-root table.spreads-table").bounding_box()
+            phone_curve_box = page.locator("#spreads-root .spreads-curve").bounding_box()
+            assert phone_curve_box["y"] > phone_table["y"] + phone_table["height"] - 2
+            assert abs(phone_table["width"] - phone_curve_box["width"]) <= 3
+            page.set_viewport_size({"width": 1280, "height": 900})
+            page.wait_for_timeout(400)
+            heights = {}
+            for market_id in ("canola", "oats", "corn", "soybeans", "chicago_wheat", "kc_wheat", "minneapolis_wheat", "soybean_meal", "soybean_oil"):
+                page.locator(f'#spreads-toggle .tbtn[data-m="{market_id}"]').click()
+                page.wait_for_timeout(250)
+                box = page.locator("#spreads-root .spreads-curve").bounding_box()
+                heights[market_id] = round(box["height"])
+                assert abs(box["height"] - 345) <= 2, (market_id, box)
+                assert abs(box["width"] - 580) <= 2, (market_id, box)
+                assert page.locator("#spreads-root .spreads-curve svg").get_attribute("viewBox") == "0 0 580 345"
+            assert len(set(heights.values())) == 1
             page.locator('button.page-tab[data-page=cftc]').click()
             page.wait_for_selector("#cftc-print")
             assert page.locator("#cftc-print").inner_text().strip().lower() == "print view"
