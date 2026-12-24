@@ -157,6 +157,9 @@
       return setColWidths(table, ['12%', ...Array(12).fill('7.333%')]);
     }
     if(table.classList.contains('exp-table') && cols.length===7){
+      const first = table.tHead && table.tHead.rows[0] && table.tHead.rows[0].cells[0];
+      const label = first ? (first.getAttribute('data-phone-full') || first.textContent.trim()) : '';
+      if(/^Country$/i.test(label)) return setColWidths(table, ['18%','11%','13%','15%','15%','14%','14%']);
       return setColWidths(table, ['16%','12%','13%','17%','17%','12.5%','12.5%']);
     }
     return false;
