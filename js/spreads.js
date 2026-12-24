@@ -297,7 +297,8 @@ function drawCurveChart(box, market){
       const need = labelPx(c.label)/2 + labelPx(contracts[lastIndex].label) + 8;
       if(gap < need) return;
     }
-    const anchor = (compact || split) && i===0 ? 'start' : ((compact || split) && last ? 'end' : 'middle');
+    const edge = compact || split || spreadsPhoneLayout();
+    const anchor = edge && i===0 ? 'start' : (edge && last ? 'end' : 'middle');
     svg += `<text class="curve-x" x="${x(i)}" y="${H-(compact?10:(split?16:18))}" text-anchor="${anchor}">${escHtml(c.label)}</text>`;
   });
   svg += `</svg>`;

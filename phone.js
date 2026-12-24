@@ -2,9 +2,24 @@
 (function(){
   const PHONE = '(max-width: 767px), (max-width: 950px) and (max-height: 500px)';
   const SHORT = {
+    'Outstanding Sales': 'Outstd',
+    'Accum. Exports (YTD)': 'Exp YTD',
+    'Total Commitment': 'Commit',
+    'Accum. Exports YoY': 'Exp YoY',
+    'Total Commitment YoY': 'Cmt YoY',
+    'Net Sales (Wk)': 'Net wk',
+    'Domestic YoY': 'Dom YoY',
+    'Exporters YoY': 'Exp YoY',
+    'Total Commit. YoY': 'Cmt YoY',
+    'Year ago': 'Yr ago',
+    '5-yr avg': '5yr',
+    'vs 5-yr': 'vs 5y',
+    '% of yr ago': '% yr',
+    'Week ending': 'Week',
     'Full carry': 'Carry',
     '% carry': '% carry',
-    'Per month': '/mo'
+    'Per month': '/mo',
+    'Source date': 'Src date'
   };
 
   function isPhone(){
@@ -48,12 +63,27 @@
     if(hint && hint.classList.contains('phone-scroll-hint')) hint.remove();
   }
 
+  function restoreNumber(cell){
+    const saved = cell.getAttribute('data-phone-num');
+    const textNode = [...cell.childNodes].find(n=>n.nodeType===3);
+    if(textNode) textNode.textContent = saved;
+    else cell.textContent = saved;
+    cell.removeAttribute('data-phone-num');
+  }
+
   function restore(table){
     table.classList.remove('phone-stack', 'phone-wide', 'phone-fit', 'phone-fresh', 'spreads-fit');
     table.querySelectorAll('[data-phone-label]').forEach(cell=>cell.removeAttribute('data-phone-label'));
     table.querySelectorAll('[data-phone-full]').forEach(cell=>{
       cell.textContent = cell.getAttribute('data-phone-full');
       cell.removeAttribute('data-phone-full');
+    });
+    table.querySelectorAll('[data-phone-num]').forEach(restoreNumber);
+    table.querySelectorAll('col[data-phone-col]').forEach(col=>{
+      const saved = col.getAttribute('data-phone-col');
+      if(saved) col.setAttribute('style', saved);
+      else col.removeAttribute('style');
+      col.removeAttribute('data-phone-col');
     });
     const host = scrollHost(table);
     if(host){
@@ -76,18 +106,60 @@
     });
   }
 
-  function shortenSpreads(table){
+  function shortenHeaders(table){
     if(!table.tHead) return;
     [...table.tHead.rows].forEach(tr=>{
       [...tr.cells].forEach(cell=>{
         if(cell.children.length) return;
-        const full = cell.textContent.trim();
+        const full = cell.getAttribute('data-phone-full') || cell.textContent.trim();
         const short = SHORT[full];
         if(!short || short===full) return;
         cell.setAttribute('data-phone-full', full);
         cell.textContent = short;
       });
     });
+  }
+
+  function compactNumbers(table){
+    table.querySelectorAll('td').forEach(cell=>{
+      if(cell.hasAttribute('data-phone-num')) return;
+      const kids = [...cell.childNodes];
+      if(!kids.length) return;
+      if(!kids.every(n=>n.nodeType===3 || (n.nodeType===1 && n.classList.contains('calc-mark')))) return;
+      const textNode = kids.find(n=>n.nodeType===3);
+      if(!textNode) return;
+      const full = textNode.textContent.trim();
+      if(!/,/.test(full) || !/^[+\-−]?[\d,]+(?:\.\d+)?%?$/.test(full)) return;
+      cell.setAttribute('data-phone-num', textNode.textContent);
+      textNode.textContent = textNode.textContent.replace(/,/g, '');
+    });
+  }
+
+  function setColWidths(table, widths){
+    const cols = [...table.querySelectorAll('colgroup col')];
+    if(cols.length !== widths.length) return false;
+    cols.forEach((col, i)=>{
+      if(!col.hasAttribute('data-phone-col')) col.setAttribute('data-phone-col', col.getAttribute('style') || '');
+      col.style.width = widths[i];
+    });
+    return true;
+  }
+
+  function fitColumns(table){
+    const cols = [...table.querySelectorAll('colgroup col')];
+    if(table.classList.contains('bal-table') && cols.length===9){
+      return setColWidths(table, ['16%','10.6%','10.6%','10.6%','10.6%','10.6%','10.6%','12.2%','12.2%']);
+    }
+    if(table.classList.contains('bal-table') && cols.length===7){
+      return setColWidths(table, ['22%','13%','11%','13%','12%','11%','18%']);
+    }
+    if(table.classList.contains('cal-table') && cols.length===13){
+      return setColWidths(table, ['12%', ...Array(12).fill('7.333%')]);
+    }
+    if(table.classList.contains('exp-table') && cols.length===7){
+      return setColWidths(table, ['16%','12%','13%','17%','17%','12.5%','12.5%']);
+    }
+    return false;
   }
 
   function tableOverflows(table){
@@ -99,6 +171,7 @@
         for(const cell of tr.cells){
           if((cell.colSpan||1)>1) continue;
           if(!cell.getClientRects().length || cell.clientWidth < 2) continue;
+          if(getComputedStyle(cell).whiteSpace !== 'nowrap') continue;
           if(cell.scrollWidth > cell.clientWidth + 1) return true;
         }
       }
@@ -131,11 +204,12 @@
   function applyTable(table){
     restore(table);
     if(!isPhone()) return;
-    if(!table.getClientRects().length) return;
     if(table.classList.contains('spreads-table')){
-      shortenSpreads(table);
+      shortenHeaders(table);
       table.classList.add('spreads-fit');
-      if(tableOverflows(table)) markScroll(table);
+      const host = scrollHost(table);
+      const limit = host ? host.clientWidth : table.clientWidth;
+      if(table.scrollWidth > limit + 1 || table.getBoundingClientRect().width > limit + 1) markScroll(table);
       return;
     }
     if(table.classList.contains('cftc-table') || table.classList.contains('cftc-print-table')){
@@ -146,17 +220,13 @@
     if(table.classList.contains('summary-table') && !table.classList.contains('sig-table') && columnCount(table)===4){
       table.classList.add('phone-fresh');
     }
-    if(columnCount(table) >= 8){
-      markScroll(table);
-      return;
-    }
-    if(columnCount(table) <= 5){
-      table.classList.add('phone-fit');
-      return;
-    }
-    if(!tableOverflows(table)) return;
     table.classList.add('phone-fit');
-    if(tableOverflows(table)) markScroll(table);
+    shortenHeaders(table);
+    fitColumns(table);
+    if(!tableOverflows(table)) return;
+    compactNumbers(table);
+    if(!tableOverflows(table)) return;
+    markScroll(table);
   }
 
   let applying = false;

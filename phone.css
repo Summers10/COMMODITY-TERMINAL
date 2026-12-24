@@ -354,6 +354,37 @@
   .term-table td {
     padding: 5px 4px;
   }
+  .term-table th,
+  .term-table td:first-child,
+  .term-table th:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .term-table td:not(:first-child) {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .cal-table th,
+  .cal-table td,
+  .seas-table th,
+  .seas-table td {
+    font-size: 10px;
+    padding: 3px 0;
+  }
+  .bal-table th,
+  .bal-table td,
+  .exp-table th,
+  .exp-table td,
+  .oil-table th,
+  .oil-table td {
+    font-size: 10px;
+    padding: 3px 1px;
+  }
+  .bal-table td:last-child,
+  .bal-table th:last-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 
   .spreads-table,
   .spreads-table th,
@@ -384,7 +415,19 @@
   table.phone-fit,
   table.phone-fit th,
   table.phone-fit td,
-  table.phone-fit td.latest { font-size: 11px; padding: 4px 3px; }
+  table.phone-fit td.latest { font-size: 11px; padding: 3px 1px; }
+  table.bal-table.phone-fit:not(.spreads-table):not(.livestock-table),
+  table.bal-table.phone-fit:not(.spreads-table):not(.livestock-table) th,
+  table.bal-table.phone-fit:not(.spreads-table):not(.livestock-table) td,
+  table.exp-table.phone-fit,
+  table.exp-table.phone-fit th,
+  table.exp-table.phone-fit td { font-size: 10px; padding: 3px 1px; }
+  table.cal-table.phone-fit,
+  table.cal-table.phone-fit th,
+  table.cal-table.phone-fit td,
+  table.seas-table.phone-fit,
+  table.seas-table.phone-fit th,
+  table.seas-table.phone-fit td { font-size: 10px; padding: 2px 0; letter-spacing: -0.02em; }
   #spreads-root,
   #spreads-root .panel {
     max-width: 100%;
