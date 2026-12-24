@@ -8,7 +8,7 @@ import pytest
 
 from scripts.spreads_lib import (
     choose_price_field,
-    days_between_months,
+    delivery_window,
     full_carry,
     parse_adm_html,
     parse_price,
@@ -59,14 +59,16 @@ def test_adm_parser_reads_eighths_and_settle():
     assert parse_price("6.2725", "dollars") == 627.25
 
 
-def test_full_carry_counts_days_from_the_first_of_each_month():
+def test_full_carry_counts_days_from_the_first_delivery_day():
     near = {"year": 2027, "month": 1}
     far = {"year": 2027, "month": 3}
-    days = days_between_months(near, far)
-    assert days == 59
+    start, end, days = delivery_window("canola", near, far)
+    assert start.isoformat() == "2027-01-04"
+    assert end.isoformat() == "2027-03-01"
+    assert days == 56
     carry = full_carry(774.10, 0.15, 4.95, days)
-    storage = 0.15 * 59
-    interest = 774.10 * 0.0495 * 59 / 365
+    storage = 0.15 * 56
+    interest = 774.10 * 0.0495 * 56 / 365
     assert abs(carry - (storage + interest)) < 1e-9
     assert spread_value(774.10, 787.50) == 774.10 - 787.50
     pct = pct_of_carry(774.10, 787.50, carry)
@@ -78,6 +80,16 @@ def test_full_carry_counts_days_from_the_first_of_each_month():
     assert measure > 0
     inverted = carry_measure(800.0, 780.0, carry)
     assert inverted < 0
+    canola_july = delivery_window("canola", {"year": 2027, "month": 7}, {"year": 2027, "month": 11})
+    assert canola_july[0].isoformat() == "2027-07-02"
+    corn_may = delivery_window("corn", {"year": 2027, "month": 5}, {"year": 2027, "month": 7})
+    assert corn_may[0].isoformat() == "2027-05-03"
+    assert corn_may[2] == 59
+    soy_jan = delivery_window("soybeans", {"year": 2027, "month": 1}, {"year": 2027, "month": 3})
+    assert soy_jan[0].isoformat() == "2027-01-04"
+    assert soy_jan[0].isoformat() != "2026-12-31"
+    wheat_may = delivery_window("minneapolis_wheat", {"year": 2027, "month": 5}, {"year": 2027, "month": 7})
+    assert wheat_may[0].isoformat() == "2027-05-03"
     assert crosses_old_to_new({"month": 7, "year": 2027}, {"month": 11, "year": 2027}, 11)
     assert not crosses_old_to_new({"month": 11, "year": 2027}, {"month": 11, "year": 2028}, 11)
     assert not crosses_old_to_new({"month": 3, "year": 2027}, {"month": 3, "year": 2028}, 7)
@@ -105,7 +117,7 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "SPREADS" in page
     assert "SETTLE when" in js
     assert "Per month" in js
-    assert "(nearby − deferred) / full carry" in js
+    assert "Spread is nearby minus deferred." in js
     assert "labelled" not in js or True
     assert "Not available" in js
     assumptions = json.loads((ROOT / "config" / "spreads_assumptions.json").read_text())
@@ -117,18 +129,31 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "SER 9809" in assumptions["storage"]["minneapolis_wheat"]["source"]
     assert "MIAX alert of 24 July 2026" in assumptions["storage"]["minneapolis_wheat"]["source"]
     assert "spreads-carry-box" in js
-    assert "carry>=80 || carry<=20" in js
-    assert "An orange highlight marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread." in js
+    assert "carry>=80" in js
+    assert "carry<=20" in js
+    assert "spreads-carry-high" in js
+    assert "spreads-carry-low" in js
+    assert "Green is 80% of full carry or higher. Red is 20% or lower, including inverted." in js
+    assert "displayed value at or below" not in js
+    assert "orange highlight" not in js
     assert "orange box" not in js
-    assert "legend-line\">An orange highlight marks a displayed % carry" not in js
-    assert "cftc-print-sub\">An orange highlight marks a displayed % carry" not in js
     page_css = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert "spreads-carry-box" in page_css
-    assert "background:#f0a020 !important" in page_css
-    assert "body.dark .spreads-table td.spreads-carry-box" in page_css
+    assert "spreads-carry-high" in page_css
+    assert "spreads-carry-low" in page_css
+    assert "background:#085C2B !important" in page_css
+    assert "background:#9B1F1C !important" in page_css
+    assert "body.dark .spreads-table td.spreads-carry-high" in page_css
+    assert "body.dark .spreads-table td.spreads-carry-low" in page_css
+    assert "background:#f0a020 !important" not in page_css
     assert "box-shadow:inset 0 0 0 2px var(--amber)" not in page_css.split(".spreads-table")[1].split(".summary-table")[0]
     assert "width:max-content" in page_css
     assert "Forward curve" in js
+    assert "function curveContracts" in js
+    assert "function curveShape" in js
+    assert "vs front" in js
+    assert "<= 24" in js
+    assert "#spreads-root .cftc-legend{font-size:13px;color:var(--text2)}" in page_css
+    assert "#spreads-root .spreads-curve .curve-y" in page_css
     assert "not available yet" in js
     assert "assumptionsBox" not in js
     assert 'panel-title">Contracts' not in js
@@ -136,8 +161,15 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "SHOW_CANOLA_SPREAD_CHART = false" in js
     assert "drawSpreadChart" in js
     assert "Calendar spreads" in js
-    assert "Storage:" in js
-    assert "Interest:" in js
+    assert "ICE delivery fee schedule" in js
+    assert "CBOT rule 10108" in js
+    assert "CME SER 9809" in js
+    assert "Bank of Canada prime" in js
+    assert "Days run from the first delivery day of the nearby contract to the first delivery day of the deferred contract." in js
+    assert "ADM delayed futures snapshot" not in js
+    assert "Storage last checked" not in js
+    assert "Nothing is estimated or interpolated" not in js
+    assert "first of the nearby delivery month" not in js
     assert "Start date:" in js
     assert "End date:" in js
     assert "Day count:" in js
@@ -198,6 +230,10 @@ def test_saved_spreads_file_has_nine_markets_and_no_invented_canola_history():
     assert doc["interest"]["sofr"]["rate"] is not None
     canola_labels = [c["label"] for c in canola["contracts"]]
     assert all("Sep" not in label for label in canola_labels)
+    canola_jan = next(row for row in canola["spreads"] if row["id"] == "Jan 27/Mar 27" and row["kind"] == "calendar")
+    assert canola_jan["start_date"] == "2027-01-04"
+    assert canola_jan["end_date"] == "2027-03-01"
+    assert canola_jan["days"] == 56
     canola_ids = [row["id"] for row in canola["spreads"]]
     assert "Jul 27/Nov 27" in canola_ids
     assert not any("Sep" in item for item in canola_ids)
@@ -275,37 +311,84 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert "old crop to new crop" not in text.lower()
             assert page.locator("#spreads-root tr.spreads-crop-div").count() >= 1
             assert page.locator("#spreads-root .spreads-ocnc").count() == 0
+            headers = page.locator("#spreads-root table.spreads-table thead th").evaluate_all("els => els.map(el => el.childNodes[0].textContent.trim())")
+            assert headers == ["Spread", "Value", "Day", "Week", "Full carry", "% carry", "Per month"]
             table = page.locator("#spreads-root table.spreads-table").first
             panel = page.locator("#spreads-root .panel").first
-            assert table.bounding_box()["width"] < panel.bounding_box()["width"] - 40
-            highlight = page.locator("#spreads-root td.spreads-carry-box").first
-            assert highlight.count() == 1
-            styles = highlight.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, shadow: s.boxShadow, color: s.color}; }")
-            assert styles["bg"] == "rgb(240, 160, 32)"
+            curve = page.locator("#spreads-root .spreads-curve").first
+            sec = page.locator("#spreads-root .sec-hdr").first
+            root_box = page.locator("#spreads-root").bounding_box()
+            table_box = table.bounding_box()
+            panel_box = panel.bounding_box()
+            curve_box = curve.bounding_box()
+            sec_box = sec.bounding_box()
+            assert abs(table_box["width"] - panel_box["width"]) <= 2
+            assert abs(table_box["width"] - curve_box["width"]) <= 2
+            assert abs(table_box["width"] - sec_box["width"]) <= 2
+            assert table_box["width"] < root_box["width"] - 40
+            assert 715 <= table_box["width"] <= 725
+            assert page.locator("#spreads-topbar #spreads-toggle").count() == 1
+            assert page.locator("#spreads-root #spreads-toggle").count() == 0
+            calendar_hdr = page.locator("#spreads-root .panel-hdr").first
+            curve_hdr = page.locator("#spreads-root .panel-hdr").nth(1)
+            assert abs(calendar_hdr.bounding_box()["height"] - 36) <= 1
+            assert abs(curve_hdr.bounding_box()["height"] - 36) <= 1
+            assert calendar_hdr.bounding_box()["height"] < 40
+            assert calendar_hdr.locator(".spreads-rates").count() == 0
+            rates = page.locator("#spreads-root .sec-hdr .spreads-rates").inner_text()
+            assert rates == "Storage 0.15 CAD/t/day · Interest 4.95%"
+            table_mid = table_box["x"] + table_box["width"] / 2
+            root_mid = root_box["x"] + root_box["width"] / 2
+            assert abs(table_mid - root_mid) <= 3
+            low = page.locator("#spreads-root td.spreads-carry-low").first
+            assert low.count() == 1
+            styles = low.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, shadow: s.boxShadow, color: s.color}; }")
+            assert styles["bg"] == "rgb(155, 31, 28)"
             assert styles["shadow"] in ("none", "")
-            assert styles["color"] == "rgb(26, 29, 36)"
+            assert styles["color"] == "rgb(255, 255, 255)"
             page.locator('.global-theme-btn[data-t="dark"]').click()
-            dark = highlight.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, color: s.color}; }")
-            assert dark["bg"] == "rgb(245, 166, 35)"
+            dark = low.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, color: s.color}; }")
+            assert dark["bg"] == "rgb(255, 138, 132)"
             assert dark["color"] == "rgb(17, 20, 24)"
             page.locator('.global-theme-btn[data-t="light"]').click()
+            page.locator('#spreads-toggle .tbtn[data-m="soybean_oil"]').click()
+            page.wait_for_timeout(200)
+            high = page.locator("#spreads-root td.spreads-carry-high").first
+            assert high.count() == 1
+            high_styles = high.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, color: s.color}; }")
+            assert high_styles["bg"] == "rgb(8, 92, 43)"
+            assert high_styles["color"] == "rgb(255, 255, 255)"
+            page.locator('.global-theme-btn[data-t="dark"]').click()
+            high_dark = high.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, color: s.color}; }")
+            assert high_dark["bg"] == "rgb(61, 190, 106)"
+            assert high_dark["color"] == "rgb(17, 20, 24)"
+            page.locator('.global-theme-btn[data-t="light"]').click()
+            page.locator('#spreads-toggle .tbtn[data-m="canola"]').click()
+            page.wait_for_timeout(200)
             page.locator("#spreads-root .spreads-table th .prov-i").click()
             note = page.locator("#spreads-root .spreads-table th .prov-card")
-            assert "An orange highlight marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread." in note.inner_text()
+            assert note.inner_text().strip() == "Green is 80% of full carry or higher. Red is 20% or lower, including inverted."
             page.locator("#spreads-root .sec-hdr .prov-i").click()
             tip = page.locator("#spreads-root .sec-hdr .prov-card")
             assert tip.is_visible()
             tip_text = tip.inner_text()
-            assert "0.15 CAD per tonne per day" in tip_text
-            assert "Bank of Canada prime" in tip_text
-            assert "as of" in tip_text
+            assert "Storage 0.15 CAD/t/day (ICE delivery fee schedule)." in tip_text
+            assert "Interest 4.95% (Bank of Canada prime), as of 23 Dec 2026." in tip_text
+            assert "Full carry = storage per day × days + nearby price × interest × days / 365." in tip_text
+            assert "Days run from the first delivery day of the nearby contract to the first delivery day of the deferred contract." in tip_text
+            assert "Spread is nearby minus deferred." in tip_text
+            assert "ADM" not in tip_text
+            assert "SETTLE" not in tip_text
+            page.locator("#spreads-root .cftc-chart-title .prov-i").click()
+            curve_tip = page.locator("#spreads-root .cftc-chart-title .prov-card")
+            assert curve_tip.inner_text().strip() == "1 week, 1 month and 1 year ago not available yet."
             page.locator("#spreads-root .spreads-daytip").first.hover()
             days_tip = page.locator("#spreads-root .spreads-daytip .prov-card").first
             assert days_tip.is_visible()
             days_text = days_tip.inner_text()
-            assert "Start date: 1 Jan 2027." in days_text
+            assert "Start date: 4 Jan 2027." in days_text
             assert "End date: 1 Mar 2027." in days_text
-            assert "Day count: 59." in days_text
+            assert "Day count: 56." in days_text
             assert "Start date:" not in tip_text
             page.locator('#spreads-toggle .tbtn[data-m="corn"]').click()
             page.wait_for_timeout(200)
@@ -313,19 +396,52 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert "cbot corn" in corn
             assert "main spreads" not in corn
             assert "contracts" not in corn
-            page.locator("#spreads-print").click()
-            page.wait_for_selector(".spreads-print")
-            printed = page.locator(".spreads-print").inner_text().lower()
-            assert "calendar spreads" in printed
-            assert "main spreads" not in printed
-            assert "contracts" not in printed
-            assert "canola spread chart" not in printed
-            assert "oc/nc" not in printed
-            assert "old crop to new crop" not in printed
-            assert page.locator(".spreads-print tr.spreads-crop-div").count() >= 1
-            print_table = page.locator(".spreads-print table.spreads-table").first
-            print_box = page.locator(".spreads-print").bounding_box()
-            assert print_table.bounding_box()["width"] < print_box["width"] - 20
+            assert page.locator("#spreads-root .sec-hdr .spreads-rates").inner_text() == "Storage 0.265 ¢/bu/day · Interest 4.19%"
+            page.locator("#spreads-root .sec-hdr .prov-i").click()
+            corn_tip = page.locator("#spreads-root .sec-hdr .prov-card").inner_text()
+            assert "Storage 0.265 ¢/bu/day (CBOT rule 10108)." in corn_tip
+            assert "Interest 4.19% (SOFR), as of 23 Dec 2026." in corn_tip
+            assert "Dec 30" in page.locator("#spreads-root table.spreads-table").inner_text()
+            curve_labels = page.locator("#spreads-root .spreads-curve svg text").evaluate_all("els => els.map(el => el.textContent.trim())")
+            assert "Dec 28" in curve_labels
+            assert "Jul 29" not in curve_labels
+            assert "Dec 30" not in curve_labels
+            assert "vs front" in curve_labels
+            legend = page.locator("#spreads-root .cftc-legend").inner_text()
+            assert legend.strip().startswith("Today, front ")
+            shape = page.evaluate("""() => {
+              const market = SPREADS.markets.corn;
+              const contracts = curveContracts(market);
+              const shaped = curveShape(contracts, market.curves.today);
+              return {front: shaped.front.price, first: shaped.points.slice(0, 4), shifted: shaped.shifted};
+            }""")
+            assert shape["shifted"] is False
+            assert shape["first"][0] == 0
+            assert abs(shape["first"][1] - (458.5 - 447.25)) < 1e-9
+            assert page.locator("#spreads-print").count() == 0
+            assert page.locator("#spreads-page .print-toggle").count() == 0
+            assert "print view" not in page.locator("#spreads-page").inner_text().lower()
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(400)
+            phone_headers = page.locator("#spreads-root table.spreads-table thead th").evaluate_all("""els => els.map(el => {
+              const clone = el.cloneNode(true);
+              clone.querySelectorAll('.prov-card, .prov-i').forEach(node => node.remove());
+              return clone.textContent.trim();
+            })""")
+            assert phone_headers == ["Spread", "Value", "Day", "Week", "Carry", "% carry", "/mo"]
+            assert page.evaluate("() => document.documentElement.scrollWidth") <= 391
+            page.wait_for_timeout(700)
+            label_h = page.locator("#spreads-root .curve-y").first.bounding_box()["height"]
+            axis_w = page.locator("#spreads-root .curve-axis").bounding_box()["width"]
+            assert 10 <= label_h <= 12.5
+            assert 10 <= axis_w <= 12.5
+            x_boxes = page.locator("#spreads-root .curve-x").evaluate_all("els => els.map(el => { const r = el.getBoundingClientRect(); return {left: r.left, right: r.right}; })")
+            assert all(x_boxes[i]["left"] >= x_boxes[i-1]["right"] - 1 for i in range(1, len(x_boxes)))
+            assert page.locator("#spreads-root .spreads-curve svg").get_attribute("data-compact") == "1"
+            assert page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").count() == 7
+            page.locator('button.page-tab[data-page=cftc]').click()
+            page.wait_for_selector("#cftc-print")
+            assert page.locator("#cftc-print").inner_text().strip().lower() == "print view"
             browser.close()
     finally:
         httpd.shutdown()

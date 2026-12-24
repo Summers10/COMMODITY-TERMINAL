@@ -72,6 +72,7 @@
   function restore(table){
     table.classList.remove('phone-stack');
     table.classList.remove('phone-tight');
+    table.classList.remove('spreads-fit');
     table.querySelectorAll('[data-phone-label]').forEach(cell=>cell.removeAttribute('data-phone-label'));
     table.querySelectorAll('[data-phone-full]').forEach(cell=>{
       cell.textContent = cell.getAttribute('data-phone-full');

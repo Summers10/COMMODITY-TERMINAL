@@ -23,8 +23,8 @@ from spreads_lib import (  # noqa: E402
     contract_price,
     crosses_old_to_new,
     main_crosses_crop_year,
-    days_between_months,
     days_in_month,
+    delivery_window,
     dump_json,
     full_carry,
     load_json,
@@ -164,7 +164,7 @@ def build_spreads(market, contracts, field, history, history_source, storage, in
         near_px = near.get("price")
         far_px = far.get("price")
         value = spread_value(near_px, far_px)
-        days = days_between_months(near, far)
+        start, end, days = delivery_window(market["id"], near, far)
         months = months_apart(near, far)
         carry = full_carry(near_px, storage, interest, days)
         day_chg = None
@@ -193,6 +193,8 @@ def build_spreads(market, contracts, field, history, history_source, storage, in
             "week_change": round_or_none(week_chg),
             "change_source": change_source,
             "days": days,
+            "start_date": start.isoformat(),
+            "end_date": end.isoformat(),
             "months": months,
             "carry_per_month": round_or_none(carry_per_month(value, months)),
             "full_carry": round_or_none(carry),
