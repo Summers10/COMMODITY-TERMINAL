@@ -243,12 +243,18 @@ def is_old_crop(contract, new_crop_month):
 
 
 def crosses_old_to_new(near, far, new_crop_month):
-    """True only when an old-crop nearby crosses into new crop of the next crop year."""
+    """Calendar rule: old-crop nearby into new crop of the next crop year."""
     if not is_old_crop(near, new_crop_month):
         return False
     if is_old_crop(far, new_crop_month):
         return False
     return crop_year(far, new_crop_month) == crop_year(near, new_crop_month) + 1
+
+
+def main_crosses_crop_year(near, far, front, new_crop_month):
+    """Main-table rule: nearby is still in the front contract's crop year, deferred is later."""
+    front_year = crop_year(front, new_crop_month)
+    return crop_year(near, new_crop_month) == front_year and crop_year(far, new_crop_month) > front_year
 
 
 def visible_contracts(contracts, skip_months):

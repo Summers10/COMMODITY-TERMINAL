@@ -22,6 +22,7 @@ from spreads_lib import (  # noqa: E402
     consecutive_pairs,
     contract_price,
     crosses_old_to_new,
+    main_crosses_crop_year,
     days_between_months,
     days_in_month,
     dump_json,
@@ -196,7 +197,11 @@ def build_spreads(market, contracts, field, history, history_source, storage, in
             "full_carry": round_or_none(carry),
             "pct_carry": round_or_none(pct_of_carry(near_px, far_px, carry), 2),
             "carry_pct": round_or_none(carry_measure(near_px, far_px, carry), 2),
-            "old_to_new": crosses_old_to_new(near, far, market["new_crop_month"]),
+            "old_to_new": (
+                main_crosses_crop_year(near, far, priced[0], market["new_crop_month"])
+                if kind == "main"
+                else crosses_old_to_new(near, far, market["new_crop_month"])
+            ),
         })
     series = {}
     for row in rows:

@@ -1,6 +1,6 @@
 {
   "snapshot_date": "2026-12-24",
-  "saved_at": "2026-12-24T14:08:15Z",
+  "saved_at": "2026-12-24T14:11:47Z",
   "markets": {
     "canola": {
       "snapshot_date": "2026-12-24",
@@ -11,7 +11,7 @@
           "key": "2027-01",
           "month": 1,
           "year": 2027,
-          "last": 771.6,
+          "last": 771.8,
           "settle": null
         },
         {
@@ -19,7 +19,7 @@
           "key": "2027-03",
           "month": 3,
           "year": 2027,
-          "last": 785.3,
+          "last": 785.1,
           "settle": null
         },
         {

@@ -15,6 +15,7 @@ from scripts.spreads_lib import (
     pct_of_carry,
     spread_value,
     crosses_old_to_new,
+    main_crosses_crop_year,
 )
 from scripts.check_spreads_storage import parse_canola, parse_cap
 
@@ -78,6 +79,11 @@ def test_full_carry_counts_days_from_the_first_of_each_month():
     assert not crosses_old_to_new({"month": 11, "year": 2027}, {"month": 11, "year": 2028}, 11)
     assert not crosses_old_to_new({"month": 3, "year": 2027}, {"month": 3, "year": 2028}, 7)
     assert not crosses_old_to_new({"month": 7, "year": 2027}, {"month": 7, "year": 2028}, 7)
+    front = {"month": 1, "year": 2027}
+    assert main_crosses_crop_year({"month": 1, "year": 2027}, {"month": 1, "year": 2028}, front, 11)
+    assert main_crosses_crop_year({"month": 7, "year": 2027}, {"month": 7, "year": 2028}, front, 11)
+    assert not main_crosses_crop_year({"month": 11, "year": 2027}, {"month": 11, "year": 2028}, front, 11)
+    assert not main_crosses_crop_year({"month": 1, "year": 2028}, {"month": 1, "year": 2029}, front, 11)
 
 
 def test_storage_parsers_read_published_caps():
@@ -148,21 +154,31 @@ def test_saved_spreads_file_has_six_markets_and_no_invented_canola_history():
     canola_ids = [row["id"] for row in canola["spreads"]]
     assert "Jul 27/Nov 27" in canola_ids
     assert not any("Sep" in item for item in canola_ids)
-    assert any(row["old_to_new"] and row["id"]=="Jul 27/Nov 27" for row in canola["spreads"])
-    assert not any(row["old_to_new"] and row["id"]=="Nov 27/Nov 28" for row in canola["spreads"])
+    def marked(market, kind, spread_id):
+        return any(row["old_to_new"] and row["kind"]==kind and row["id"]==spread_id for row in market["spreads"])
+    assert marked(canola, "calendar", "Jul 27/Nov 27")
+    assert marked(canola, "main", "Jan 27/Jan 28")
+    assert marked(canola, "main", "Jan 27/Mar 28")
+    assert marked(canola, "main", "Jul 27/Jul 28")
+    assert not marked(canola, "main", "Nov 27/Nov 28")
+    assert not marked(canola, "main", "Jan 28/Jan 29")
     corn = doc["markets"]["corn"]
     assert any(c["label"].startswith("Sep") for c in corn["contracts"])
-    assert any(row["old_to_new"] and row["id"]=="Sep 27/Dec 27" for row in corn["spreads"])
-    assert not any(row["old_to_new"] and row["id"]=="Dec 27/Dec 28" for row in corn["spreads"])
+    assert marked(corn, "calendar", "Sep 27/Dec 27")
+    assert marked(corn, "main", "Mar 27/Mar 28")
+    assert marked(corn, "main", "Mar 27/May 28")
+    assert not marked(corn, "main", "Dec 27/Dec 28")
     soy = doc["markets"]["soybeans"]
-    assert any(row["old_to_new"] and row["id"]=="Sep 27/Nov 27" for row in soy["spreads"])
-    assert not any(row["old_to_new"] and row["id"]=="Nov 27/Nov 28" for row in soy["spreads"])
+    assert marked(soy, "calendar", "Sep 27/Nov 27")
+    assert marked(soy, "main", "Jan 27/Jan 28")
+    assert marked(soy, "main", "Jan 27/Mar 28")
+    assert not marked(soy, "main", "Nov 27/Nov 28")
     for wheat in ("chicago_wheat", "kc_wheat", "minneapolis_wheat"):
-        rows = doc["markets"][wheat]["spreads"]
-        assert any(row["old_to_new"] and row["id"]=="May 27/Jul 27" for row in rows)
-        assert not any(row["old_to_new"] and row["id"]=="Jul 27/Jul 28" for row in rows)
-        assert not any(row["old_to_new"] and row["id"]=="Mar 27/Mar 28" for row in rows)
-        assert not any(row["old_to_new"] and row["id"]=="May 27/May 28" for row in rows)
+        market = doc["markets"][wheat]
+        assert marked(market, "calendar", "May 27/Jul 27")
+        assert marked(market, "main", "Mar 27/Mar 28")
+        assert marked(market, "main", "Mar 27/May 28")
+        assert not marked(market, "main", "Jul 27/Jul 28")
     js = (ROOT / "js" / "spreads.js").read_text(encoding="utf-8")
     assert "OC/NC means old crop to new crop." in js
     assert "OC/NC" in js
