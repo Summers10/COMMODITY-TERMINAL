@@ -1,0 +1,72 @@
+{
+  "note": "Storage rates used for full carry. Interest is fetched daily and stored in data/spreads.json. A monthly check updates a storage rate only when a published figure changes.",
+  "storage": {
+    "canola": {
+      "rate": 0.15,
+      "unit": "CAD per tonne per day",
+      "source": "ICE canola delivery fee schedule, Transaction Facilitation Fee",
+      "source_date": "2026-12-24",
+      "checked": "2026-12-24",
+      "url": "https://www.ice.com/publicdocs/Canola_DelShip.pdf"
+    },
+    "corn": {
+      "rate": 0.265,
+      "unit": "cents per bushel per day",
+      "source": "CBOT corn rule 10108, maximum premium charge",
+      "source_date": "2019-12-19",
+      "checked": "2026-12-24",
+      "url": "https://www.cmegroup.com/content/dam/cmegroup/rulebook/CBOT/I/10.pdf"
+    },
+    "soybeans": {
+      "rate": 0.265,
+      "unit": "cents per bushel per day",
+      "source": "CBOT soybean rule 11108, maximum premium charge",
+      "source_date": "2026-12-24",
+      "checked": "2026-12-24",
+      "url": "https://www.cmegroup.com/content/dam/cmegroup/rulebook/CBOT/II/11/11.pdf"
+    },
+    "chicago_wheat": {
+      "rate": 0.265,
+      "unit": "cents per bushel per day",
+      "source": "CME SER 9879 and SER 9827, Chicago SRW after the December 2026 expiry",
+      "source_date": "2026-12-17",
+      "checked": "2026-12-24",
+      "url": "https://www.cmegroup.com/content/dam/cmegroup/notices/ser/2026/12/ser-9879.pdf"
+    },
+    "kc_wheat": {
+      "rate": 0.265,
+      "unit": "cents per bushel per day",
+      "source": "CME SER 9879 and SER 9827, KC HRW after the December 2026 expiry",
+      "source_date": "2026-12-17",
+      "checked": "2026-12-24",
+      "url": "https://www.cmegroup.com/content/dam/cmegroup/notices/ser/2026/12/ser-9879.pdf"
+    },
+    "minneapolis_wheat": {
+      "rate": 0.265,
+      "unit": "cents per bushel per day",
+      "source": "CME SER 9879, Hard Red Spring Wheat VSR, unchanged on 19 December 2026",
+      "source_date": "2026-12-03",
+      "checked": "2026-12-24",
+      "url": "https://www.cmegroup.com/content/dam/cmegroup/notices/ser/2026/12/ser-9879.pdf"
+    }
+  },
+  "interest_fallback": {
+    "boc_prime": {
+      "rate": 4.95,
+      "unit": "percent",
+      "as_of": "2026-12-16",
+      "checked": "2026-12-24",
+      "source": "Bank of Canada prime rate, series V80691311",
+      "url": "https://www.bankofcanada.ca/valet/observations/V80691311/json?recent=1"
+    },
+    "sofr": {
+      "rate": 4.19,
+      "unit": "percent",
+      "as_of": "2026-12-23",
+      "checked": "2026-12-24",
+      "source": "Federal Reserve Bank of New York SOFR",
+      "url": "https://markets.newyorkfed.org/api/rates/secured/sofr/last/1.json"
+    }
+  },
+  "last_ser": 9879
+}

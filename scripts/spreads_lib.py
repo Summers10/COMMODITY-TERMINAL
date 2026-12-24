@@ -1,0 +1,291 @@
+"""Shared parsers and full-carry maths for the Spreads page.
+
+Prices stay in published units after conversion to the page units:
+canola CAD per tonne; corn, soybeans and wheat cents per bushel.
+Nothing is estimated or interpolated.
+"""
+from __future__ import annotations
+
+import html
+import json
+import re
+from datetime import date, datetime, timedelta
+from calendar import monthrange
+
+MONTHS = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+    "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+}
+MONTH_LABEL = {
+    1: "Jan", 2: "Feb", 3: "Mar", 4: "Apr", 5: "May", 6: "Jun",
+    7: "Jul", 8: "Aug", 9: "Sep", 10: "Oct", 11: "Nov", 12: "Dec",
+}
+YAHOO_MONTH = {
+    1: "F", 2: "G", 3: "H", 4: "J", 5: "K", 6: "M",
+    7: "N", 8: "Q", 9: "U", 10: "V", 11: "X", 12: "Z",
+}
+
+MARKETS = [
+    {
+        "id": "canola",
+        "label": "ICE canola",
+        "adm": "RS-WC",
+        "unit": "CAD/t",
+        "price_style": "decimal",
+        "yahoo": None,
+        "interest": "boc_prime",
+        "new_crop_month": 11,
+    },
+    {
+        "id": "corn",
+        "label": "CBOT corn",
+        "adm": "ZC",
+        "unit": "¢/bu",
+        "price_style": "eighths",
+        "yahoo": "ZC",
+        "interest": "sofr",
+        "new_crop_month": 12,
+    },
+    {
+        "id": "soybeans",
+        "label": "CBOT soybeans",
+        "adm": "ZS",
+        "unit": "¢/bu",
+        "price_style": "eighths",
+        "yahoo": "ZS",
+        "interest": "sofr",
+        "new_crop_month": 11,
+    },
+    {
+        "id": "chicago_wheat",
+        "label": "Chicago SRW wheat",
+        "adm": "ZW",
+        "unit": "¢/bu",
+        "price_style": "eighths",
+        "yahoo": "ZW",
+        "interest": "sofr",
+        "new_crop_month": 7,
+    },
+    {
+        "id": "kc_wheat",
+        "label": "KC HRW wheat",
+        "adm": "KE",
+        "unit": "¢/bu",
+        "price_style": "eighths",
+        "yahoo": "KE",
+        "interest": "sofr",
+        "new_crop_month": 7,
+    },
+    {
+        "id": "minneapolis_wheat",
+        "label": "Minneapolis spring wheat",
+        "adm": "MWE-MIAX",
+        "unit": "¢/bu",
+        "price_style": "dollars",
+        "yahoo": None,
+        "interest": "sofr",
+        "new_crop_month": 9,
+    },
+]
+MARKET_BY_ID = {m["id"]: m for m in MARKETS}
+
+
+def parse_month_label(text):
+    match = re.match(r"([A-Za-z]{3})\s+(\d{2})$", (text or "").strip())
+    if not match:
+        return None
+    month = MONTHS.get(match.group(1).lower())
+    if not month:
+        return None
+    year = 2000 + int(match.group(2))
+    return {
+        "label": f"{MONTH_LABEL[month]} {match.group(2)}",
+        "month": month,
+        "year": year,
+        "key": f"{year:04d}-{month:02d}",
+    }
+
+
+def parse_price(raw, style):
+    if raw is None:
+        return None
+    text = html.unescape(str(raw)).strip().replace(",", "")
+    if text in ("", "-", "–", "—"):
+        return None
+    sign = 1
+    if text[0] in "+-":
+        if text[0] == "-":
+            sign = -1
+        text = text[1:]
+    if style == "eighths" or "'" in text:
+        if "'" not in text:
+            return None
+        whole, eighths = text.split("'", 1)
+        if not re.fullmatch(r"\d+", whole or "0") or not re.fullmatch(r"\d+", eighths or ""):
+            return None
+        value = int(whole or 0) + int(eighths) / 8.0
+        return sign * value
+    try:
+        value = float(text)
+    except ValueError:
+        return None
+    if style == "dollars":
+        value *= 100.0
+    return sign * value
+
+
+def parse_adm_html(blob, style):
+    text = blob.decode("utf-8", "replace") if isinstance(blob, (bytes, bytearray)) else blob
+    date_match = re.search(r"Delayed Futures Snapshot on\s*([0-9]{1,2}/[0-9]{1,2}/[0-9]{4})", text)
+    snapshot = None
+    if date_match:
+        snapshot = datetime.strptime(date_match.group(1), "%m/%d/%Y").date().isoformat()
+    table = re.search(r'id="ctl00_cphCustomerContent_gvFutrList".*?</table>', text, flags=re.I | re.S)
+    if not table:
+        raise ValueError("ADM futures table not found")
+    rows = re.findall(r"<tr[^>]*>(.*?)</tr>", table.group(0), flags=re.I | re.S)
+    contracts = []
+    for row in rows[1:]:
+        cells = re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", row, flags=re.I | re.S)
+        clean = []
+        for cell in cells:
+            plain = re.sub(r"<[^>]+>", " ", cell)
+            plain = html.unescape(re.sub(r"\s+", " ", plain)).strip()
+            clean.append(plain)
+        if len(clean) < 8:
+            continue
+        month = parse_month_label(clean[0])
+        if not month:
+            continue
+        last = parse_price(clean[1], style)
+        settle = parse_price(clean[7], style)
+        contracts.append({
+            **month,
+            "last": last,
+            "settle": settle,
+            "change": parse_price(clean[2], style),
+        })
+    if not contracts:
+        raise ValueError("ADM futures table had no contract rows")
+    return {"snapshot_date": snapshot, "contracts": contracts}
+
+
+def choose_price_field(contracts):
+    priced = [c for c in contracts if c.get("last") is not None or c.get("settle") is not None]
+    if priced and all(c.get("settle") is not None for c in priced):
+        return "SETTLE"
+    return "LAST"
+
+
+def contract_price(contract, field):
+    if field == "SETTLE" and contract.get("settle") is not None:
+        return contract["settle"]
+    return contract.get("last")
+
+
+def first_of_month(year, month):
+    return date(year, month, 1)
+
+
+def days_between_months(near, far):
+    start = first_of_month(near["year"], near["month"])
+    end = first_of_month(far["year"], far["month"])
+    return (end - start).days
+
+
+def full_carry(nearby_price, storage_per_day, interest_pct, days):
+    if nearby_price is None or storage_per_day is None or interest_pct is None or days is None:
+        return None
+    storage = storage_per_day * days
+    interest = nearby_price * (interest_pct / 100.0) * days / 365.0
+    return storage + interest
+
+
+def spread_value(near_price, far_price):
+    if near_price is None or far_price is None:
+        return None
+    return near_price - far_price
+
+
+def pct_of_carry(near_price, far_price, carry):
+    if near_price is None or far_price is None or carry in (None, 0):
+        return None
+    return (far_price - near_price) / carry * 100.0
+
+
+def months_apart(near, far):
+    return (far["year"] - near["year"]) * 12 + (far["month"] - near["month"])
+
+
+def consecutive_pairs(contracts):
+    return [(contracts[i], contracts[i + 1]) for i in range(len(contracts) - 1)]
+
+
+def main_pairs(contracts, new_crop_month):
+    if len(contracts) < 2:
+        return []
+    nearby = contracts[0]
+    consecutive = {(a["key"], b["key"]) for a, b in consecutive_pairs(contracts)}
+    pairs = []
+    seen = set()
+
+    def add(near, far):
+        key = (near["key"], far["key"])
+        if key in consecutive or key in seen or near["key"] == far["key"]:
+            return
+        seen.add(key)
+        pairs.append((near, far))
+
+    for far in contracts[1:]:
+        if months_apart(nearby, far) <= 14:
+            add(nearby, far)
+    by_month = {}
+    for contract in contracts:
+        by_month.setdefault(contract["month"], []).append(contract)
+    for month, rows in by_month.items():
+        rows = sorted(rows, key=lambda c: c["year"])
+        for i in range(len(rows) - 1):
+            add(rows[i], rows[i + 1])
+    old = [c for c in contracts if c["month"] != new_crop_month]
+    new = [c for c in contracts if c["month"] == new_crop_month]
+    if old and new:
+        add(old[0], new[0])
+    return pairs
+
+
+def spread_id(near, far):
+    return f"{near['label']}/{far['label']}"
+
+
+def yahoo_symbol(root, contract):
+    return f"{root}{YAHOO_MONTH[contract['month']]}{str(contract['year'])[-2:]}.CBT"
+
+
+def load_json(path, default=None):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, json.JSONDecodeError):
+        return default
+
+
+def dump_json(path, doc, indent=2):
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(doc, handle, indent=indent, sort_keys=False)
+        handle.write("\n")
+
+
+def round_or_none(value, digits=4):
+    if value is None:
+        return None
+    return round(float(value), digits)
+
+
+def prior_session(history_dates, as_of, lag_days):
+    target = date.fromisoformat(as_of) - timedelta(days=lag_days)
+    prior = [d for d in history_dates if d <= target.isoformat()]
+    return prior[-1] if prior else None
+
+
+def days_in_month(year, month):
+    return monthrange(year, month)[1]

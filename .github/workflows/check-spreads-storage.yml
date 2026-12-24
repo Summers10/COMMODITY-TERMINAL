@@ -1,0 +1,48 @@
+name: Check spreads storage
+
+on:
+  schedule:
+    # Storage rates change rarely. First Monday of the month, 15:40 UTC.
+    - cron: '40 15 1-7 * 1'
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/check-spreads-storage.yml'
+      - 'scripts/check_spreads_storage.py'
+      - 'config/spreads_assumptions.json'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: check-spreads-storage
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Check published storage rates
+        id: check
+        run: python scripts/check_spreads_storage.py
+      - name: Trust audit
+        id: trust
+        if: steps.check.outcome == 'success'
+        run: python -m pytest -q tests
+      - name: Commit
+        id: commit
+        if: steps.trust.outcome == 'success' && github.ref == 'refs/heads/main'
+        run: bash scripts/commit_fetch.sh "Check spreads storage $(date -u +%Y-%m-%dT%H:%MZ)" config/spreads_assumptions.json
+      - name: Publish the data commit
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main

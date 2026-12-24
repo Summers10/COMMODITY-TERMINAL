@@ -23,6 +23,7 @@ EXPECTED = {
     "fetch-shares.yml": {"data/region_shares.json"},
     "fetch-palm.yml": {"data/palm.json"},
     "fetch-abs-canola.yml": {"data/abs_canola.json"},
+    "fetch-spreads.yml": {"data/spreads.json", "data/spreads"},
 }
 
 
@@ -96,7 +97,7 @@ def test_each_workflow_owns_its_files_and_can_be_dispatched():
             assert path not in seen, (path, seen.get(path), name)
             seen[path] = name
     readme = (ROOT / "README.md").read_text()
-    for name in ("Fetch PSD and WASDE", "Fetch CFTC", "Fetch export sales", "Fetch weather", "Fetch EIA energy", "Fetch CGC canola", "Fetch cattle", "Fetch hogs", "Fetch crush and ethanol", "Fetch production shares", "Fetch MPOB palm", "Fetch ABS canola exports"):
+    for name in ("Fetch PSD and WASDE", "Fetch CFTC", "Fetch export sales", "Fetch weather", "Fetch EIA energy", "Fetch CGC canola", "Fetch cattle", "Fetch hogs", "Fetch crush and ethanol", "Fetch production shares", "Fetch MPOB palm", "Fetch ABS canola exports", "Fetch spreads"):
         assert name in readme
     for gone in ("Fetch crop progress", "Fetch yield model", "Fetch prairie crop reports"):
         assert gone not in readme

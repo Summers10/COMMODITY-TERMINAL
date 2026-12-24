@@ -21,7 +21,10 @@
     '5-yr avg': '5yr',
     'vs 5-yr': 'vs 5y',
     '% of yr ago': '% yr',
-    'Week ending': 'Week'
+    'Week ending': 'Week',
+    'Full carry': 'Carry',
+    '% carry': '% fc',
+    'Source date': 'Src date'
   };
   const NUM = /^[+\-−]?\d{1,3}(?:,\d{3})+(?:\.\d+)?[%*]?$/;
 
@@ -166,6 +169,10 @@
     if(!table.getClientRects().length) return;
     shortenHeaders(table);
     labelCells(table);
+    if(table.classList.contains('spreads-assumptions')){
+      table.classList.add('phone-stack');
+      return;
+    }
     if(!bodyOverflows(table)) return;
     compactNumbers(table);
     if(!bodyOverflows(table)) return;
