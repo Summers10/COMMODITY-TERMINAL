@@ -199,8 +199,13 @@
   }
   #spreads-root.spreads-hdr-line .panel-title,
   #spreads-root.spreads-hdr-line .panel-sub,
+  #spreads-root.spreads-hdr-line .spreads-rates,
   #spreads-root.spreads-hdr-line .asof {
     white-space: nowrap;
+  }
+  #spreads-root .spreads-rates {
+    white-space: normal;
+    max-width: 100%;
   }
   .panel-title,
   .panel-sub,

@@ -203,9 +203,16 @@ function curveNote(market){
   else bits.push('Comparison curves use saved daily snapshots only. Nothing is interpolated.');
   return bits.join(' ');
 }
+function curveContracts(market){
+  const contracts = market.contracts || [];
+  const snap = /^(\d{4})-(\d{2})/.exec(String(market.snapshot_date || ''));
+  if(!snap) return contracts;
+  const snapIndex = Number(snap[1]) * 12 + Number(snap[2]);
+  return contracts.filter(c => (Number(c.year) * 12 + Number(c.month) - snapIndex) <= 24);
+}
 function drawCurveChart(box, market){
   if(!box) return;
-  const contracts = market.contracts || [];
+  const contracts = curveContracts(market);
   const curves = market.curves || {};
   const series = [
     ['today', 'Today', 'var(--amber)', curves.today],
@@ -258,6 +265,21 @@ function drawCurveChart(box, market){
   svg += `</svg>`;
   box.innerHTML = html + `<div class="flow-chart spreads-curve">${svg}</div>`;
 }
+function spreadsRateUnit(unit){
+  const text = String(unit||'');
+  if(/CAD per tonne/i.test(text)) return 'CAD/t/day';
+  if(/cents per bushel/i.test(text)) return '¢/bu/day';
+  if(/cents per pound/i.test(text)) return '¢/lb/day';
+  if(/USD per ton/i.test(text)) return '$/t/day';
+  return text || '';
+}
+function spreadsRateLine(market){
+  const store = market && market.storage;
+  const interest = SPREADS && SPREADS.interest && market && SPREADS.interest[market.interest_key];
+  const storage = store && store.rate!=null ? store.rate+' '+spreadsRateUnit(store.unit) : 'not available';
+  const rate = interest && interest.rate!=null ? interest.rate+'%' : 'not available';
+  return 'Storage '+storage+' · Interest '+rate;
+}
 function renderSpreads(){
   const root = document.getElementById('spreads-root');
   const meta = document.getElementById('spreads-meta');
@@ -271,7 +293,7 @@ function renderSpreads(){
   if(meta) meta.textContent = market.label+' · '+spreadsAsof(market);
   let html = spreadsToggle();
   html += `<div class="sec-hdr"><span class="sec-title">${escHtml(market.label)}</span><span class="sec-hdr-end">${provMark(spreadsProv(market), null, spreadsAsof(market))}</span></div>`;
-  html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Calendar spreads</span><span class="panel-sub">Nearby minus deferred</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div>`;
+  html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Calendar spreads</span><span class="panel-sub">Nearby minus deferred</span><span class="spreads-rates">${escHtml(spreadsRateLine(market))}</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div>`;
   html += spreadTable(market, 'calendar', 'Consecutive months') + `</div>`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Forward curve</span><span class="panel-sub">${escHtml(market.unit)}</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div><div id="spreads-curve-box"></div></div>`;
   if(SHOW_CANOLA_SPREAD_CHART && market.id==='canola'){
@@ -308,13 +330,16 @@ function fitSpreadsBlock(){
   const style = getComputedStyle(root);
   const max = Math.floor(root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
   const fitted = Math.ceil(table.getBoundingClientRect().width);
-  const headerNeed = Math.max(natural, ...[...root.querySelectorAll('.sec-hdr, .panel-hdr')].map(spreadsOneLineWidth));
-  if(headerNeed <= max){
-    root.classList.add('spreads-hdr-line');
-    root.style.setProperty('--spreads-block', headerNeed+'px');
-    return;
-  }
-  const width = natural <= max ? natural : Math.max(1, Math.min(fitted, max || fitted));
+  const rateLine = root.querySelector('.spreads-rates');
+  if(rateLine) rateLine.style.display = 'none';
+  const bareNeed = Math.max(natural, ...[...root.querySelectorAll('.sec-hdr, .panel-hdr')].map(spreadsOneLineWidth));
+  if(rateLine) rateLine.style.display = '';
+  const headerNeed = Math.max(bareNeed, ...[...root.querySelectorAll('.sec-hdr, .panel-hdr')].map(spreadsOneLineWidth));
+  const base = bareNeed <= max ? bareNeed : (natural <= max ? natural : Math.max(1, Math.min(fitted, max || fitted)));
+  const wider = Math.round(base * 1.2);
+  let width = Math.min(wider, max || wider);
+  if(headerNeed <= max) width = Math.min(Math.max(width, headerNeed), max);
+  if(headerNeed <= width) root.classList.add('spreads-hdr-line');
   root.style.setProperty('--spreads-block', width+'px');
 }
 function spreadsOneLineWidth(el){
