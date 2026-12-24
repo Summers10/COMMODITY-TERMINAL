@@ -50,7 +50,7 @@ body.light{
 #usda-page #root,
 #usda-page .sec-hdr,
 #usda-page .panel,
-#cftc-page .panel,#summary-page .panel,#summary-page .sec-hdr{scroll-margin-top:48px}
+#cftc-page .panel,#summary-page .panel,#summary-page .sec-hdr,#spreads-page .panel,#spreads-page .sec-hdr{scroll-margin-top:48px}
 #conv-label{font-size:13px;color:var(--text3);letter-spacing:.04em;white-space:nowrap}
 .toggle{display:flex;border:1px solid var(--border2);border-radius:3px;overflow:hidden}
 .tbtn{padding:7px 15px;background:none;border:none;color:var(--text3);cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;transition:all .1s}
@@ -97,7 +97,9 @@ body.light .tbtn.active{color:#FFFFFF}
 .prov-i{width:16px;height:16px;border-radius:50%;border:1px solid var(--border2);background:transparent;color:var(--text3);font:700 10px/14px 'Courier New',Courier,monospace;cursor:help;padding:0}
 .prov-i:hover,.prov-i:focus{color:var(--amber);border-color:var(--amber);outline:none}
 .prov-card{display:none;position:absolute;z-index:40;top:calc(100% + 6px);right:0;width:max-content;max-width:420px;background:var(--bg);border:1px solid var(--border2);color:var(--text);font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;line-height:1.45;padding:8px 12px;text-align:left;white-space:normal}
-.prov:hover .prov-card,.prov:focus-within .prov-card{display:block}
+.prov:hover .prov-card,.prov:focus-within .prov-card,.prov.is-open .prov-card{display:block}
+.spreads-ocnc{margin-left:6px}
+.spreads-ocnc .prov-i{width:auto;min-width:16px;padding:0 4px;border-radius:3px;font-size:11px}
 .prov-card ul{margin:0;padding-left:18px}
 .prov-card li{margin:3px 0}
 .sec-hdr .asof{margin-left:auto}
@@ -189,6 +191,7 @@ if(sessionStorage.getItem('pw-ok') === '1') document.getElementById('pw-gate').s
 <div id="page-tabs">
   <button class="page-tab active" data-page="usda">FUNDAMENTALS</button>
   <button class="page-tab" data-page="cftc">CFTC REPORT</button>
+  <button class="page-tab" data-page="spreads">SPREADS</button>
   <div style="margin-left:auto;padding-right:16px;display:flex;align-items:center;gap:10px">
   <button class="page-tab" data-page="summary">DATA</button>
   <div class="theme-switch">
@@ -217,11 +220,12 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
   btn.addEventListener('click', function(){
     document.querySelectorAll('.page-tab').forEach(function(b){ b.classList.remove('active'); });
     btn.classList.add('active');
-    ['summary','usda','cftc','seasonals','energy','cattle'].forEach(function(p){
+    ['summary','usda','cftc','spreads','seasonals','energy','cattle'].forEach(function(p){
       var el = document.getElementById(p+'-page');
       if(el) el.style.display = btn.dataset.page === p ? '' : 'none';
     });
     if(btn.dataset.page === 'cftc' && typeof fitCftcTable === 'function') fitCftcTable();
+    if(btn.dataset.page === 'spreads' && typeof ensureSpreads === 'function') ensureSpreads();
     if(btn.dataset.page === 'energy' && typeof ensureEnergy === 'function') ensureEnergy();
     if(btn.dataset.page === 'cattle' && typeof ensureCattle === 'function') ensureCattle();
   });
@@ -257,6 +261,15 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
   <button type="button" id="cftc-print" class="print-toggle" aria-pressed="false">Print view</button>
 </div>
   <div id="cftc-root" style="max-width:1280px;margin:0 auto;padding:22px"></div>
+</div>
+<div id="spreads-page" style="display:none">
+<div id="spreads-topbar" class="page-topbar">
+  <h1>Spreads</h1>
+  <div class="toggle" id="spreads-toggle"></div>
+  <div id="spreads-meta" class="page-stamp"></div>
+  <button type="button" id="spreads-print" class="print-toggle" aria-pressed="false">Print view</button>
+</div>
+  <div id="spreads-root" style="max-width:1280px;margin:0 auto;padding:22px"></div>
 </div>
 <style>
 #en-chart{position:relative;max-width:100%}
@@ -2461,6 +2474,22 @@ fetch('data/psd_data.json')
 .livestock-table tr.livestock-row{cursor:pointer}
 .livestock-table tr.livestock-sel td{background:var(--row-latest) !important}
 .livestock-table tr.livestock-sel td:first-child{box-shadow:inset 3px 0 0 var(--amber);color:var(--amber)}
+.spreads-table tr.spreads-row{cursor:pointer}
+.spreads-table tr.spreads-sel td{background:var(--row-latest) !important}
+.spreads-table td.spreads-carry-box{box-shadow:inset 0 0 0 2px var(--amber)}
+.spreads-table tr.spreads-crop-div td{border-top:2px solid var(--amber);color:var(--amber);font-weight:800;letter-spacing:.04em;text-align:left;background:var(--bg)}
+.spreads-table tr.spreads-old-new td:first-child{color:var(--amber)}
+.spreads-table td,.spreads-table th{white-space:normal;overflow-wrap:anywhere}
+.spreads-table td:not(:first-child),.spreads-table th:not(:first-child){white-space:nowrap;overflow-wrap:normal}
+.spreads-assumptions td,.spreads-assumptions th,
+.spreads-table.spreads-assumptions td:not(:first-child),
+.spreads-table.spreads-assumptions th:not(:first-child){white-space:normal !important;overflow-wrap:anywhere;text-align:left}
+.spreads-assumptions td:nth-child(2),.spreads-assumptions th:nth-child(2),
+.spreads-assumptions td:nth-child(4),.spreads-assumptions th:nth-child(4),
+.spreads-assumptions td:nth-child(5),.spreads-assumptions th:nth-child(5){text-align:right}
+#spreads-chart,#spreads-chart svg,.spreads-curve,.spreads-curve svg{width:100%;height:auto;display:block;max-width:100%}
+#spreads-topbar #spreads-toggle{flex:0 0 auto}
+#spreads-topbar #spreads-toggle .tbtn{padding:0 7px;height:34px;line-height:32px;font-size:13px}
 .livestock-chart-tools{display:flex;justify-content:flex-end;padding:8px 0 0}
 .livestock-chart-tools .tbtn{padding:4px 10px;font-size:13px}
 .summary-table th{background:var(--th-bg);padding:4px 3px;text-align:right;letter-spacing:.02em;color:var(--text);border-bottom:2px solid var(--border2);white-space:normal;overflow-wrap:anywhere}
@@ -4356,6 +4385,7 @@ function renderMealInto(root){
 <script src="js/desk.js"></script>
 <script src="js/energy.js"></script>
 <script src="js/cattle.js"></script>
+<script src="js/spreads.js"></script>
 <script src="phone.js"></script>
 <script>
 function openPage(page, comm){
@@ -4376,13 +4406,14 @@ function openPage(page, comm){
     var on = b.dataset.page===page;
     b.classList.toggle('active', on);
   });
-  ['summary','usda','cftc','energy','cattle'].forEach(function(p){
+  ['summary','usda','cftc','spreads','energy','cattle'].forEach(function(p){
     var el = document.getElementById(p+'-page');
     if(el) el.style.display = p===page ? '' : 'none';
   });
   if(page==='energy' && typeof ensureEnergy==='function') ensureEnergy();
   if(page==='cattle' && typeof ensureCattle==='function') ensureCattle();
   if(page==='cftc' && typeof fitCftcTable==='function') fitCftcTable();
+  if(page==='spreads' && typeof ensureSpreads==='function') ensureSpreads();
 }
 setTimeout(function(){
   if((location.hash||'').replace(/^#/,'')==='exports'){

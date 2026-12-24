@@ -13,7 +13,7 @@ def test_site_title_is_uppercase_and_bold():
 
 def test_page_headers_share_one_fixed_height():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert page.count('class="page-topbar"') == 3
+    assert page.count('class="page-topbar"') == 4
     assert "USDA Balance" not in page
     assert "<h1>Fundamentals</h1>" in page
     assert "height:48px;min-height:48px;max-height:48px" in page
@@ -28,7 +28,8 @@ def test_page_headers_share_one_fixed_height():
 def test_data_tab_sits_left_of_the_theme_toggle():
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     tabs = page.split('id="page-tabs"', 1)[1].split("</div>", 2)[0]
-    assert tabs.find("CFTC REPORT") < tabs.find("DATA")
+    assert tabs.find("CFTC REPORT") < tabs.find("SPREADS")
+    assert tabs.find("SPREADS") < tabs.find("DATA")
     assert tabs.find("DATA") < tabs.find("global-theme-btn")
     left = page.split('id="page-tabs"', 1)[1].split("margin-left:auto", 1)[0]
     assert "DATA" not in left

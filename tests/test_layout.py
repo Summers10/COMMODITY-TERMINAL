@@ -75,10 +75,13 @@ def test_balance_sheet_columns_and_table_top_do_not_move():
                 page.locator("button.page-tab[data-page=cftc]").click()
                 page.wait_for_selector("#cftc-topbar")
                 cftc = page.locator("#cftc-topbar").bounding_box()
+                page.locator("button.page-tab[data-page=spreads]").click()
+                page.wait_for_selector("#spreads-topbar")
+                spreads = page.locator("#spreads-topbar").bounding_box()
                 page.locator("button.page-tab[data-page=summary]").click()
                 page.wait_for_selector("#summary-topbar")
                 data = page.locator("#summary-topbar").bounding_box()
-                assert fund["height"] == cftc["height"] == data["height"] == 48
+                assert fund["height"] == cftc["height"] == spreads["height"] == data["height"] == 48
                 page.locator("button.page-tab[data-page=usda]").click()
                 page.wait_for_selector("#balance-sheet table")
 
@@ -253,7 +256,7 @@ def test_every_data_panel_header_has_an_as_of():
                 page.locator("#us-wheat-scope").get_by_role("button", name="By class", exact=True).click()
                 page.wait_for_selector("#wheat-class-toggle")
                 missing.extend(f"Wheat by class: {item}" for item in page.evaluate(script))
-                for tab in ("CFTC REPORT", "DATA"):
+                for tab in ("CFTC REPORT", "SPREADS", "DATA"):
                     page.locator("#page-tabs").get_by_role("button", name=tab, exact=True).click()
                     page.wait_for_timeout(400)
                     missing.extend(f"{tab}: {item}" for item in page.evaluate(script))

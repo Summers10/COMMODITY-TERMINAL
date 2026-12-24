@@ -1,0 +1,84 @@
+name: Fetch spreads
+
+on:
+  schedule:
+    # Grain and canola settlement is 1:15 p.m. Central, 2:15 p.m. Eastern.
+    # First run is 2:21 p.m. Eastern, about one minute after the 2:20 p.m.
+    # Eastern cash close: 18:21 UTC in summer, 19:21 UTC in winter.
+    # The window job skips the UTC slot that is still before 2:21 p.m. local.
+    - cron: '21 18 * * 1-5'
+    - cron: '21 19 * * 1-5'
+    - cron: '21 20 * * 1-5'
+    - cron: '21 21 * * 1-5'
+    - cron: '21 22 * * 1-5'
+    - cron: '30 14 * * 6'
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fetch-spreads.yml'
+      - 'scripts/fetch_spreads.py'
+      - 'scripts/spreads_lib.py'
+      - 'scripts/release_gate.py'
+      - 'config/spreads_assumptions.json'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: fetch-spreads
+  cancel-in-progress: false
+
+jobs:
+  window:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Keep the 2:21 p.m. Eastern first run
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: >
+          python scripts/release_gate.py --zone America/New_York
+          --rule '21 18 * * 1-5|14:21' --rule '21 19 * * 1-5|14:21'
+
+  fetch:
+    needs: window
+    if: needs.window.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Fetch delayed futures and spreads
+        id: spreads
+        continue-on-error: true
+        run: python scripts/fetch_spreads.py
+      - name: Trust audit
+        id: trust
+        if: always()
+        run: python -m pytest -q tests
+      - name: Commit
+        id: commit
+        if: steps.trust.outcome == 'success'
+        run: bash scripts/commit_fetch.sh "Update spreads $(date -u +%Y-%m-%dT%H:%MZ)" data/spreads.json data/spreads
+      - name: Publish the data commit
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main
+      - name: Fail the run when the fetch failed
+        if: steps.spreads.outcome == 'failure'
+        run: |
+          echo "::error::Spreads fetch failed. The previous spreads file was kept."
+          exit 1
