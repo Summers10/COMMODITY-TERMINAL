@@ -30,7 +30,29 @@
     host.remove();
   }
 
+  function unwrapSectionLabels(table){
+    table.querySelectorAll('.phone-sec-label').forEach(label=>{
+      const cell = label.parentElement;
+      if(!cell) return;
+      while(label.firstChild) cell.appendChild(label.firstChild);
+      label.remove();
+    });
+  }
+
+  function stickSectionLabels(table){
+    table.querySelectorAll('td[colspan], th[colspan]').forEach(cell=>{
+      if((cell.colSpan || 1) < 2) return;
+      if(cell.querySelector('.phone-sec-label')) return;
+      if(!cell.textContent.trim()) return;
+      const label = document.createElement('span');
+      label.className = 'phone-sec-label';
+      while(cell.firstChild) label.appendChild(cell.firstChild);
+      cell.appendChild(label);
+    });
+  }
+
   function restore(table){
+    unwrapSectionLabels(table);
     table.classList.remove('phone-stack', 'phone-wide', 'phone-fit', 'phone-fresh', 'spreads-fit', 'phone-bal-9', 'phone-bal-8', 'phone-bal-7');
     table.querySelectorAll('[data-phone-label]').forEach(cell=>cell.removeAttribute('data-phone-label'));
     table.querySelectorAll('[data-phone-full]').forEach(cell=>{
@@ -223,6 +245,7 @@
     if(!isPhone()) return;
     table.classList.add('phone-fit');
     if(table.classList.contains('spreads-table')) table.classList.add('spreads-fit');
+    stickSectionLabels(table);
     if(!wantsScroll(table) && !tableOverflows(table)) return;
     markScroll(table);
     if(table.classList.contains('bal-table') && !table.classList.contains('spreads-table') && !table.classList.contains('livestock-table')){

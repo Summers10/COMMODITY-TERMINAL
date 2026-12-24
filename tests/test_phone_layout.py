@@ -138,6 +138,30 @@ def test_phone_tables_are_readable_and_balance_sheets_open_on_the_latest_year():
                 assert chips["rows"] is False
                 assert chips["scroll"] is True
 
+                chip_fit = page.evaluate(
+                    """() => {
+                      const center = btn => {
+                        const box = btn.getBoundingClientRect();
+                        const range = document.createRange();
+                        range.selectNodeContents(btn);
+                        const text = range.getBoundingClientRect();
+                        const mid = (text.top + text.bottom) / 2;
+                        const chipMid = (box.top + box.bottom) / 2;
+                        return {
+                          height: Math.round(box.height),
+                          centered: Math.abs(mid - chipMid) <= 1.5,
+                          display: getComputedStyle(btn).display
+                        };
+                      };
+                      const comm = center(document.querySelector('#comm-toggle .tbtn'));
+                      const country = center(document.querySelector('#balance-toggle .tbtn'));
+                      return {comm, country};
+                    }"""
+                )
+                assert chip_fit["comm"]["centered"] is True
+                assert chip_fit["comm"]["display"] == "flex" or chip_fit["comm"]["display"] == "inline-flex"
+                assert chip_fit["comm"]["height"] == chip_fit["country"]["height"]
+
                 nav = page.locator(".page-tab").evaluate_all(
                     "els => els.map(el => getComputedStyle(el).textTransform)"
                 )
@@ -192,6 +216,25 @@ def test_phone_tables_are_readable_and_balance_sheets_open_on_the_latest_year():
                 )
                 assert switched is True
 
+                sections = page.evaluate(
+                    """() => {
+                      const table = document.querySelector('#balance-sheet table.bal-table');
+                      const host = table.closest('.phone-scroll');
+                      const hostBox = host.getBoundingClientRect();
+                      return [...table.querySelectorAll('tr.row-section')].map(tr => {
+                        const label = tr.querySelector('.phone-sec-label') || tr.cells[0];
+                        const box = label.getBoundingClientRect();
+                        return {
+                          text: label.textContent.trim(),
+                          visible: box.width > 8 && box.left >= hostBox.left - 1 && box.right <= hostBox.right + 1 && box.left < hostBox.left + 28
+                        };
+                      });
+                    }"""
+                )
+                assert sections
+                assert all(item["visible"] for item in sections), sections
+                assert any(item["text"].upper() == "SUPPLY" for item in sections)
+
                 issues = page.evaluate(PHONE_AUDIT)
                 assert issues == [], issues
 
@@ -208,6 +251,47 @@ def test_phone_tables_are_readable_and_balance_sheets_open_on_the_latest_year():
                 assert headers == ["Spread", "Value", "Day", "Week", "Full carry", "% carry", "Per month"]
                 issues = page.evaluate(PHONE_AUDIT)
                 assert issues == [], issues
+
+                page.locator("button.page-tab[data-page=spreads]").click()
+                page.wait_for_timeout(600)
+                market = page.evaluate(
+                    """() => {
+                      const btn = document.querySelector('#spreads-toggle .tbtn');
+                      const box = btn.getBoundingClientRect();
+                      const range = document.createRange();
+                      range.selectNodeContents(btn);
+                      const text = range.getBoundingClientRect();
+                      const mid = (text.top + text.bottom) / 2;
+                      const chipMid = (box.top + box.bottom) / 2;
+                      return {height: Math.round(box.height), centered: Math.abs(mid - chipMid) <= 1.5};
+                    }"""
+                )
+                assert market["centered"] is True
+                assert market["height"] == chip_fit["country"]["height"]
+
+                page.locator("button.page-tab[data-page=cftc]").click()
+                page.wait_for_timeout(700)
+                page.locator("#cftc-root .phone-scroll").first.evaluate("el => { el.scrollLeft = el.scrollWidth; }")
+                cftc_sections = page.evaluate(
+                    """() => {
+                      const table = document.querySelector('#cftc-root table.phone-wide');
+                      const host = table.closest('.phone-scroll');
+                      const hostBox = host.getBoundingClientRect();
+                      return [...table.querySelectorAll('tr.cftc-row-section')].map(tr => {
+                        const label = tr.querySelector('.phone-sec-label') || tr.cells[0];
+                        const box = label.getBoundingClientRect();
+                        return {
+                          text: label.textContent.trim(),
+                          scroll: host.scrollLeft,
+                          visible: box.width > 8 && box.left >= hostBox.left - 1 && box.left < hostBox.left + 28 && box.right <= hostBox.right + 1
+                        };
+                      });
+                    }"""
+                )
+                assert cftc_sections
+                assert all(item["scroll"] > 0 for item in cftc_sections)
+                assert all(item["visible"] for item in cftc_sections), cftc_sections
+                assert any(item["text"].upper().startswith("GRAINS") for item in cftc_sections)
 
                 for tab in ("cftc", "spreads", "summary"):
                     page.locator(f"button.page-tab[data-page={tab}]").click()

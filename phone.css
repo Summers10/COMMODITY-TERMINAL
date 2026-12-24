@@ -206,7 +206,16 @@
     height: auto !important;
   }
   #topbar #comm-toggle .tbtn,
-  #spreads-topbar #spreads-toggle .tbtn,
+  #spreads-topbar #spreads-toggle .tbtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    min-height: 36px;
+    line-height: 1;
+    padding: 0 12px;
+    box-sizing: border-box;
+  }
   #balance-toggle .tbtn,
   #origin-toggle .tbtn,
   #wheat-class-toggle .tbtn,
@@ -658,6 +667,25 @@
   table.cal-table.phone-wide th:first-child {
     min-width: 7.25rem;
     max-width: 9rem;
+  }
+  table.phone-wide td[colspan],
+  table.phone-wide th[colspan] {
+    position: static;
+    left: auto;
+    max-width: none;
+    min-width: 0;
+    box-shadow: none;
+    white-space: nowrap !important;
+    overflow: visible;
+  }
+  table.phone-wide .phone-sec-label {
+    display: inline-block;
+    position: sticky;
+    left: 10px;
+    z-index: 2;
+    background: inherit;
+    max-width: calc(100vw - 40px);
+    white-space: nowrap;
   }
 
   .cftc-chart-hdr,
