@@ -86,10 +86,18 @@ function spreadsToggle(){
     return `<button type="button" class="tbtn${on}" data-m="${id}">${SPREAD_SHORT[id]}</button>`;
   }).join('')}</div>`;
 }
+const ORANGE_NOTE = 'An orange box marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread.';
+function ocncMark(){
+  return `<span class="prov spreads-ocnc"><button type="button" class="prov-i" aria-label="OC/NC">OC/NC</button><span class="prov-card" role="tooltip"><ul><li>OC/NC means old crop to new crop.</li></ul></span></span>`;
+}
 function contractTable(market){
   const rows = market.contracts || [];
-  let html = `<table class="term-table bal-table spreads-table">${fitColgroup([1.4,1])}<thead><tr><th>Contract</th><th>Price</th></tr></thead><tbody>`;
+  let html = `<table class="term-table bal-table spreads-table spreads-contracts">${fitColgroup([1.4,1])}<thead><tr><th>Contract</th><th>Price</th></tr></thead><tbody>`;
   rows.forEach((row,i)=>{
+    const prev = rows[i-1];
+    if(prev && row.crop_year!=null && prev.crop_year!=null && row.crop_year>prev.crop_year){
+      html += `<tr class="spreads-crop-div"><td colspan="2">${ocncMark()}</td></tr>`;
+    }
     html += `<tr class="${i%2?'row-alt':''}"><td>${escHtml(row.label)}</td><td class="latest">${spreadsNum(row.price)}</td></tr>`;
   });
   html += `</tbody></table>`;
@@ -97,14 +105,17 @@ function contractTable(market){
 }
 function spreadTable(market, kind, title){
   const rows = (market.spreads||[]).filter(r=>r.kind===kind);
-  let html = `<table class="term-table bal-table spreads-table">${fitColgroup([1.45,0.95,0.9,0.9,0.95,1.1,0.9])}<thead><tr><th>Spread</th><th>Value</th><th>Day</th><th>Week</th><th>Per month</th><th>Full carry</th><th>% carry</th></tr></thead><tbody>`;
+  let html = `<table class="term-table bal-table spreads-table">${fitColgroup([1.45,0.95,0.9,0.9,0.95,1.1,0.9])}<thead><tr><th>Spread</th><th>Value</th><th>Day</th><th>Week</th><th>Per month</th><th>Full carry</th><th>% carry ${provMark([ORANGE_NOTE], null, '')}</th></tr></thead><tbody>`;
   if(!rows.length){
     html += `<tr><td colspan="7">${na()}</td></tr>`;
   }
   rows.forEach((row,i)=>{
+    if(row.old_to_new){
+      html += `<tr class="spreads-crop-div"><td colspan="7">${ocncMark()}</td></tr>`;
+    }
     const sel = spreadsChartId===row.id ? ' spreads-sel' : '';
-    html += `<tr class="spreads-row${sel}${i%2?' row-alt':''}" data-spread="${escAttr(row.id)}" tabindex="0">`;
-    html += `<td>${escHtml(row.near)}−${escHtml(row.far)}</td>`;
+    html += `<tr class="spreads-row${sel}${i%2?' row-alt':''}${row.old_to_new?' spreads-old-new':''}" data-spread="${escAttr(row.id)}" tabindex="0">`;
+    html += `<td>${escHtml(row.near)}−${escHtml(row.far)}${row.old_to_new?' · ':''}${row.old_to_new?ocncMark():''}</td>`;
     html += `<td class="latest">${spreadsNum(row.value)}</td>`;
     html += `<td title="${escAttr(row.day_change==null?'Not available':(row.change_source||''))}">${spreadsChg(row.day_change)}</td>`;
     html += `<td title="${escAttr(row.week_change==null?'Not available':(row.change_source||''))}">${spreadsChg(row.week_change)}</td>`;
@@ -127,15 +138,26 @@ function assumptionsBox(){
     'Interest updates on the daily run. A failed rate fetch keeps the last saved value and its date.',
     'Storage is kept in the assumptions file and checked monthly. A rate changes only when a published figure changed.'
   ], null, spreadsDay((SPREADS&&SPREADS.updated||'').slice(0,10)))}</div>`;
-  html += `<table class="term-table bal-table spreads-table spreads-assumptions">${fitColgroup([1.6,1.3,2.4,1,1])}<thead><tr><th>Market</th><th>Rate</th><th>Source</th><th>Source date</th><th>Checked</th></tr></thead><tbody>`;
+  html += `<table class="term-table bal-table spreads-table spreads-assumptions">${fitColgroup([2.2,1.2,0.4])}<thead><tr><th>Market</th><th>Rate</th><th></th></tr></thead><tbody>`;
   SPREAD_ORDER.forEach((id,i)=>{
     const row = storage[id] || {};
     const label = (SPREADS.markets[id] && SPREADS.markets[id].label) || id;
-    html += `<tr class="${i%2?'row-alt':''}"><td>${escHtml(label)}</td><td>${row.rate!=null?row.rate+' '+escHtml(row.unit||''):na()}</td><td>${escHtml(row.source||'')}</td><td>${row.source_date?spreadsDay(row.source_date):na()}</td><td>${row.checked?spreadsDay(row.checked):na()}</td></tr>`;
+    const tip = [
+      row.source || 'Source not available.',
+      row.source_date ? 'Source date: '+spreadsDay(row.source_date)+'.' : 'Source date not available.',
+      row.checked ? 'Last checked: '+spreadsDay(row.checked)+'.' : 'Last checked date not available.'
+    ];
+    html += `<tr class="${i%2?'row-alt':''}"><td>${escHtml(label)} storage</td><td>${row.rate!=null?row.rate+' '+escHtml(row.unit||''):na()}</td><td>${provMark(tip, null, '')}</td></tr>`;
   });
   [['boc_prime','Canola interest, Bank of Canada prime'],['sofr','Corn, soybeans and wheat interest, SOFR']].forEach((pair,i)=>{
     const row = interest[pair[0]] || {};
-    html += `<tr class="${(i+SPREAD_ORDER.length)%2?'row-alt':''}"><td>${pair[1]}</td><td>${row.rate!=null?row.rate+'%':na()}</td><td>${escHtml(row.source||'')}${row.kept?' Last saved value kept.':''}</td><td>${row.as_of?spreadsDay(row.as_of):na()}</td><td>${row.checked?spreadsDay(row.checked):na()}</td></tr>`;
+    const tip = [
+      row.source || 'Source not available.',
+      row.as_of ? 'As of: '+spreadsDay(row.as_of)+'.' : 'As-of date not available.',
+      row.checked ? 'Last checked: '+spreadsDay(row.checked)+'.' : 'Last checked date not available.',
+      row.kept ? 'Last saved value kept after a failed fetch.' : ''
+    ];
+    html += `<tr class="${(i+SPREAD_ORDER.length)%2?'row-alt':''}"><td>${pair[1]}</td><td>${row.rate!=null?row.rate+'%':na()}</td><td>${provMark(tip, null, '')}</td></tr>`;
   });
   html += `</tbody></table></div>`;
   return html;
@@ -177,8 +199,7 @@ function drawSpreadChart(box, market){
   svg += `<text x="${M.l}" y="${H-10}" fill="var(--text3)" font-size="12">${escHtml(spreadsDay(pts[0].date))}</text>`;
   svg += `<text x="${W-M.r}" y="${H-10}" text-anchor="end" fill="var(--text3)" font-size="12">${escHtml(spreadsDay(pts[pts.length-1].date))}</text>`;
   svg += `</svg>`;
-  const src = market.history_source ? `<p class="legend-line">History: ${escHtml(market.history_source)}.</p>` : '';
-  box.innerHTML = html + `<div class="flow-chart" id="spreads-chart">${svg}</div>` + src;
+  box.innerHTML = html + `<div class="flow-chart" id="spreads-chart">${svg}</div>`;
 }
 function curveNote(market){
   const curves = market.curves || {};
@@ -199,7 +220,7 @@ function drawCurveChart(box, market){
     ['month', '1 month ago', 'var(--text2)', curves.month],
     ['year', '1 year ago', 'var(--ref-color)', curves.year],
   ].filter(item => item[3] && item[3].prices && Object.keys(item[3].prices).length);
-  let html = `<div class="cftc-chart-hdr"><div class="cftc-chart-title"><span class="cftc-chart-name">${escHtml(market.label)} forward curve <small>${escHtml(market.unit)}</small></span></div>`;
+  let html = `<div class="cftc-chart-hdr"><div class="cftc-chart-title"><span class="cftc-chart-name">${escHtml(market.label)} forward curve <small>${escHtml(market.unit)}</small></span>${provMark(curveNote(market).split(/(?<=\.)\s+/).filter(Boolean), null, '')}</div>`;
   if(!spreadsPrint){
     html += `<div class="cftc-legend">${series.map(item=>`<span><i class="lg-line" style="border-top-color:${item[2]}"></i>${escHtml(item[1])}${item[3].date?' · '+escHtml(spreadsDay(item[3].date)):''}</span>`).join('')}</div>`;
   }
@@ -212,7 +233,7 @@ function drawCurveChart(box, market){
     });
   });
   if(contracts.length < 2 || values.length < 2){
-    box.innerHTML = html + `<div class="legend-line">${na()} Not enough prices to chart.</div><p class="legend-line">${escHtml(curveNote(market))}</p>`;
+    box.innerHTML = html + `<div class="legend-line">${na()} Not enough prices to chart.</div>`;
     return;
   }
   let lo = Math.min(...values), hi = Math.max(...values);
@@ -244,12 +265,11 @@ function drawCurveChart(box, market){
     svg += `<text x="${x(i)}" y="${H-18}" text-anchor="middle" fill="var(--text3)" font-size="11">${escHtml(c.label)}</text>`;
   });
   svg += `</svg>`;
-  box.innerHTML = html + `<div class="flow-chart spreads-curve">${svg}</div><p class="legend-line">${escHtml(curveNote(market))}</p>`;
+  box.innerHTML = html + `<div class="flow-chart spreads-curve">${svg}</div>`;
 }
 function renderSpreadsPrint(root){
   let html = `<div class="cftc-print spreads-print"><div class="cftc-print-title">Calendar spreads</div>`;
-  html += `<div class="cftc-print-sub">ADM delayed futures snapshot. SETTLE when populated, otherwise LAST. Spread is nearby minus deferred.</div>`;
-  html += `<div class="cftc-print-sub">An orange box marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread.</div>`;
+  html += `<div class="cftc-print-sub">ADM delayed futures snapshot. SETTLE when populated, otherwise LAST. Spread is nearby minus deferred. ${provMark([ORANGE_NOTE, 'OC/NC means old crop to new crop.'], null, '')}</div>`;
   SPREAD_ORDER.forEach(id=>{
     const market = SPREADS.markets[id];
     if(!market) return;
@@ -294,7 +314,6 @@ function renderSpreads(){
   html += `<div class="sec-hdr"><span class="sec-title">${escHtml(market.label)}</span><span class="sec-hdr-end">${provMark(spreadsProv(market), null, spreadsAsof(market))}</span></div>`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Contracts</span><span class="panel-sub">${escHtml(market.unit)} · ${escHtml(market.price_field)}</span><span class="hdr-end">${asofSpan(spreadsDay(market.snapshot_date))}</span></div>`;
   html += contractTable(market) + `</div>`;
-  html += `<p class="legend-line">An orange box marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread.</p>`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Calendar spreads</span><span class="panel-sub">Nearby minus deferred</span><span class="hdr-end">${asofSpan(spreadsDay(market.snapshot_date))}</span></div>`;
   html += spreadTable(market, 'calendar', 'Consecutive months') + `</div>`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Main spreads</span><span class="panel-sub">Out to the next crop year</span><span class="hdr-end">${asofSpan(spreadsDay(market.snapshot_date))}</span></div>`;
@@ -317,6 +336,14 @@ function wireSpreads(){
   });
   document.querySelectorAll('#spreads-chart-toggle .tbtn').forEach(btn=>{
     btn.addEventListener('click', ()=>{ spreadsChartId = btn.dataset.spread; renderSpreads(); });
+  });
+  document.querySelectorAll('#spreads-root .prov-i').forEach(btn=>{
+    btn.addEventListener('click', event=>{
+      event.stopPropagation();
+      const mark = btn.closest('.prov');
+      document.querySelectorAll('#spreads-root .prov.is-open').forEach(el=>{ if(el!==mark) el.classList.remove('is-open'); });
+      if(mark) mark.classList.toggle('is-open');
+    });
   });
 }
 function ensureSpreads(){

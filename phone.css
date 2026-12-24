@@ -251,6 +251,13 @@
     text-align: left;
     white-space: normal;
   }
+  table.phone-stack tr.spreads-crop-div {
+    display: block;
+  }
+  table.phone-stack tr.spreads-crop-div td {
+    display: block;
+    text-align: left;
+  }
   .cftc-table td,
   .cftc-print-table td,
   .cftc-print-table th,

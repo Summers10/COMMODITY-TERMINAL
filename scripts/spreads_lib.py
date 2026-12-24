@@ -35,6 +35,7 @@ MARKETS = [
         "yahoo": None,
         "interest": "boc_prime",
         "new_crop_month": 11,
+        "skip_months": [9],
     },
     {
         "id": "corn",
@@ -84,7 +85,8 @@ MARKETS = [
         "price_style": "dollars",
         "yahoo": None,
         "interest": "sofr",
-        "new_crop_month": 9,
+        "new_crop_month": 7,
+        "skip_months": [],
     },
 ]
 MARKET_BY_ID = {m["id"]: m for m in MARKETS}
@@ -228,6 +230,21 @@ def carry_per_month(spread, months):
 
 def months_apart(near, far):
     return (far["year"] - near["year"]) * 12 + (far["month"] - near["month"])
+
+
+def crop_year(contract, new_crop_month):
+    if contract["month"] >= new_crop_month:
+        return contract["year"]
+    return contract["year"] - 1
+
+
+def crosses_old_to_new(near, far, new_crop_month):
+    return crop_year(far, new_crop_month) > crop_year(near, new_crop_month)
+
+
+def visible_contracts(contracts, skip_months):
+    skip = set(skip_months or [])
+    return [c for c in contracts if c["month"] not in skip]
 
 
 def consecutive_pairs(contracts):

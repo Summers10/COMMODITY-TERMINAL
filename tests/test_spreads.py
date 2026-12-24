@@ -105,7 +105,8 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "spreads-carry-box" in js
     assert "carry>=80 || carry<=20" in js
     assert "An orange box marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread." in js
-    assert js.count("An orange box marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread.") == 2
+    assert "legend-line\">An orange box marks a displayed % carry" not in js
+    assert "cftc-print-sub\">An orange box marks a displayed % carry" not in js
     assert "Forward curve" in js
     assert "not available yet" in js
     assert assumptions["interest_fallback"]["boc_prime"]["rate"] == 4.95
@@ -137,3 +138,21 @@ def test_saved_spreads_file_has_six_markets_and_no_invented_canola_history():
             assert "1 week ago" in (curves.get("missing") or [])
     assert doc["interest"]["boc_prime"]["rate"] is not None
     assert doc["interest"]["sofr"]["rate"] is not None
+    canola_labels = [c["label"] for c in canola["contracts"]]
+    assert all("Sep" not in label for label in canola_labels)
+    canola_ids = [row["id"] for row in canola["spreads"]]
+    assert "Jul 27/Nov 27" in canola_ids
+    assert not any("Sep" in item for item in canola_ids)
+    assert any(row["old_to_new"] and row["id"]=="Jul 27/Nov 27" for row in canola["spreads"])
+    corn = doc["markets"]["corn"]
+    assert any(c["label"].startswith("Sep") for c in corn["contracts"])
+    assert any(row["old_to_new"] and row["id"]=="Sep 27/Dec 27" for row in corn["spreads"])
+    soy = doc["markets"]["soybeans"]
+    assert any(row["old_to_new"] and row["id"]=="Sep 27/Nov 27" for row in soy["spreads"])
+    for wheat in ("chicago_wheat", "kc_wheat", "minneapolis_wheat"):
+        assert any(row["old_to_new"] and row["id"]=="May 27/Jul 27" for row in doc["markets"][wheat]["spreads"])
+    js = (ROOT / "js" / "spreads.js").read_text(encoding="utf-8")
+    assert "OC/NC means old crop to new crop." in js
+    assert "OC/NC" in js
+    assert "spreads-crop-div" in js
+    assert "old crop to new crop</td>" not in js

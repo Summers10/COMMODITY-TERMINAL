@@ -21,6 +21,7 @@ from spreads_lib import (  # noqa: E402
     choose_price_field,
     consecutive_pairs,
     contract_price,
+    crosses_old_to_new,
     days_between_months,
     days_in_month,
     dump_json,
@@ -29,8 +30,10 @@ from spreads_lib import (  # noqa: E402
     main_pairs,
     months_apart,
     parse_adm_html,
+    visible_contracts,
     carry_measure,
     carry_per_month,
+    crop_year,
     pct_of_carry,
     prior_session,
     spread_id,
@@ -193,6 +196,7 @@ def build_spreads(market, contracts, field, history, history_source, storage, in
             "full_carry": round_or_none(carry),
             "pct_carry": round_or_none(pct_of_carry(near_px, far_px, carry), 2),
             "carry_pct": round_or_none(carry_measure(near_px, far_px, carry), 2),
+            "old_to_new": crosses_old_to_new(near, far, market["new_crop_month"]),
         })
     series = {}
     for row in rows:
@@ -317,6 +321,7 @@ def main():
                 continue
             failures.append(spec["id"])
             continue
+        parsed["contracts"] = visible_contracts(parsed["contracts"], spec.get("skip_months"))
         field = choose_price_field(parsed["contracts"])
         store = storage_cfg.get(spec["id"]) or {}
         rate = interest[spec["interest"]]
@@ -361,9 +366,11 @@ def main():
                     "last": c.get("last"),
                     "settle": c.get("settle"),
                     "price": c.get("price"),
+                    "crop_year": crop_year(c, spec["new_crop_month"]),
                 }
                 for c in priced
             ],
+            "new_crop_month": spec["new_crop_month"],
             "spreads": spreads,
             "history_source": history_source,
             "curves": build_curves(priced, history, parsed["snapshot_date"], history_source),
