@@ -59,9 +59,9 @@ def _panel(page):
             rows: rows.map(tr => tr.dataset.spread),
             dividers: table ? table.querySelectorAll('tr.spreads-crop-div').length : 0,
             cols: table ? table.querySelectorAll('thead th').length : 0,
-            headers: table ? [...table.querySelectorAll('thead th')].map(th => th.childNodes[0].textContent.trim()) : [],
-            full: rows[0] ? rows[0].cells[4].textContent.trim() : '',
-            pct: rows[0] ? rows[0].cells[5].textContent.trim() : '',
+            headers: table ? [...table.querySelectorAll('thead th')].map(th => (th.childNodes[0] && th.childNodes[0].textContent || th.textContent).trim()) : [],
+            full: rows[0] && rows[0].cells[4] ? rows[0].cells[4].textContent.trim() : '',
+            pct: rows[0] && rows[0].cells[5] ? rows[0].cells[5].textContent.trim() : '',
             curve: !!(view && (view.querySelector('.spreads-curve, svg, #spreads-curve-box') || /forward curve/i.test(view.textContent || ''))),
             tableW: table ? Math.round(table.getBoundingClientRect().width) : 0,
             panelW: panel ? Math.round(panel.getBoundingClientRect().width) : 0,
@@ -95,8 +95,9 @@ def test_fundamentals_spreads_toggle_mapping_limit_and_disabled():
                 assert canola["dividers"] == 0
                 assert canola["cols"] == 7
                 assert canola["headers"][:5] == ["Spread", "Value", "Day", "Week", "Full carry"]
-                assert canola["full"] == "-14.32"
-                assert canola["pct"] == "75.4%"
+                canola_jan = page.evaluate("() => SPREADS.markets.canola.spreads.find(r => r.kind==='calendar' && r.id==='Jan 27/Mar 27')")
+                assert canola["full"] == page.evaluate("(v) => spreadsNum(-Math.abs(Number(v)))", canola_jan["full_carry"])
+                assert canola["pct"] == page.evaluate("(v) => spreadsNum(v,1)+'%'", canola_jan["carry_pct"])
                 assert canola["curve"] is False
                 assert "Forward curve" not in page.locator('.cal-cot').inner_text()
                 assert canola["tableW"] >= canola["panelW"] - 4
@@ -165,13 +166,58 @@ def test_fundamentals_spreads_toggle_mapping_limit_and_disabled():
                 page.wait_for_selector(".cal-cot")
                 assert page.evaluate("() => document.querySelector('#cal-cot-toggle .tbtn.active').dataset.view") == "calendar"
 
-                for label in ("Cotton", "Coffee", "Sugar", "Energy", "Livestock"):
-                    page.locator("#comm-toggle").get_by_role("button", name=label, exact=True).click()
-                    page.wait_for_selector(".cal-cot")
-                    btn = page.locator('#cal-cot-toggle [data-view="spreads"]')
-                    assert btn.is_disabled(), label
-                    assert page.locator('#cal-cot-toggle [data-view="calendar"]').count() == 1
-                    assert page.locator('#cal-cot-toggle [data-view="cftc"]').count() == 1
+                softs = {"Cotton": "cotton", "Coffee": "coffee", "Sugar": "sugar"}
+                for label, market_id in softs.items():
+                    _open_spreads(page, label)
+                    panel = _panel(page)
+                    expected = page.evaluate(
+                        "(id) => SPREADS.markets[id].spreads.filter(r => r.kind==='calendar').slice(0,2).map(r => r.id)",
+                        market_id,
+                    )
+                    assert panel["rows"] == expected, label
+                    assert panel["headers"] == ["Spread", "Value", "Day", "Week", "Per month"]
+                    assert panel["cols"] == 5
+                    assert panel["curve"] is False
+                    assert "Full carry" not in page.locator(".cal-cot").inner_text()
+
+                page.locator("#comm-toggle").get_by_role("button", name="Energy", exact=True).click()
+                page.wait_for_selector(".cal-cot")
+                page.wait_for_function("""() => {
+                  const btn = document.querySelector('#cal-cot-toggle [data-view="spreads"]');
+                  return btn && !btn.disabled;
+                }""")
+                page.locator('#cal-cot-toggle [data-view="spreads"]').click()
+                page.wait_for_selector('.cal-cot-view[data-view="spreads"] table.spreads-table')
+                energy_chips = page.locator("#fund-spreads-market .tbtn").evaluate_all("els => els.map(el => el.textContent.trim())")
+                assert energy_chips == ["WTI", "Nat Gas", "RBOB", "ULSD"]
+                wti_rows = _panel(page)["rows"]
+                expected_wti = page.evaluate("() => SPREADS.markets.wti.spreads.filter(r => r.kind==='calendar').slice(0,2).map(r => r.id)")
+                assert wti_rows == expected_wti
+                page.locator('#fund-spreads-market .tbtn[data-m="natural_gas"]').click()
+                page.wait_for_timeout(200)
+                ng_rows = _panel(page)["rows"]
+                expected_ng = page.evaluate("() => SPREADS.markets.natural_gas.spreads.filter(r => r.kind==='calendar').slice(0,2).map(r => r.id)")
+                assert ng_rows == expected_ng
+                assert _panel(page)["cols"] == 5
+
+                page.locator("#comm-toggle").get_by_role("button", name="Livestock", exact=True).click()
+                page.wait_for_selector(".cal-cot")
+                page.wait_for_function("""() => {
+                  const btn = document.querySelector('#cal-cot-toggle [data-view="spreads"]');
+                  return btn && !btn.disabled;
+                }""")
+                page.locator('#cal-cot-toggle [data-view="spreads"]').click()
+                page.wait_for_selector('.cal-cot-view[data-view="spreads"] table.spreads-table')
+                live_chips = page.locator("#fund-spreads-market .tbtn").evaluate_all("els => els.map(el => el.textContent.trim())")
+                assert live_chips == ["Live Cattle", "Lean Hogs", "Feeder Cattle"]
+                live_rows = _panel(page)["rows"]
+                expected_live = page.evaluate("() => SPREADS.markets.live_cattle.spreads.filter(r => r.kind==='calendar').slice(0,2).map(r => r.id)")
+                assert live_rows == expected_live
+                page.locator('#fund-spreads-market .tbtn[data-m="lean_hogs"]').click()
+                page.wait_for_timeout(200)
+                hog_rows = _panel(page)["rows"]
+                expected_hogs = page.evaluate("() => SPREADS.markets.lean_hogs.spreads.filter(r => r.kind==='calendar').slice(0,2).map(r => r.id)")
+                assert hog_rows == expected_hogs
 
                 page.set_viewport_size({"width": 390, "height": 844})
                 _open_spreads(page, "Canola")

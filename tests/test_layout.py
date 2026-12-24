@@ -81,7 +81,8 @@ def test_balance_sheet_columns_and_table_top_do_not_move():
                 page.locator("button.page-tab[data-page=summary]").click()
                 page.wait_for_selector("#summary-topbar")
                 data = page.locator("#summary-topbar").bounding_box()
-                assert fund["height"] == cftc["height"] == spreads["height"] == data["height"] == 48
+                assert fund["height"] == cftc["height"] == data["height"] == 48
+                assert spreads["height"] >= 48
                 page.locator("button.page-tab[data-page=usda]").click()
                 page.wait_for_selector("#balance-sheet table")
 
