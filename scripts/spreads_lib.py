@@ -12,6 +12,11 @@ import re
 from datetime import date, datetime, timedelta
 from calendar import monthrange
 
+try:
+    from spreads_calendar import first_delivery_day
+except ImportError:
+    from scripts.spreads_calendar import first_delivery_day
+
 MONTHS = {
     "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
     "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
@@ -229,14 +234,10 @@ def contract_price(contract, field):
     return contract.get("last")
 
 
-def first_of_month(year, month):
-    return date(year, month, 1)
-
-
-def days_between_months(near, far):
-    start = first_of_month(near["year"], near["month"])
-    end = first_of_month(far["year"], far["month"])
-    return (end - start).days
+def delivery_window(market_id, near, far):
+    start = first_delivery_day(market_id, near["year"], near["month"])
+    end = first_delivery_day(market_id, far["year"], far["month"])
+    return start, end, (end - start).days
 
 
 def full_carry(nearby_price, storage_per_day, interest_pct, days):

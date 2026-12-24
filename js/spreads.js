@@ -95,7 +95,7 @@ function spreadsProv(market){
     'This market used '+(market.price_field||'LAST')+' on '+(spreadsWhen(market)||'an unpublished date')+'.',
     'Spread is the nearby price minus the deferred price.',
     'Full carry = storage per day × days + nearby price × annual interest × days / 365.',
-    'Days are counted from the first of the nearby delivery month to the first of the deferred delivery month.',
+    'Days are counted from the first delivery day of the nearby contract to the first delivery day of the deferred contract.',
     'Percent of full carry is (nearby − deferred) / full carry, the same sign as the spread value.',
     'Carry per month is the spread value divided by the number of months between the two delivery months.',
     'Canola is CAD per tonne. Corn, soybeans, wheat and oats are cents per bushel. Soybean meal is dollars per ton. Soybean oil is cents per pound.',
@@ -114,14 +114,9 @@ function spreadsToggle(){
   }).join('')}</div>`;
 }
 const CARRY_NOTE = 'A green highlight marks 80% of full carry or higher. A red highlight marks 20% of full carry or lower, including an inverted spread. On the displayed % carry column, green is a displayed value at or below −80%, and red is a displayed value at or above −20%.';
-function monthStartLabel(key){
-  const m = /^(\d{4})-(\d{2})$/.exec(String(key||''));
-  if(!m) return '';
-  return spreadsDay(m[1]+'-'+m[2]+'-01');
-}
 function carryDaysTip(row){
-  const start = monthStartLabel(row.near_key);
-  const end = monthStartLabel(row.far_key);
+  const start = spreadsDay(row.start_date);
+  const end = spreadsDay(row.end_date);
   return [
     'Start date: '+(start || 'not available')+'.',
     'End date: '+(end || 'not available')+'.',

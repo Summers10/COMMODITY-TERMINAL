@@ -8,7 +8,7 @@ import pytest
 
 from scripts.spreads_lib import (
     choose_price_field,
-    days_between_months,
+    delivery_window,
     full_carry,
     parse_adm_html,
     parse_price,
@@ -59,14 +59,16 @@ def test_adm_parser_reads_eighths_and_settle():
     assert parse_price("6.2725", "dollars") == 627.25
 
 
-def test_full_carry_counts_days_from_the_first_of_each_month():
+def test_full_carry_counts_days_from_the_first_delivery_day():
     near = {"year": 2027, "month": 1}
     far = {"year": 2027, "month": 3}
-    days = days_between_months(near, far)
-    assert days == 59
+    start, end, days = delivery_window("canola", near, far)
+    assert start.isoformat() == "2027-01-04"
+    assert end.isoformat() == "2027-03-01"
+    assert days == 56
     carry = full_carry(774.10, 0.15, 4.95, days)
-    storage = 0.15 * 59
-    interest = 774.10 * 0.0495 * 59 / 365
+    storage = 0.15 * 56
+    interest = 774.10 * 0.0495 * 56 / 365
     assert abs(carry - (storage + interest)) < 1e-9
     assert spread_value(774.10, 787.50) == 774.10 - 787.50
     pct = pct_of_carry(774.10, 787.50, carry)
@@ -78,6 +80,16 @@ def test_full_carry_counts_days_from_the_first_of_each_month():
     assert measure > 0
     inverted = carry_measure(800.0, 780.0, carry)
     assert inverted < 0
+    canola_july = delivery_window("canola", {"year": 2027, "month": 7}, {"year": 2027, "month": 11})
+    assert canola_july[0].isoformat() == "2027-07-02"
+    corn_may = delivery_window("corn", {"year": 2027, "month": 5}, {"year": 2027, "month": 7})
+    assert corn_may[0].isoformat() == "2027-05-03"
+    assert corn_may[2] == 59
+    soy_jan = delivery_window("soybeans", {"year": 2027, "month": 1}, {"year": 2027, "month": 3})
+    assert soy_jan[0].isoformat() == "2027-01-04"
+    assert soy_jan[0].isoformat() != "2026-12-31"
+    wheat_may = delivery_window("minneapolis_wheat", {"year": 2027, "month": 5}, {"year": 2027, "month": 7})
+    assert wheat_may[0].isoformat() == "2027-05-03"
     assert crosses_old_to_new({"month": 7, "year": 2027}, {"month": 11, "year": 2027}, 11)
     assert not crosses_old_to_new({"month": 11, "year": 2027}, {"month": 11, "year": 2028}, 11)
     assert not crosses_old_to_new({"month": 3, "year": 2027}, {"month": 3, "year": 2028}, 7)
@@ -146,6 +158,8 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "Calendar spreads" in js
     assert "Storage:" in js
     assert "Interest:" in js
+    assert "Days are counted from the first delivery day of the nearby contract to the first delivery day of the deferred contract." in js
+    assert "first of the nearby delivery month" not in js
     assert "Start date:" in js
     assert "End date:" in js
     assert "Day count:" in js
@@ -206,6 +220,10 @@ def test_saved_spreads_file_has_nine_markets_and_no_invented_canola_history():
     assert doc["interest"]["sofr"]["rate"] is not None
     canola_labels = [c["label"] for c in canola["contracts"]]
     assert all("Sep" not in label for label in canola_labels)
+    canola_jan = next(row for row in canola["spreads"] if row["id"] == "Jan 27/Mar 27" and row["kind"] == "calendar")
+    assert canola_jan["start_date"] == "2027-01-04"
+    assert canola_jan["end_date"] == "2027-03-01"
+    assert canola_jan["days"] == 56
     canola_ids = [row["id"] for row in canola["spreads"]]
     assert "Jul 27/Nov 27" in canola_ids
     assert not any("Sep" in item for item in canola_ids)
@@ -351,9 +369,9 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             days_tip = page.locator("#spreads-root .spreads-daytip .prov-card").first
             assert days_tip.is_visible()
             days_text = days_tip.inner_text()
-            assert "Start date: 1 Jan 2027." in days_text
+            assert "Start date: 4 Jan 2027." in days_text
             assert "End date: 1 Mar 2027." in days_text
-            assert "Day count: 59." in days_text
+            assert "Day count: 56." in days_text
             assert "Start date:" not in tip_text
             page.locator('#spreads-toggle .tbtn[data-m="corn"]').click()
             page.wait_for_timeout(200)
