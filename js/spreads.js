@@ -143,8 +143,9 @@ function spreadTable(market, kind, title){
     html += `<td class="latest">${spreadDayTip(row, spreadsNum(row.value), ' spreads-daytip-value')}</td>`;
     html += `<td title="${escAttr(row.day_change==null?'Not available':(row.change_source||''))}">${spreadsChg(row.day_change)}</td>`;
     html += `<td title="${escAttr(row.week_change==null?'Not available':(row.change_source||''))}">${spreadsChg(row.week_change)}</td>`;
-    html += `<td>${spreadsNum(row.full_carry)}</td>`;
-    html += `<td class="${carryBoxClass(row)}">${row.pct_carry==null?na():spreadsNum(row.pct_carry,1)+'%'}</td>`;
+    html += `<td>${row.full_carry==null?na():spreadsNum(-Math.abs(Number(row.full_carry)))}</td>`;
+    const carryPct = carryMeasure(row);
+    html += `<td class="${carryBoxClass(row)}">${carryPct==null?na():spreadsNum(carryPct,1)+'%'}</td>`;
     html += `<td>${spreadsNum(row.carry_per_month)}</td>`;
     html += `</tr>`;
   });

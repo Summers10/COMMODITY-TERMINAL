@@ -118,6 +118,9 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "SETTLE when" in js
     assert "Per month" in js
     assert "Spread is nearby minus deferred." in js
+    assert "carryMeasure(row)" in js
+    assert "spreadsNum(row.pct_carry,1)" not in js
+    assert "-Math.abs(Number(row.full_carry))" in js
     assert "labelled" not in js or True
     assert "Not available" in js
     assumptions = json.loads((ROOT / "config" / "spreads_assumptions.json").read_text())
@@ -339,6 +342,18 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert calendar_hdr.locator(".spreads-rates").count() == 0
             rates = page.locator("#spreads-root .sec-hdr .spreads-rates").inner_text()
             assert rates == "Storage 0.15 CAD/t/day · Interest 4.95%"
+            carry_cells = page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").evaluate_all("""rows => rows.map(row => {
+              const cells = row.querySelectorAll('td');
+              return {spread: cells[0].innerText.trim(), full: cells[4].innerText.trim(), pct: cells[5].innerText.trim(), per: cells[6].innerText.trim()};
+            })""")
+            by_spread = {row["spread"]: row for row in carry_cells}
+            assert by_spread["Jan 27−Mar 27"]["full"] == "-14.32"
+            assert by_spread["Jan 27−Mar 27"]["pct"] == "75.4%"
+            assert by_spread["Jan 27−Mar 27"]["per"] == "-5.40"
+            assert by_spread["Jul 27−Nov 27"]["pct"] == "-72.8%"
+            assert all(row["full"].startswith("-") for row in carry_cells)
+            red = next(row for row in carry_cells if float(row["pct"].replace("%", "").replace("+", "")) <= 20)
+            assert float(red["pct"].replace("%", "").replace("+", "")) <= 20
             table_mid = table_box["x"] + table_box["width"] / 2
             root_mid = root_box["x"] + root_box["width"] / 2
             assert abs(table_mid - root_mid) <= 3
@@ -357,6 +372,7 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             page.wait_for_timeout(200)
             high = page.locator("#spreads-root td.spreads-carry-high").first
             assert high.count() == 1
+            assert float(high.inner_text().replace("%", "").replace("+", "")) >= 80
             high_styles = high.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, color: s.color}; }")
             assert high_styles["bg"] == "rgb(8, 92, 43)"
             assert high_styles["color"] == "rgb(255, 255, 255)"
