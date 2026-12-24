@@ -225,7 +225,9 @@ function historyRows(points, startMonth, weekly, dec, valueTitle, stocks){
       yoy: stocks ? monthlyYoy : r.yoy,
       yoyTitle: stocks
         ? 'This month versus the same month last year, from the published levels.'
-        : "This marketing-year cumulative versus last year's cumulative.",
+        : (startMonth===1
+          ? "This calendar-year cumulative versus last year's cumulative."
+          : "This marketing-year cumulative versus last year's cumulative."),
       prev: prev,
       lyLabel: r.lyPeriod ? (weekly ? ('week '+r.weekNo+', '+deskDay(r.lyPeriod)) : deskPeriod(r.lyPeriod)) : '',
       dec: dec, valueTitle: valueTitle || ''
@@ -273,7 +275,7 @@ function renderPalm(){
   const rows = historyRows(points, 1, false, 0, 'Tonnes, as published by MPOB.', stocks);
   const yoyTitle = stocks
     ? 'This month versus the same month last year, from the published levels.'
-    : "This marketing-year cumulative versus last year's cumulative.";
+    : "This calendar-year cumulative versus last year's cumulative.";
   const table = demandRowsTable(rows, 'Month', 'Tonnes', yoyTitle);
   const toggle = `<span class="toggle flow-toggle" id="palm-metric">${PALM_METRICS.map(m=>`<button type="button" class="tbtn${m.id===metric?' active':''}" data-metric="${m.id}">${m.label}</button>`).join('')}</span>`;
   const lines = [
@@ -513,7 +515,7 @@ function renderDemand(comm){
       ['Canadian Grain Commission Grain Statistics Weekly, canola visible stocks.', 'Thousand tonnes, as published.', 'Year ago is the same crop-year week last year. A stocks row has no year-to-date. MY cumulative and LY cumulative stay blank.', 'Year-on-year is this week versus the same week last year, from the published levels.', 'A missing week is not filled in.', wowNote],
       cgcAsOf);
     const absReady = typeof ABS_CANOLA!=='undefined' && ABS_CANOLA && ABS_CANOLA.months;
-    add('australia', '', absReady ? demandRowsTable(historyRows(absCanolaPoints(), 1, false, 0, ABS_CANOLA.unit_note||'', false), 'Month', 'Tonnes') : `<p class="legend-line">${processingState==='failed' || (processingState==='ready' && !ABS_CANOLA) ? na() : 'Loading…'}</p>`,
+    add('australia', '', absReady ? demandRowsTable(historyRows(absCanolaPoints(), 1, false, 0, ABS_CANOLA.unit_note||'', false), 'Month', 'Tonnes', "This calendar-year cumulative versus last year's cumulative.") : `<p class="legend-line">${processingState==='failed' || (processingState==='ready' && !ABS_CANOLA) ? na() : 'Loading…'}</p>`,
       null,
       absReady ? [ABS_CANOLA.source, 'SITC '+ABS_CANOLA.sitc+', '+ABS_CANOLA.sitc_name+'.', ABS_CANOLA.unit_note, 'Calendar-year cumulative. A missing month is not filled in.', 'Month-over-month colour is green when the figure is higher than the previous month and red when it is lower.', ABS_CANOLA.url||''] : ['Australian canola exports.'],
       absReady ? deskPeriod(ABS_CANOLA.latest_period) : '');
