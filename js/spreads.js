@@ -53,7 +53,9 @@ function carryMeasure(row){
 function carryBoxClass(row){
   const carry = carryMeasure(row);
   if(carry===null) return '';
-  return (carry>=80 || carry<=20) ? 'spreads-carry-box' : '';
+  if(carry>=80) return 'spreads-carry-box spreads-carry-high';
+  if(carry<=20) return 'spreads-carry-box spreads-carry-low';
+  return '';
 }
 function spreadsMarketDoc(){
   return SPREADS && SPREADS.markets && SPREADS.markets[spreadsMarket];
@@ -112,7 +114,7 @@ function spreadsToggle(){
     return `<button type="button" class="tbtn${on}" data-m="${id}">${SPREAD_SHORT[id]}</button>`;
   }).join('')}</div>`;
 }
-const ORANGE_NOTE = 'An orange highlight marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread.';
+const CARRY_NOTE = 'A green highlight marks 80% of full carry or higher. A red highlight marks 20% of full carry or lower, including an inverted spread. On the displayed % carry column, green is a displayed value at or below −80%, and red is a displayed value at or above −20%.';
 function monthStartLabel(key){
   const m = /^(\d{4})-(\d{2})$/.exec(String(key||''));
   if(!m) return '';
@@ -133,7 +135,7 @@ function spreadDayTip(row, text, extraClass){
 }
 function spreadTable(market, kind, title){
   const rows = (market.spreads||[]).filter(r=>r.kind===kind);
-  let html = `<table class="term-table bal-table spreads-table"><thead><tr><th>Spread</th><th>Value</th><th>Day</th><th>Week</th><th>Per month</th><th>Full carry</th><th>% carry ${provMark([ORANGE_NOTE], null, '')}</th></tr></thead><tbody>`;
+  let html = `<table class="term-table bal-table spreads-table"><thead><tr><th>Spread</th><th>Value</th><th>Day</th><th>Week</th><th>Per month</th><th>Full carry</th><th>% carry ${provMark([CARRY_NOTE], null, '')}</th></tr></thead><tbody>`;
   if(!rows.length){
     html += `<tr><td colspan="7">${na()}</td></tr>`;
   }
@@ -262,7 +264,7 @@ function drawCurveChart(box, market){
 }
 function renderSpreadsPrint(root){
   let html = `<div class="cftc-print spreads-print"><div class="cftc-print-title">Calendar spreads</div>`;
-  html += `<div class="cftc-print-sub">ADM delayed futures snapshot. SETTLE when populated, otherwise LAST. Spread is nearby minus deferred. ${provMark([ORANGE_NOTE], null, '')}</div>`;
+  html += `<div class="cftc-print-sub">ADM delayed futures snapshot. SETTLE when populated, otherwise LAST. Spread is nearby minus deferred. ${provMark([CARRY_NOTE], null, '')}</div>`;
   SPREAD_ORDER.forEach(id=>{
     const market = SPREADS.markets[id];
     if(!market) return;
@@ -291,17 +293,18 @@ function renderSpreads(){
   }
   const market = spreadsMarketDoc() || SPREADS.markets.canola;
   spreadsMarket = market.id;
-  const toggle = document.getElementById('spreads-toggle');
-  if(toggle) toggle.outerHTML = spreadsToggle();
   if(meta) meta.textContent = market.label+' · '+spreadsAsof(market);
   const printBtn = document.getElementById('spreads-print');
   if(printBtn) printBtn.setAttribute('aria-pressed', spreadsPrint ? 'true' : 'false');
   if(spreadsPrint){
     renderSpreadsPrint(root);
+    root.insertAdjacentHTML('afterbegin', spreadsToggle());
     wireSpreads();
+    fitSpreadsBlock();
     return;
   }
-  let html = `<div class="sec-hdr"><span class="sec-title">${escHtml(market.label)}</span><span class="sec-hdr-end">${provMark(spreadsProv(market), null, spreadsAsof(market))}</span></div>`;
+  let html = spreadsToggle();
+  html += `<div class="sec-hdr"><span class="sec-title">${escHtml(market.label)}</span><span class="sec-hdr-end">${provMark(spreadsProv(market), null, spreadsAsof(market))}</span></div>`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Calendar spreads</span><span class="panel-sub">Nearby minus deferred</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div>`;
   html += spreadTable(market, 'calendar', 'Consecutive months') + `</div>`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Forward curve</span><span class="panel-sub">${escHtml(market.unit)}</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div><div id="spreads-curve-box"></div></div>`;
@@ -312,6 +315,35 @@ function renderSpreads(){
   drawCurveChart(document.getElementById('spreads-curve-box'), market);
   if(SHOW_CANOLA_SPREAD_CHART && market.id==='canola') drawSpreadChart(document.getElementById('spreads-chart-box'), market);
   wireSpreads();
+  fitSpreadsBlock();
+  requestAnimationFrame(fitSpreadsBlock);
+  setTimeout(fitSpreadsBlock, 80);
+  setTimeout(fitSpreadsBlock, 280);
+  setTimeout(fitSpreadsBlock, 620);
+}
+function fitSpreadsBlock(){
+  const root = document.getElementById('spreads-root');
+  if(!root) return;
+  if(spreadsPrint){
+    root.style.removeProperty('--spreads-block');
+    return;
+  }
+  const table = root.querySelector('table.spreads-table');
+  if(!table) return;
+  const shortened = [...table.querySelectorAll('th[data-phone-full]')].map(cell=>{
+    const node = [...cell.childNodes].find(n=>n.nodeType===3);
+    const current = node ? node.textContent : '';
+    if(node) node.textContent = cell.getAttribute('data-phone-full');
+    return [node, current];
+  });
+  root.style.removeProperty('--spreads-block');
+  const natural = Math.ceil(table.getBoundingClientRect().width);
+  shortened.forEach(([node, current])=>{ if(node) node.textContent = current; });
+  const style = getComputedStyle(root);
+  const max = Math.floor(root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+  const fitted = Math.ceil(table.getBoundingClientRect().width);
+  const width = natural <= max ? natural : Math.max(1, Math.min(fitted, max || fitted));
+  root.style.setProperty('--spreads-block', width+'px');
 }
 function wireSpreads(){
   document.querySelectorAll('#spreads-toggle .tbtn').forEach(btn=>{
@@ -349,4 +381,12 @@ function ensureSpreads(){
 document.getElementById('spreads-print') && document.getElementById('spreads-print').addEventListener('click', function(){
   spreadsPrint = !spreadsPrint;
   renderSpreads();
+});
+window.addEventListener('resize', ()=>{
+  const page = document.getElementById('spreads-page');
+  if(!page || page.style.display==='none') return;
+  fitSpreadsBlock();
+  setTimeout(fitSpreadsBlock, 80);
+  setTimeout(fitSpreadsBlock, 280);
+  setTimeout(fitSpreadsBlock, 620);
 });

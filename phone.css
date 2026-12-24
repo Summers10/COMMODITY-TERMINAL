@@ -113,12 +113,18 @@
     padding: 8px 0;
   }
 
-  #topbar #comm-toggle,
-  #spreads-topbar #spreads-toggle {
+  #topbar #comm-toggle {
     flex: 1 1 100%;
     flex-wrap: wrap;
     max-width: 100%;
     width: 100%;
+  }
+  #spreads-root #spreads-toggle {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    max-width: 100%;
+    width: auto;
+    justify-content: center;
   }
   #topbar #comm-toggle .tbtn,
   .tbtn {
