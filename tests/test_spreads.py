@@ -473,7 +473,13 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             phone_table = page.locator("#spreads-root table.spreads-table").bounding_box()
             phone_curve_box = page.locator("#spreads-root .spreads-curve").bounding_box()
             assert phone_curve_box["y"] > phone_table["y"] + phone_table["height"] - 2
-            assert abs(phone_table["width"] - phone_curve_box["width"]) <= 3
+            assert phone_curve_box["width"] <= 390
+            host = page.locator("#spreads-root .phone-scroll").first
+            assert host.count() == 1
+            assert host.evaluate("el => el.scrollWidth >= el.clientWidth")
+            page.locator("#spreads-root .phone-scroll").first.evaluate("el => { el.scrollLeft = el.scrollWidth; }")
+            last = page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").last.bounding_box()
+            assert last["x"] + last["width"] <= 391
             page.set_viewport_size({"width": 1280, "height": 900})
             page.wait_for_timeout(400)
             heights = {}
