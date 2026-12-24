@@ -117,7 +117,7 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "SPREADS" in page
     assert "SETTLE when" in js
     assert "Per month" in js
-    assert "(nearby − deferred) / full carry" in js
+    assert "Spread is nearby minus deferred." in js
     assert "labelled" not in js or True
     assert "Not available" in js
     assumptions = json.loads((ROOT / "config" / "spreads_assumptions.json").read_text())
@@ -133,7 +133,8 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "carry<=20" in js
     assert "spreads-carry-high" in js
     assert "spreads-carry-low" in js
-    assert "A green highlight marks 80% of full carry or higher. A red highlight marks 20% of full carry or lower, including an inverted spread. On the displayed % carry column, green is a displayed value at or below −80%, and red is a displayed value at or above −20%." in js
+    assert "Green is 80% of full carry or higher. Red is 20% or lower, including inverted." in js
+    assert "displayed value at or below" not in js
     assert "orange highlight" not in js
     assert "orange box" not in js
     page_css = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -156,9 +157,14 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "SHOW_CANOLA_SPREAD_CHART = false" in js
     assert "drawSpreadChart" in js
     assert "Calendar spreads" in js
-    assert "Storage:" in js
-    assert "Interest:" in js
-    assert "Days are counted from the first delivery day of the nearby contract to the first delivery day of the deferred contract." in js
+    assert "ICE delivery fee schedule" in js
+    assert "CBOT rule 10108" in js
+    assert "CME SER 9809" in js
+    assert "Bank of Canada prime" in js
+    assert "Days run from the first delivery day of the nearby contract to the first delivery day of the deferred contract." in js
+    assert "ADM delayed futures snapshot" not in js
+    assert "Storage last checked" not in js
+    assert "Nothing is estimated or interpolated" not in js
     assert "first of the nearby delivery month" not in js
     assert "Start date:" in js
     assert "End date:" in js
@@ -301,6 +307,8 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert "old crop to new crop" not in text.lower()
             assert page.locator("#spreads-root tr.spreads-crop-div").count() >= 1
             assert page.locator("#spreads-root .spreads-ocnc").count() == 0
+            headers = page.locator("#spreads-root table.spreads-table thead th").evaluate_all("els => els.map(el => el.childNodes[0].textContent.trim())")
+            assert headers == ["Spread", "Value", "Day", "Week", "Full carry", "% carry", "Per month"]
             table = page.locator("#spreads-root table.spreads-table").first
             panel = page.locator("#spreads-root .panel").first
             curve = page.locator("#spreads-root .spreads-curve").first
@@ -355,16 +363,21 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             page.wait_for_timeout(200)
             page.locator("#spreads-root .spreads-table th .prov-i").click()
             note = page.locator("#spreads-root .spreads-table th .prov-card")
-            assert "A green highlight marks 80% of full carry or higher. A red highlight marks 20% of full carry or lower, including an inverted spread." in note.inner_text()
-            assert "displayed value at or below −80%" in note.inner_text()
-            assert "displayed value at or above −20%" in note.inner_text()
+            assert note.inner_text().strip() == "Green is 80% of full carry or higher. Red is 20% or lower, including inverted."
             page.locator("#spreads-root .sec-hdr .prov-i").click()
             tip = page.locator("#spreads-root .sec-hdr .prov-card")
             assert tip.is_visible()
             tip_text = tip.inner_text()
-            assert "0.15 CAD per tonne per day" in tip_text
-            assert "Bank of Canada prime" in tip_text
-            assert "as of" in tip_text
+            assert "Storage 0.15 CAD/t/day (ICE delivery fee schedule)." in tip_text
+            assert "Interest 4.95% (Bank of Canada prime), as of 23 Dec 2026." in tip_text
+            assert "Full carry = storage per day × days + nearby price × interest × days / 365." in tip_text
+            assert "Days run from the first delivery day of the nearby contract to the first delivery day of the deferred contract." in tip_text
+            assert "Spread is nearby minus deferred." in tip_text
+            assert "ADM" not in tip_text
+            assert "SETTLE" not in tip_text
+            page.locator("#spreads-root .cftc-chart-title .prov-i").click()
+            curve_tip = page.locator("#spreads-root .cftc-chart-title .prov-card")
+            assert curve_tip.inner_text().strip() == "1 week, 1 month and 1 year ago not available yet."
             page.locator("#spreads-root .spreads-daytip").first.hover()
             days_tip = page.locator("#spreads-root .spreads-daytip .prov-card").first
             assert days_tip.is_visible()
@@ -380,6 +393,10 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert "main spreads" not in corn
             assert "contracts" not in corn
             assert page.locator("#spreads-root .sec-hdr .spreads-rates").inner_text() == "Storage 0.265 ¢/bu/day · Interest 4.19%"
+            page.locator("#spreads-root .sec-hdr .prov-i").click()
+            corn_tip = page.locator("#spreads-root .sec-hdr .prov-card").inner_text()
+            assert "Storage 0.265 ¢/bu/day (CBOT rule 10108)." in corn_tip
+            assert "Interest 4.19% (SOFR), as of 23 Dec 2026." in corn_tip
             assert "Dec 30" in page.locator("#spreads-root table.spreads-table").inner_text()
             curve_labels = page.locator("#spreads-root .spreads-curve svg text").evaluate_all("els => els.map(el => el.textContent.trim())")
             assert "Dec 28" in curve_labels
@@ -388,6 +405,16 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert page.locator("#spreads-print").count() == 0
             assert page.locator("#spreads-page .print-toggle").count() == 0
             assert "print view" not in page.locator("#spreads-page").inner_text().lower()
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(400)
+            phone_headers = page.locator("#spreads-root table.spreads-table thead th").evaluate_all("""els => els.map(el => {
+              const clone = el.cloneNode(true);
+              clone.querySelectorAll('.prov-card, .prov-i').forEach(node => node.remove());
+              return clone.textContent.trim();
+            })""")
+            assert phone_headers == ["Spread", "Value", "Day", "Week", "Carry", "% carry", "/mo"]
+            assert page.evaluate("() => document.documentElement.scrollWidth") <= 391
+            assert page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").count() == 7
             page.locator('button.page-tab[data-page=cftc]').click()
             page.wait_for_selector("#cftc-print")
             assert page.locator("#cftc-print").inner_text().strip().lower() == "print view"

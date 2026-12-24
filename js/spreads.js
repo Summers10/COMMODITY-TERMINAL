@@ -80,31 +80,31 @@ function spreadsAsof(market){
   if(market.price_field) bits.push(market.price_field);
   return bits.join(' · ');
 }
+const STORAGE_SOURCE = {
+  canola: 'ICE delivery fee schedule',
+  corn: 'CBOT rule 10108',
+  soybeans: 'CBOT rule 11108',
+  chicago_wheat: 'CME SER 9879',
+  kc_wheat: 'CME SER 9879',
+  minneapolis_wheat: 'CME SER 9809',
+  soybean_meal: 'CBOT rule 13108',
+  soybean_oil: 'CBOT rule 12108',
+  oats: 'CBOT rule 15108'
+};
 function spreadsProv(market){
   const interest = SPREADS && SPREADS.interest && SPREADS.interest[market.interest_key];
   const store = market.storage || {};
+  const storage = store.rate!=null ? store.rate+' '+spreadsRateUnit(store.unit) : 'not available';
+  const source = STORAGE_SOURCE[market.id] || 'not available';
+  const rate = interest && interest.rate!=null ? interest.rate+'%' : 'not available';
+  const rateSource = market.interest_key==='boc_prime' ? 'Bank of Canada prime' : 'SOFR';
+  const asOf = interest && interest.as_of ? ', as of '+spreadsDay(interest.as_of) : '';
   return [
-    'Storage: '+(store.rate!=null ? store.rate+' '+store.unit : 'not available')+'.',
-    store.source ? 'Storage source: '+store.source+(store.source_date ? ', '+spreadsDay(store.source_date) : '')+'.' : 'Storage source is not available.',
-    store.checked ? 'Storage last checked: '+spreadsDay(store.checked)+'.' : '',
-    'Interest: '+(interest && interest.rate!=null ? interest.rate+'%' : 'not available')+(interest && interest.source ? ', '+interest.source : '')+(interest && interest.as_of ? ', as of '+spreadsDay(interest.as_of) : '')+'.',
-    interest && interest.checked ? 'Interest last checked: '+spreadsDay(interest.checked)+'.' : '',
-    interest && interest.kept ? 'Last saved interest value kept after a failed fetch.' : '',
-    'ADM delayed futures snapshot, '+market.adm_url.replace('https://','')+'.',
-    'Price is SETTLE when every listed contract has a settle, otherwise LAST.',
-    'This market used '+(market.price_field||'LAST')+' on '+(spreadsWhen(market)||'an unpublished date')+'.',
-    'Spread is the nearby price minus the deferred price.',
-    'Full carry = storage per day × days + nearby price × annual interest × days / 365.',
-    'Days are counted from the first delivery day of the nearby contract to the first delivery day of the deferred contract.',
-    'Percent of full carry is (nearby − deferred) / full carry, the same sign as the spread value.',
-    'Carry per month is the spread value divided by the number of months between the two delivery months.',
-    'Canola is CAD per tonne. Corn, soybeans, wheat and oats are cents per bushel. Soybean meal is dollars per ton. Soybean oil is cents per pound.',
-    'Interest updates on the daily run. A failed rate fetch keeps the last saved value and its date.',
-    'Storage is kept in the assumptions file and checked monthly. A rate changes only when a published figure changed.',
-    market.history_source ? 'History: '+market.history_source+'.' : 'History is not available yet for this market.',
-    'Prior day and prior week changes stay blank until those snapshots exist.',
-    'A missing day or week change is a dash. Nothing is estimated or interpolated.',
-    market.id==='minneapolis_wheat' ? 'Minneapolis prices are converted from ADM dollars per bushel to cents per bushel.' : ''
+    'Storage '+storage+' ('+source+').',
+    'Interest '+rate+' ('+rateSource+')'+asOf+'.',
+    'Full carry = storage per day × days + nearby price × interest × days / 365.',
+    'Days run from the first delivery day of the nearby contract to the first delivery day of the deferred contract.',
+    'Spread is nearby minus deferred.'
   ];
 }
 function spreadsToggle(){
@@ -113,7 +113,7 @@ function spreadsToggle(){
     return `<button type="button" class="tbtn${on}" data-m="${id}">${SPREAD_SHORT[id]}</button>`;
   }).join('')}</div>`;
 }
-const CARRY_NOTE = 'A green highlight marks 80% of full carry or higher. A red highlight marks 20% of full carry or lower, including an inverted spread. On the displayed % carry column, green is a displayed value at or below −80%, and red is a displayed value at or above −20%.';
+const CARRY_NOTE = 'Green is 80% of full carry or higher. Red is 20% or lower, including inverted.';
 function carryDaysTip(row){
   const start = spreadsDay(row.start_date);
   const end = spreadsDay(row.end_date);
@@ -129,7 +129,7 @@ function spreadDayTip(row, text, extraClass){
 }
 function spreadTable(market, kind, title){
   const rows = (market.spreads||[]).filter(r=>r.kind===kind);
-  let html = `<table class="term-table bal-table spreads-table"><thead><tr><th>Spread</th><th>Value</th><th>Day</th><th>Week</th><th>Per month</th><th>Full carry</th><th>% carry ${provMark([CARRY_NOTE], null, '')}</th></tr></thead><tbody>`;
+  let html = `<table class="term-table bal-table spreads-table"><thead><tr><th>Spread</th><th>Value</th><th>Day</th><th>Week</th><th>Full carry</th><th>% carry ${provMark([CARRY_NOTE], null, '')}</th><th>Per month</th></tr></thead><tbody>`;
   if(!rows.length){
     html += `<tr><td colspan="7">${na()}</td></tr>`;
   }
@@ -143,9 +143,9 @@ function spreadTable(market, kind, title){
     html += `<td class="latest">${spreadDayTip(row, spreadsNum(row.value), ' spreads-daytip-value')}</td>`;
     html += `<td title="${escAttr(row.day_change==null?'Not available':(row.change_source||''))}">${spreadsChg(row.day_change)}</td>`;
     html += `<td title="${escAttr(row.week_change==null?'Not available':(row.change_source||''))}">${spreadsChg(row.week_change)}</td>`;
-    html += `<td>${spreadsNum(row.carry_per_month)}</td>`;
     html += `<td>${spreadsNum(row.full_carry)}</td>`;
     html += `<td class="${carryBoxClass(row)}">${row.pct_carry==null?na():spreadsNum(row.pct_carry,1)+'%'}</td>`;
+    html += `<td>${spreadsNum(row.carry_per_month)}</td>`;
     html += `</tr>`;
   });
   html += `</tbody></table>`;
@@ -190,13 +190,11 @@ function drawSpreadChart(box, market){
   box.innerHTML = html + `<div class="flow-chart" id="spreads-chart">${svg}</div>`;
 }
 function curveNote(market){
-  const curves = market.curves || {};
-  const missing = curves.missing || [];
-  const bits = [];
-  if(curves.source) bits.push('History: '+curves.source+'.');
-  if(missing.length) bits.push(missing.join(', ')+' '+(missing.length===1?'is':'are')+' not available yet.');
-  else bits.push('Comparison curves use saved daily snapshots only. Nothing is interpolated.');
-  return bits.join(' ');
+  const missing = ((market.curves||{}).missing || []).filter(Boolean);
+  if(!missing.length) return '';
+  const names = missing.map(label=>String(label).replace(/ ago$/, ''));
+  const text = names.length===1 ? missing[0] : names.slice(0, -1).join(', ')+' and '+missing[missing.length-1];
+  return text+' not available yet.';
 }
 function curveContracts(market){
   const contracts = market.contracts || [];
@@ -215,7 +213,8 @@ function drawCurveChart(box, market){
     ['month', '1 month ago', 'var(--text2)', curves.month],
     ['year', '1 year ago', 'var(--ref-color)', curves.year],
   ].filter(item => item[3] && item[3].prices && Object.keys(item[3].prices).length);
-  let html = `<div class="cftc-chart-hdr"><div class="cftc-chart-title"><span class="cftc-chart-name">${escHtml(market.label)} forward curve <small>${escHtml(market.unit)}</small></span>${provMark(curveNote(market).split(/(?<=\.)\s+/).filter(Boolean), null, '')}</div>`;
+  const note = curveNote(market);
+  let html = `<div class="cftc-chart-hdr"><div class="cftc-chart-title"><span class="cftc-chart-name">${escHtml(market.label)} forward curve <small>${escHtml(market.unit)}</small></span>${note ? provMark([note], null, '') : ''}</div>`;
   html += `<div class="cftc-legend">${series.map(item=>`<span><i class="lg-line" style="border-top-color:${item[2]}"></i>${escHtml(item[1])}${item[3].date?' · '+escHtml(spreadsDay(item[3].date)):''}</span>`).join('')}</div>`;
   html += `</div>`;
   const values = [];
