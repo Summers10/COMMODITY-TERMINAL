@@ -291,8 +291,9 @@ function renderSpreads(){
   const market = spreadsMarketDoc() || SPREADS.markets.canola;
   spreadsMarket = market.id;
   if(meta) meta.textContent = market.label+' · '+spreadsAsof(market);
-  let html = spreadsToggle();
-  html += `<div class="sec-hdr"><span class="sec-title">${escHtml(market.label)}</span><span class="spreads-rates">${escHtml(spreadsRateLine(market))}</span><span class="sec-hdr-end">${provMark(spreadsProv(market), null, spreadsAsof(market))}</span></div>`;
+  const toggle = document.getElementById('spreads-toggle');
+  if(toggle) toggle.outerHTML = spreadsToggle();
+  let html = `<div class="sec-hdr"><span class="sec-title">${escHtml(market.label)}</span><span class="sec-hdr-end">${provMark(spreadsProv(market), null, spreadsAsof(market))}</span><span class="spreads-rates">${escHtml(spreadsRateLine(market))}</span></div>`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Calendar spreads</span><span class="panel-sub">Nearby minus deferred</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div>`;
   html += spreadTable(market, 'calendar', 'Consecutive months') + `</div>`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Forward curve</span><span class="panel-sub">${escHtml(market.unit)}</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div><div id="spreads-curve-box"></div></div>`;
@@ -314,30 +315,13 @@ function fitSpreadsBlock(){
   if(!root) return;
   const table = root.querySelector('table.spreads-table');
   if(!table) return;
-  const shortened = [...table.querySelectorAll('th[data-phone-full]')].map(cell=>{
-    const node = [...cell.childNodes].find(n=>n.nodeType===3);
-    const current = node ? node.textContent : '';
-    if(node) node.textContent = cell.getAttribute('data-phone-full');
-    return [node, current];
-  });
-  const tableWidth = table.style.width;
-  table.style.width = 'max-content';
-  root.style.removeProperty('--spreads-block');
   root.classList.remove('spreads-hdr-line');
-  const natural = Math.ceil(table.getBoundingClientRect().width);
-  shortened.forEach(([node, current])=>{ if(node) node.textContent = current; });
-  table.style.width = tableWidth;
   const style = getComputedStyle(root);
   const max = Math.floor(root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
-  const fitted = Math.ceil(table.getBoundingClientRect().width);
-  const rateLine = root.querySelector('.spreads-rates');
-  if(rateLine) rateLine.style.display = 'none';
-  const bareNeed = Math.max(natural, ...[...root.querySelectorAll('.sec-hdr, .panel-hdr')].map(spreadsOneLineWidth));
-  if(rateLine) rateLine.style.display = '';
-  const headerNeed = Math.max(bareNeed, ...[...root.querySelectorAll('.sec-hdr, .panel-hdr')].map(spreadsOneLineWidth));
-  const base = bareNeed <= max ? bareNeed : (natural <= max ? natural : Math.max(1, Math.min(fitted, max || fitted)));
-  const width = Math.min(Math.round(base * 1.2), max || Math.round(base * 1.2));
-  if(headerNeed <= width) root.classList.add('spreads-hdr-line');
+  const width = Math.min(720, max || 720);
+  const titleNeed = spreadsOneLineWidth(root.querySelector('.sec-hdr .sec-title')) + spreadsOneLineWidth(root.querySelector('.sec-hdr .sec-hdr-end')) + 24;
+  const calendarNeed = spreadsOneLineWidth(root.querySelector('.panel-hdr'));
+  if(titleNeed <= width && calendarNeed <= width) root.classList.add('spreads-hdr-line');
   root.style.setProperty('--spreads-block', width+'px');
 }
 function spreadsOneLineWidth(el){

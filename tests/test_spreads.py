@@ -296,7 +296,9 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert abs(table_box["width"] - curve_box["width"]) <= 2
             assert abs(table_box["width"] - sec_box["width"]) <= 2
             assert table_box["width"] < root_box["width"] - 40
-            assert 720 <= table_box["width"] <= 746
+            assert 715 <= table_box["width"] <= 725
+            assert page.locator("#spreads-topbar #spreads-toggle").count() == 1
+            assert page.locator("#spreads-root #spreads-toggle").count() == 0
             calendar_hdr = page.locator("#spreads-root .panel-hdr").first
             curve_hdr = page.locator("#spreads-root .panel-hdr").nth(1)
             assert abs(calendar_hdr.bounding_box()["height"] - 36) <= 1

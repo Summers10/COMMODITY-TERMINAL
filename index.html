@@ -263,6 +263,7 @@ document.querySelectorAll('.page-tab').forEach(function(btn){
 <div id="spreads-page" style="display:none">
 <div id="spreads-topbar" class="page-topbar">
   <h1>Spreads</h1>
+  <div class="toggle" id="spreads-toggle"></div>
   <div id="spreads-meta" class="page-stamp"></div>
 </div>
   <div id="spreads-root" style="max-width:1280px;margin:0 auto;padding:22px"></div>
@@ -2486,12 +2487,11 @@ body.dark .spreads-table td.spreads-carry-low,
 body.dark .spreads-table tr.row-alt td.spreads-carry-low,
 body.dark .spreads-table tr.spreads-sel td.spreads-carry-low{background:#ff8a84 !important;color:#111418 !important}
 #spreads-root{display:flex;flex-direction:column;align-items:center}
-#spreads-root #spreads-toggle{flex:0 0 auto;margin:0 0 4px;max-width:100%}
-#spreads-root #spreads-toggle .tbtn{padding:0 7px;height:34px;line-height:32px;font-size:13px}
+#spreads-topbar #spreads-toggle{flex:0 0 auto}
+#spreads-topbar #spreads-toggle .tbtn{padding:0 7px;height:34px;line-height:32px;font-size:13px}
 #spreads-root .sec-hdr,
 #spreads-root .panel{width:var(--spreads-block, max-content);max-width:100%;box-sizing:border-box}
 #spreads-root .spreads-table.bal-table{width:100%}
-#spreads-root.spreads-hdr-line .sec-hdr,
 #spreads-root.spreads-hdr-line .panel-hdr{flex-wrap:nowrap}
 #spreads-root.spreads-hdr-line .panel-hdr{height:36px;min-height:36px;max-height:36px;box-sizing:border-box}
 #spreads-root.spreads-hdr-line .sec-hdr .asof,
@@ -2499,8 +2499,9 @@ body.dark .spreads-table tr.spreads-sel td.spreads-carry-low{background:#ff8a84 
 #spreads-root.spreads-hdr-line .panel-title,
 #spreads-root.spreads-hdr-line .panel-sub,
 #spreads-root.spreads-hdr-line .spreads-rates{white-space:nowrap}
-#spreads-root .sec-hdr{gap:10px;letter-spacing:.08em}
-#spreads-root .spreads-rates{font-size:12px;font-weight:600;letter-spacing:.01em;color:var(--text3);text-transform:none;margin:0 auto;white-space:nowrap}
+#spreads-root .sec-hdr{flex-wrap:wrap}
+#spreads-root .sec-hdr .sec-title{white-space:nowrap}
+#spreads-root .spreads-rates{flex:1 1 100%;font-size:12px;font-weight:600;letter-spacing:.01em;color:var(--text3);text-transform:none;white-space:nowrap}
 #spreads-root .spreads-curve,
 #spreads-root .spreads-curve svg{width:100%;max-width:100%}
 .spreads-table tr.spreads-crop-div td{border-top:2px solid var(--amber);height:8px;padding:0;background:var(--bg)}
