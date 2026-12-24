@@ -48,6 +48,30 @@
       "source_date": "2026-09-19",
       "checked": "2026-12-24",
       "url": "https://www.cmegroup.com/content/dam/cmegroup/notices/ser/2026/08/ser-9809.pdf"
+    },
+    "soybean_meal": {
+      "rate": 0.12,
+      "unit": "USD per ton per day",
+      "source": "CBOT soybean meal rule 13108, maximum premium charge 12 cents per ton per day, effective through 18 December 2028. The increase to 15 cents takes effect 19 December 2028.",
+      "source_date": "2026-12-11",
+      "checked": "2026-12-24",
+      "url": "https://www.cmegroup.com/rulebook/CBOT/II/13/13.pdf"
+    },
+    "soybean_oil": {
+      "rate": 0.005,
+      "unit": "cents per pound per day",
+      "source": "CBOT soybean oil rule 12108, maximum storage charge 5/10 of one cent per day per 100 pounds, equal to 0.005 cents per pound per day, effective through 18 December 2028. The increase to 6/10 of one cent takes effect 19 December 2028.",
+      "source_date": "2026-12-11",
+      "checked": "2026-12-24",
+      "url": "https://www.cmegroup.com/rulebook/CBOT/II/12/12.pdf"
+    },
+    "oats": {
+      "rate": 0.265,
+      "unit": "cents per bushel per day",
+      "source": "CBOT oat rule 15108, maximum premium charge 26.5/100 of one cent per bushel per day. CME SER 9299 raised the cap from 20.5/100 after the July 2024 delivery period.",
+      "source_date": "2024-01-23",
+      "checked": "2026-12-24",
+      "url": "https://www.cmegroup.com/content/dam/cmegroup/rulebook/CBOT/II/15/15.pdf"
     }
   },
   "interest_fallback": {

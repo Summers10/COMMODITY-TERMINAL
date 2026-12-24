@@ -33,6 +33,12 @@
     return window.matchMedia(PHONE).matches;
   }
 
+  function headerText(cell){
+    const clone = cell.cloneNode(true);
+    clone.querySelectorAll('.prov-card, .prov-i').forEach(el=>el.remove());
+    return clone.textContent.trim();
+  }
+
   function headerGrid(table){
     const rows = table.tHead ? [...table.tHead.rows] : [];
     const grid = [];
@@ -43,7 +49,7 @@
         while(grid[r][c]) c += 1;
         const cs = cell.colSpan || 1;
         const rs = cell.rowSpan || 1;
-        const text = cell.getAttribute('data-phone-full') || cell.textContent.trim();
+        const text = cell.getAttribute('data-phone-full') || headerText(cell);
         for(let i=0;i<rs;i++){
           grid[r+i] = grid[r+i] || [];
           for(let j=0;j<cs;j++) grid[r+i][c+j] = text;
@@ -90,6 +96,7 @@
 
   function shortenHeaders(table){
     if(!table.tHead) return;
+    if(table.classList.contains('spreads-table')) return;
     [...table.tHead.rows].forEach(tr=>{
       [...tr.cells].forEach(cell=>{
         if(cell.children.length) return;
@@ -168,12 +175,27 @@
     restore(table);
     if(!isPhone()) return;
     if(!table.getClientRects().length) return;
-    shortenHeaders(table);
-    labelCells(table);
-    if(table.classList.contains('spreads-assumptions')){
-      table.classList.add('phone-stack');
+    if(table.classList.contains('spreads-table')){
+      const parent = table.parentElement;
+      const overflows = ()=>{
+        const wide = parent && table.getBoundingClientRect().width > parent.clientWidth + 1;
+        return wide || bodyOverflows(table) || document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
+      };
+      if(overflows()){
+        table.querySelectorAll('th').forEach(cell=>{
+          if(cell.children.length) return;
+          const full = cell.textContent.trim();
+          const short = SHORT[full];
+          if(!short || short===full) return;
+          cell.setAttribute('data-phone-full', full);
+          cell.textContent = short;
+        });
+      }
+      if(overflows()) table.classList.add('spreads-fit');
       return;
     }
+    shortenHeaders(table);
+    labelCells(table);
     if(!bodyOverflows(table)) return;
     compactNumbers(table);
     if(!bodyOverflows(table)) return;

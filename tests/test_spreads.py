@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from scripts.spreads_lib import (
     choose_price_field,
     days_between_months,
@@ -16,6 +18,7 @@ from scripts.spreads_lib import (
     spread_value,
     crosses_old_to_new,
     main_crosses_crop_year,
+    through_next_crop_year,
 )
 from scripts.check_spreads_storage import parse_canola, parse_cap
 
@@ -115,20 +118,64 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "MIAX alert of 24 July 2026" in assumptions["storage"]["minneapolis_wheat"]["source"]
     assert "spreads-carry-box" in js
     assert "carry>=80 || carry<=20" in js
-    assert "An orange box marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread." in js
-    assert "legend-line\">An orange box marks a displayed % carry" not in js
-    assert "cftc-print-sub\">An orange box marks a displayed % carry" not in js
+    assert "An orange highlight marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread." in js
+    assert "orange box" not in js
+    assert "legend-line\">An orange highlight marks a displayed % carry" not in js
+    assert "cftc-print-sub\">An orange highlight marks a displayed % carry" not in js
+    page_css = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "spreads-carry-box" in page_css
+    assert "background:#f0a020 !important" in page_css
+    assert "body.dark .spreads-table td.spreads-carry-box" in page_css
+    assert "box-shadow:inset 0 0 0 2px var(--amber)" not in page_css.split(".spreads-table")[1].split(".summary-table")[0]
+    assert "width:max-content" in page_css
     assert "Forward curve" in js
     assert "not available yet" in js
+    assert "assumptionsBox" not in js
+    assert 'panel-title">Contracts' not in js
+    assert "Main spreads" not in js
+    assert "SHOW_CANOLA_SPREAD_CHART = false" in js
+    assert "drawSpreadChart" in js
+    assert "Calendar spreads" in js
+    assert "Storage:" in js
+    assert "Interest:" in js
+    assert "Start date:" in js
+    assert "End date:" in js
+    assert "Day count:" in js
+    assert "spreads-daytip" in js
+    assert "Start date:" in js
     assert assumptions["interest_fallback"]["boc_prime"]["rate"] == 4.95
     assert assumptions["interest_fallback"]["sofr"]["rate"] == 4.19
+    assert assumptions["storage"]["soybean_meal"]["rate"] == 0.12
+    assert "rule 13108" in assumptions["storage"]["soybean_meal"]["source"]
+    assert assumptions["storage"]["soybean_oil"]["rate"] == 0.005
+    assert "rule 12108" in assumptions["storage"]["soybean_oil"]["source"]
+    assert assumptions["storage"]["oats"]["rate"] == 0.265
+    assert "rule 15108" in assumptions["storage"]["oats"]["source"]
+    assert "UTC" in js
+    assert "grabbed_at" in js
 
 
-def test_saved_spreads_file_has_six_markets_and_no_invented_canola_history():
+def test_oats_keep_contracts_through_the_next_crop_year():
+    contracts = [
+        {"label": "Mar 27", "month": 3, "year": 2027},
+        {"label": "May 27", "month": 5, "year": 2027},
+        {"label": "Jul 27", "month": 7, "year": 2027},
+        {"label": "May 28", "month": 5, "year": 2028},
+        {"label": "Jul 28", "month": 7, "year": 2028},
+        {"label": "Sep 29", "month": 9, "year": 2029},
+    ]
+    kept = [c["label"] for c in through_next_crop_year(contracts, 7)]
+    assert kept == ["Mar 27", "May 27", "Jul 27", "May 28"]
+
+
+def test_saved_spreads_file_has_nine_markets_and_no_invented_canola_history():
     path = ROOT / "data" / "spreads.json"
     assert path.exists()
     doc = json.loads(path.read_text())
-    assert set(doc["markets"]) == {"canola", "corn", "soybeans", "chicago_wheat", "kc_wheat", "minneapolis_wheat"}
+    assert set(doc["markets"]) == {
+        "canola", "corn", "soybeans", "chicago_wheat", "kc_wheat", "minneapolis_wheat",
+        "soybean_meal", "soybean_oil", "oats",
+    }
     canola = doc["markets"]["canola"]
     assert canola["price_field"] in ("SETTLE", "LAST")
     assert canola["snapshot_date"]
@@ -179,8 +226,106 @@ def test_saved_spreads_file_has_six_markets_and_no_invented_canola_history():
         assert marked(market, "main", "Mar 27/Mar 28")
         assert marked(market, "main", "Mar 27/May 28")
         assert not marked(market, "main", "Jul 27/Jul 28")
+    oats = doc["markets"]["oats"]
+    oat_labels = [c["label"] for c in oats["contracts"]]
+    assert oat_labels == ["Mar 27", "May 27", "Jul 27", "Sep 27", "Dec 27", "Mar 28", "May 28"]
+    assert "Jul 28" not in oat_labels
+    assert "Sep 29" not in oat_labels
+    assert doc["markets"]["soybean_meal"]["interest_key"] == "sofr"
+    assert doc["markets"]["soybean_oil"]["interest_key"] == "sofr"
+    assert oats["interest_key"] == "sofr"
     js = (ROOT / "js" / "spreads.js").read_text(encoding="utf-8")
-    assert "OC/NC means old crop to new crop." in js
-    assert "OC/NC" in js
+    assert "OC/NC" not in js
+    assert "old crop to new crop" not in js
     assert "spreads-crop-div" in js
-    assert "old crop to new crop</td>" not in js
+    assert "ocncMark" not in js
+
+
+def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
+    pytest.importorskip("playwright")
+    import shutil
+    import threading
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+    from playwright.sync_api import sync_playwright
+
+    handler = partial(SimpleHTTPRequestHandler, directory=str(ROOT))
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        with sync_playwright() as playwright:
+            chrome = shutil.which("google-chrome") or shutil.which("chromium")
+            browser = playwright.chromium.launch(headless=True, executable_path=chrome) if chrome else playwright.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1280, "height": 900})
+            page.add_init_script("sessionStorage.setItem('pw-ok','1')")
+            page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
+            page.locator('button.page-tab[data-page=spreads]').click()
+            page.wait_for_selector("#spreads-root table")
+            text = page.locator("#spreads-root").inner_text()
+            folded = text.lower()
+            assert "calendar spreads" in folded
+            assert "forward curve" in folded
+            assert "contracts" not in folded
+            assert "main spreads" not in folded
+            assert "assumptions" not in folded
+            assert "canola spread chart" not in folded
+            assert "Jul 27" in text and "Nov 27" in text
+            assert "Sep" not in text
+            assert "OC/NC" not in text
+            assert "old crop to new crop" not in text.lower()
+            assert page.locator("#spreads-root tr.spreads-crop-div").count() >= 1
+            assert page.locator("#spreads-root .spreads-ocnc").count() == 0
+            table = page.locator("#spreads-root table.spreads-table").first
+            panel = page.locator("#spreads-root .panel").first
+            assert table.bounding_box()["width"] < panel.bounding_box()["width"] - 40
+            highlight = page.locator("#spreads-root td.spreads-carry-box").first
+            assert highlight.count() == 1
+            styles = highlight.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, shadow: s.boxShadow, color: s.color}; }")
+            assert styles["bg"] == "rgb(240, 160, 32)"
+            assert styles["shadow"] in ("none", "")
+            assert styles["color"] == "rgb(26, 29, 36)"
+            page.locator('.global-theme-btn[data-t="dark"]').click()
+            dark = highlight.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, color: s.color}; }")
+            assert dark["bg"] == "rgb(245, 166, 35)"
+            assert dark["color"] == "rgb(17, 20, 24)"
+            page.locator('.global-theme-btn[data-t="light"]').click()
+            page.locator("#spreads-root .spreads-table th .prov-i").click()
+            note = page.locator("#spreads-root .spreads-table th .prov-card")
+            assert "An orange highlight marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread." in note.inner_text()
+            page.locator("#spreads-root .sec-hdr .prov-i").click()
+            tip = page.locator("#spreads-root .sec-hdr .prov-card")
+            assert tip.is_visible()
+            tip_text = tip.inner_text()
+            assert "0.15 CAD per tonne per day" in tip_text
+            assert "Bank of Canada prime" in tip_text
+            assert "as of" in tip_text
+            page.locator("#spreads-root .spreads-daytip").first.hover()
+            days_tip = page.locator("#spreads-root .spreads-daytip .prov-card").first
+            assert days_tip.is_visible()
+            days_text = days_tip.inner_text()
+            assert "Start date: 1 Jan 2027." in days_text
+            assert "End date: 1 Mar 2027." in days_text
+            assert "Day count: 59." in days_text
+            assert "Start date:" not in tip_text
+            page.locator('#spreads-toggle .tbtn[data-m="corn"]').click()
+            page.wait_for_timeout(200)
+            corn = page.locator("#spreads-root").inner_text().lower()
+            assert "cbot corn" in corn
+            assert "main spreads" not in corn
+            assert "contracts" not in corn
+            page.locator("#spreads-print").click()
+            page.wait_for_selector(".spreads-print")
+            printed = page.locator(".spreads-print").inner_text().lower()
+            assert "calendar spreads" in printed
+            assert "main spreads" not in printed
+            assert "contracts" not in printed
+            assert "canola spread chart" not in printed
+            assert "oc/nc" not in printed
+            assert "old crop to new crop" not in printed
+            assert page.locator(".spreads-print tr.spreads-crop-div").count() >= 1
+            print_table = page.locator(".spreads-print table.spreads-table").first
+            print_box = page.locator(".spreads-print").bounding_box()
+            assert print_table.bounding_box()["width"] < print_box["width"] - 20
+            browser.close()
+    finally:
+        httpd.shutdown()

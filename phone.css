@@ -235,28 +235,55 @@
     white-space: nowrap;
     overflow-wrap: normal;
   }
-  .spreads-assumptions td,
-  .spreads-assumptions th {
-    white-space: normal !important;
-    overflow-wrap: anywhere;
+  .spreads-table,
+  .spreads-table th,
+  .spreads-table td,
+  .spreads-table td.latest {
+    font-size: 11px;
   }
-  table.phone-stack.spreads-assumptions td {
-    white-space: normal;
+  table.spreads-fit,
+  table.spreads-fit th,
+  table.spreads-fit td,
+  table.spreads-fit td.latest {
+    font-size: 10px;
   }
-  table.phone-stack.spreads-assumptions tbody tr {
-    grid-template-columns: 1fr;
+  #spreads-root,
+  #spreads-root .panel,
+  #spreads-root .spreads-print {
+    max-width: 100%;
+    overflow-x: clip;
   }
-  table.phone-stack.spreads-assumptions td {
-    display: block;
-    text-align: left;
-    white-space: normal;
+  .spreads-table.bal-table {
+    width: max-content;
+    max-width: 100%;
+  }
+  .spreads-table th,
+  .spreads-table td,
+  .spreads-table td:first-child,
+  .spreads-table th:first-child {
+    padding: 3px 3px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  table.spreads-fit th,
+  table.spreads-fit td {
+    padding: 2px 2px;
+  }
+  table.phone-stack.spreads-table,
+  table.phone-stack.spreads-table th,
+  table.phone-stack.spreads-table td,
+  table.phone-stack.spreads-table td.latest {
+    font-size: 12px;
   }
   table.phone-stack tr.spreads-crop-div {
     display: block;
+    padding: 0;
+    min-height: 8px;
   }
   table.phone-stack tr.spreads-crop-div td {
     display: block;
     text-align: left;
+    min-height: 8px;
   }
   .cftc-table td,
   .cftc-print-table td,
@@ -274,6 +301,11 @@
   .oil-table td:first-child {
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+  .spreads-table.bal-table td:first-child,
+  .spreads-table.bal-table th:first-child {
+    white-space: nowrap;
+    overflow-wrap: normal;
   }
   .cftc-table td:first-child {
     padding-left: 6px;
