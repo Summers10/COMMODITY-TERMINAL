@@ -188,7 +188,7 @@ if(sessionStorage.getItem('pw-ok') === '1') document.getElementById('pw-gate').s
 </div>
 <div id="page-tabs">
   <button class="page-tab active" data-page="usda">FUNDAMENTALS</button>
-  <button class="page-tab" data-page="cftc">CFTC REPORT</button>
+  <button class="page-tab" data-page="cftc">Positioning</button>
   <button class="page-tab" data-page="spreads">SPREADS</button>
   <div style="margin-left:auto;padding-right:16px;display:flex;align-items:center;gap:10px">
   <button class="page-tab" data-page="summary">DATA</button>
@@ -2032,6 +2032,7 @@ function wireUsda(root){
     if(wheatScope && root.contains(wheatScope)){
       usWheatClass = wheatScope.dataset.mode==='class';
       refreshBalance();
+      if(typeof refreshCalCotSpreads==='function') refreshCalCotSpreads();
       return;
     }
     const canScope = ev.target.closest('#canada-source .tbtn');
@@ -2050,6 +2051,7 @@ function wireUsda(root){
     if(wclass && root.contains(wclass)){
       wheatClassPick = wclass.dataset.wclass;
       refreshBalance();
+      if(typeof refreshCalCotSpreads==='function') refreshCalCotSpreads();
       return;
     }
     const cmpBtn = ev.target.closest('#compare-toggle .tbtn');
@@ -2472,6 +2474,8 @@ fetch('data/psd_data.json')
 .livestock-table tr.livestock-sel td{background:var(--row-latest) !important}
 .livestock-table tr.livestock-sel td:first-child{box-shadow:inset 3px 0 0 var(--amber);color:var(--amber)}
 .spreads-table.bal-table{width:max-content;max-width:100%;table-layout:auto}
+.cal-cot .spreads-table.bal-table{width:100%;max-width:100%;table-layout:fixed}
+.cal-cot .cal-cot-view[data-view="spreads"] .tbl-wrap{width:100%}
 .spreads-table tr.spreads-row{cursor:pointer}
 .spreads-table tr.spreads-sel td{background:var(--row-latest) !important}
 .spreads-table td.spreads-carry-high,
@@ -2508,6 +2512,22 @@ body.dark .spreads-table tr.spreads-sel td.spreads-carry-low{background:#ff8a84 
 #spreads-root .spreads-curve .curve-y,
 #spreads-root .spreads-curve .curve-axis{fill:var(--text2);font-size:14px}
 #spreads-root .spreads-curve .curve-x{fill:var(--text2);font-size:13px}
+#spreads-root .spreads-split{width:var(--spreads-block, max-content);max-width:100%;box-sizing:border-box}
+@media (min-width:1100px){
+  #spreads-root.spreads-split-on{align-items:stretch}
+  #spreads-root.spreads-split-on .sec-hdr,
+  #spreads-root.spreads-split-on .spreads-split{width:100%;max-width:100%}
+  #spreads-root.spreads-split-on .spreads-split{display:grid;grid-template-columns:minmax(620px,1fr) 580px;gap:20px;align-items:start}
+  #spreads-root.spreads-split-on .spreads-split .panel{width:100%;margin-bottom:0}
+  #spreads-root.spreads-split-on .spreads-curve,
+  #spreads-root.spreads-split-on .spreads-curve svg{width:580px;height:345px;max-width:580px}
+  #spreads-root.spreads-split-on .spreads-curve .curve-y,
+  #spreads-root.spreads-split-on .spreads-curve .curve-axis{font-size:13px}
+  #spreads-root.spreads-split-on .spreads-curve .curve-x{font-size:12px}
+  #spreads-root.spreads-split-on .cftc-chart-hdr{align-items:flex-start}
+  #spreads-root.spreads-split-on .cftc-legend{margin-left:0;width:100%}
+  #spreads-root.spreads-split-on .sec-hdr .prov-card{right:calc(580px + 20px)}
+}
 .spreads-table tr.spreads-crop-div td{border-top:2px solid var(--amber);height:8px;padding:0;background:var(--bg)}
 .spreads-table td,.spreads-table th{white-space:nowrap;overflow-wrap:normal;padding:5px 10px}
 .spreads-table td:not(:first-child),.spreads-table th:not(:first-child){white-space:nowrap;overflow-wrap:normal}
@@ -3605,30 +3625,36 @@ function commodityCalendarHtml(comm){
 // commodity switch always starts on Crop calendar when that tab exists.
 // A saved localStorage value of Weather is ignored.
 let calCotHold = {comm:null, view:null};
-function calCotFallback(hasCal, hasCot){
+function calCotFallback(hasCal, hasCot, hasSpreads){
   if(hasCal) return 'calendar';
   if(hasCot) return 'cftc';
+  if(hasSpreads) return 'spreads';
   return 'calendar';
 }
-function calCotDefaultView(comm, hasCal, hasCot){
+function calCotDefaultView(comm, hasCal, hasCot, hasSpreads){
   if(commodityHasCropCalendar(comm) && hasCal) return 'calendar';
-  return calCotFallback(hasCal, hasCot);
+  return calCotFallback(hasCal, hasCot, hasSpreads);
 }
 function calCotPanelHtml(comm){
   const cal = commodityCalendarHtml(comm);
   const codes = COT_FOR[comm] || [];
   const hasCal = !!cal;
   const hasCot = !!codes.length;
-  if(!hasCal && !hasCot) return '';
-  let view = (calCotHold.comm===comm && calCotHold.view) ? calCotHold.view : calCotDefaultView(comm, hasCal, hasCot);
+  const spreadMarket = typeof fundamentalsSpreadMarket==='function' ? fundamentalsSpreadMarket(comm) : null;
+  const hasSpreads = !!spreadMarket;
+  const spreadMapped = !!(typeof fundamentalsSpreadMarketId==='function' && (fundamentalsSpreadMarketId(comm) || comm==='Wheat'));
+  const spreadId = typeof fundamentalsSpreadMarketId==='function' ? fundamentalsSpreadMarketId(comm) : null;
+  if(!hasCal && !hasCot && !spreadId && comm!=='Wheat') return '';
+  let view = (calCotHold.comm===comm && calCotHold.view) ? calCotHold.view : calCotDefaultView(comm, hasCal, hasCot, spreadMapped);
   if(!(calCotHold.comm===comm && calCotHold.view)){
     try{
-      if(localStorage.getItem('cal-cot:'+comm)==='weather') view = calCotDefaultView(comm, hasCal, hasCot);
+      if(localStorage.getItem('cal-cot:'+comm)==='weather') view = calCotDefaultView(comm, hasCal, hasCot, spreadMapped);
     }catch(e){}
   }
-  if(view==='cftc' && !hasCot) view = calCotDefaultView(comm, hasCal, hasCot);
-  if(view==='weather') view = calCotDefaultView(comm, hasCal, hasCot);
-  if(view==='calendar' && !hasCal) view = calCotDefaultView(comm, hasCal, hasCot);
+  if(view==='cftc' && !hasCot) view = calCotDefaultView(comm, hasCal, hasCot, spreadMapped);
+  if(view==='weather') view = calCotDefaultView(comm, hasCal, hasCot, spreadMapped);
+  if(view==='calendar' && !hasCal) view = calCotDefaultView(comm, hasCal, hasCot, spreadMapped);
+  if(view==='spreads' && !spreadMapped) view = calCotDefaultView(comm, hasCal, hasCot, spreadMapped);
   calCotHold = {comm, view};
   const products = SEASONAL_FOR[comm] || [];
   const hasCalRows = commodityHasCropCalendar(comm);
@@ -3645,12 +3671,19 @@ function calCotPanelHtml(comm){
     'Managed Money net position, week change, and open interest for this commodity.',
     'The arrows step through this commodity’s contracts. The full CFTC table is on the CFTC tab.'
   ], null, cotWhen) : '';
+  const spreadsNote = hasSpreads ? provMark([
+    'Calendar spreads for this commodity, nearby minus deferred.',
+    'Full carry is shown as a negative number. A carry spread shows a positive percent of full carry.',
+    'Green is 80% of full carry or higher. Red is 20% or lower, including inverted.'
+  ], null, typeof spreadsWhen==='function' ? spreadsWhen(spreadMarket) : '') : '';
   const calDis = hasCal ? '' : ` disabled title="Not available"`;
   const cotDis = hasCot ? '' : ` disabled title="Not available"`;
+  const spreadsDis = hasSpreads ? '' : ` disabled title="Not available"`;
   const off = name => view===name ? '' : ' is-off';
   const calInner = hasCal ? cal : `<p class="legend-line">${na()}</p>`;
   const cotInner = hasCot ? cotSlot(comm) : `<p class="legend-line">${na()}</p>`;
-  return `<div class="panel bal-panel cal-cot"><div class="panel-hdr"><span class="toggle" id="cal-cot-toggle"><button type="button" class="tbtn${view==='calendar'?' active':''}" data-view="calendar"${calDis}>${escHtml(calLabel)}</button><button type="button" class="tbtn${view==='cftc'?' active':''}" data-view="cftc"${cotDis}>CFTC COT</button></span><span class="hdr-end"><span class="cal-cot-meta${off('calendar')}" data-view="calendar">${calNote}</span><span class="cal-cot-meta${off('cftc')}" data-view="cftc">${cotNote}</span></span></div><div class="cal-cot-stack"><div class="cal-cot-view${off('calendar')}" data-view="calendar" aria-hidden="${view!=='calendar'}">${calInner}</div><div class="cal-cot-view${off('cftc')}" data-view="cftc" aria-hidden="${view!=='cftc'}">${cotInner}</div></div></div>`;
+  const spreadsInner = typeof fundamentalsSpreadsHtml==='function' ? fundamentalsSpreadsHtml(comm) : `<p class="legend-line">${na()}</p>`;
+  return `<div class="panel bal-panel cal-cot"><div class="panel-hdr"><span class="toggle" id="cal-cot-toggle"><button type="button" class="tbtn${view==='calendar'?' active':''}" data-view="calendar"${calDis}>${escHtml(calLabel)}</button><button type="button" class="tbtn${view==='cftc'?' active':''}" data-view="cftc"${cotDis}>CFTC COT</button><button type="button" class="tbtn${view==='spreads'?' active':''}" data-view="spreads"${spreadsDis}>Spreads</button></span><span class="hdr-end"><span class="cal-cot-meta${off('calendar')}" data-view="calendar">${calNote}</span><span class="cal-cot-meta${off('cftc')}" data-view="cftc">${cotNote}</span><span class="cal-cot-meta${off('spreads')}" data-view="spreads">${spreadsNote}</span></span></div><div class="cal-cot-stack"><div class="cal-cot-view${off('calendar')}" data-view="calendar" aria-hidden="${view!=='calendar'}">${calInner}</div><div class="cal-cot-view${off('cftc')}" data-view="cftc" aria-hidden="${view!=='cftc'}">${cotInner}</div><div class="cal-cot-view${off('spreads')}" data-view="spreads" aria-hidden="${view!=='spreads'}">${spreadsInner}</div></div></div>`;
 }
 function wireCalCot(root, comm){
   const box = root.querySelector('.cal-cot');
@@ -3670,12 +3703,46 @@ function wireCalCot(root, comm){
     });
   });
 }
+function refreshCalCotSpreads(){
+  const box = document.querySelector('#root .cal-cot');
+  if(!box || typeof fundamentalsSpreadMarket!=='function') return;
+  const comm = currentComm;
+  const market = fundamentalsSpreadMarket(comm);
+  const btn = box.querySelector('#cal-cot-toggle [data-view="spreads"]');
+  const view = box.querySelector('.cal-cot-view[data-view="spreads"]');
+  if(btn){
+    btn.disabled = !market;
+    if(market) btn.removeAttribute('title');
+    else btn.setAttribute('title', 'Not available');
+  }
+  if(view && typeof fundamentalsSpreadsHtml==='function') view.innerHTML = fundamentalsSpreadsHtml(comm);
+  const meta = box.querySelector('.cal-cot-meta[data-view="spreads"]');
+  if(meta){
+    meta.innerHTML = market && typeof provMark==='function' ? provMark([
+      'Calendar spreads for this commodity, nearby minus deferred.',
+      'Full carry is shown as a negative number. A carry spread shows a positive percent of full carry.',
+      'Green is 80% of full carry or higher. Red is 20% or lower, including inverted.'
+    ], null, typeof spreadsWhen==='function' ? spreadsWhen(market) : '') : '';
+  }
+  if(!market && btn && btn.classList.contains('active')){
+    const fallback = box.querySelector('#cal-cot-toggle [data-view="calendar"]:not(:disabled)') || box.querySelector('#cal-cot-toggle [data-view="cftc"]:not(:disabled)');
+    if(fallback) fallback.click();
+  }
+  if(market && btn && !box.querySelector('#cal-cot-toggle [data-view="calendar"]:not(:disabled)') && !box.querySelector('#cal-cot-toggle [data-view="cftc"]:not(:disabled)') && !btn.classList.contains('active')){
+    btn.click();
+  }
+}
 function appendCalCot(root, comm){
   const html = calCotPanelHtml(comm);
   if(!html) return;
   root.insertAdjacentHTML('beforeend', html);
   wireCalCot(root, comm);
   renderCotEmbed();
+  if(typeof loadSpreadsData==='function'){
+    loadSpreadsData(()=>{
+      if(currentComm===comm) refreshCalCotSpreads();
+    });
+  }
 }
 function buildCropCalendarTable(onlySection, products){
   const curMonth = new Date().getMonth() + 1; // 1-12

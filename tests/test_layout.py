@@ -256,7 +256,7 @@ def test_every_data_panel_header_has_an_as_of():
                 page.locator("#us-wheat-scope").get_by_role("button", name="By class", exact=True).click()
                 page.wait_for_selector("#wheat-class-toggle")
                 missing.extend(f"Wheat by class: {item}" for item in page.evaluate(script))
-                for tab in ("CFTC REPORT", "SPREADS", "DATA"):
+                for tab in ("Positioning", "SPREADS", "DATA"):
                     page.locator("#page-tabs").get_by_role("button", name=tab, exact=True).click()
                     page.wait_for_timeout(400)
                     missing.extend(f"{tab}: {item}" for item in page.evaluate(script))
@@ -684,7 +684,7 @@ def test_crop_calendar_is_the_default_fundamentals_tab():
                 page.wait_for_selector(".cal-cot")
 
                 wheat = _fundamentals_tab(page)
-                assert wheat["labels"] == ["Crop calendar", "CFTC COT"]
+                assert wheat["labels"] == ["Crop calendar", "CFTC COT", "Spreads"]
                 assert wheat["active"] == "calendar"
                 assert wheat["label"] == "Crop calendar"
                 assert wheat["weatherActive"] is False
@@ -697,7 +697,7 @@ def test_crop_calendar_is_the_default_fundamentals_tab():
                     page.locator("#comm-toggle").get_by_role("button", name=label, exact=True).click()
                     page.wait_for_selector(".cal-cot")
                     tab = _fundamentals_tab(page)
-                    assert tab["labels"] == ["Crop calendar", "CFTC COT"], label
+                    assert tab["labels"] == ["Crop calendar", "CFTC COT", "Spreads"], label
                     assert tab["active"] == "calendar", label
                     assert tab["label"] == "Crop calendar", label
                     assert tab["weatherActive"] is False, label
