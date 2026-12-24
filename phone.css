@@ -206,6 +206,12 @@
   #spreads-root .spreads-rates {
     white-space: normal;
     max-width: 100%;
+    margin: 0;
+    flex: 1 1 auto;
+  }
+  #spreads-root .sec-hdr .spreads-rates {
+    order: 3;
+    flex: 1 1 100%;
   }
   .panel-title,
   .panel-sub,

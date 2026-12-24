@@ -296,14 +296,14 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert abs(table_box["width"] - curve_box["width"]) <= 2
             assert abs(table_box["width"] - sec_box["width"]) <= 2
             assert table_box["width"] < root_box["width"] - 40
-            assert table_box["width"] > 733
-            assert table_box["width"] < root_box["width"] - 40
+            assert 720 <= table_box["width"] <= 746
             calendar_hdr = page.locator("#spreads-root .panel-hdr").first
             curve_hdr = page.locator("#spreads-root .panel-hdr").nth(1)
             assert abs(calendar_hdr.bounding_box()["height"] - 36) <= 1
             assert abs(curve_hdr.bounding_box()["height"] - 36) <= 1
             assert calendar_hdr.bounding_box()["height"] < 40
-            rates = calendar_hdr.locator(".spreads-rates").inner_text()
+            assert calendar_hdr.locator(".spreads-rates").count() == 0
+            rates = page.locator("#spreads-root .sec-hdr .spreads-rates").inner_text()
             assert rates == "Storage 0.15 CAD/t/day · Interest 4.95%"
             table_mid = table_box["x"] + table_box["width"] / 2
             root_mid = root_box["x"] + root_box["width"] / 2
@@ -359,7 +359,7 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert "cbot corn" in corn
             assert "main spreads" not in corn
             assert "contracts" not in corn
-            assert page.locator("#spreads-root .spreads-rates").inner_text() == "Storage 0.265 ¢/bu/day · Interest 4.19%"
+            assert page.locator("#spreads-root .sec-hdr .spreads-rates").inner_text() == "Storage 0.265 ¢/bu/day · Interest 4.19%"
             assert "Dec 30" in page.locator("#spreads-root table.spreads-table").inner_text()
             curve_labels = page.locator("#spreads-root .spreads-curve svg text").evaluate_all("els => els.map(el => el.textContent.trim())")
             assert "Dec 28" in curve_labels
