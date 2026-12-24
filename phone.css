@@ -382,8 +382,8 @@
   }
   .bal-table td:last-child,
   .bal-table th:last-child {
-    white-space: normal;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow-wrap: normal;
   }
 
   .spreads-table,
@@ -396,17 +396,47 @@
   .spreads-table td,
   .spreads-table td:first-child,
   .spreads-table th:first-child {
-    padding: 4px 2px;
+    padding: 5px 3px;
+    overflow-wrap: normal;
+  }
+  .spreads-table.bal-table th,
+  .spreads-table.bal-table th:first-child,
+  .spreads-table.bal-table th:not(:first-child),
+  .spreads-table.bal-table th:last-child {
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    line-height: 1.2;
+    padding: 5px 3px;
+  }
+  .spreads-table.bal-table td,
+  .spreads-table.bal-table td:first-child,
+  .spreads-table.bal-table td:not(:first-child),
+  .spreads-table.bal-table td:last-child {
     white-space: nowrap;
     overflow-wrap: normal;
+    padding: 5px 3px;
   }
   .spreads-table.bal-table {
     width: 100%;
     max-width: 100%;
     table-layout: fixed;
   }
-  .spreads-table th:first-child,
-  .spreads-table td:first-child { width: 28%; }
+  .spreads-table th:nth-child(1),
+  .spreads-table td:nth-child(1) { width: 24%; }
+  .spreads-table th:nth-child(2),
+  .spreads-table td:nth-child(2) { width: 12%; }
+  .spreads-table th:nth-child(3),
+  .spreads-table td:nth-child(3) { width: 11%; }
+  .spreads-table th:nth-child(4),
+  .spreads-table td:nth-child(4) { width: 11%; }
+  .spreads-table th:nth-child(5),
+  .spreads-table td:nth-child(5) { width: 13%; }
+  .spreads-table th:nth-child(6),
+  .spreads-table td:nth-child(6) { width: 16%; }
+  .spreads-table th:nth-child(7),
+  .spreads-table td:nth-child(7) { width: 13%; }
+  .spreads-table th .prov { margin-left: 2px; }
   .spreads-table .prov-i { width: 12px; height: 12px; font-size: 8px; line-height: 10px; }
   table.spreads-fit,
   table.spreads-fit th,
@@ -418,7 +448,44 @@
   table.phone-fit td.latest { font-size: 11px; padding: 3px 1px; }
   table.bal-table.phone-fit:not(.spreads-table):not(.livestock-table),
   table.bal-table.phone-fit:not(.spreads-table):not(.livestock-table) th,
-  table.bal-table.phone-fit:not(.spreads-table):not(.livestock-table) td,
+  table.bal-table.phone-fit:not(.spreads-table):not(.livestock-table) td {
+    font-size: 10px;
+    padding: 3px 3px;
+    letter-spacing: 0;
+  }
+  table.bal-table.phone-fit.phone-bal-9:not(.spreads-table):not(.livestock-table),
+  table.bal-table.phone-fit.phone-bal-9:not(.spreads-table):not(.livestock-table) th,
+  table.bal-table.phone-fit.phone-bal-9:not(.spreads-table):not(.livestock-table) td { font-size: 9px; padding: 3px 2px; }
+  table.bal-table.phone-fit.phone-bal-8:not(.spreads-table):not(.livestock-table),
+  table.bal-table.phone-fit.phone-bal-8:not(.spreads-table):not(.livestock-table) th,
+  table.bal-table.phone-fit.phone-bal-8:not(.spreads-table):not(.livestock-table) td { font-size: 8px; padding: 3px 2px; }
+  table.bal-table.phone-fit.phone-bal-7:not(.spreads-table):not(.livestock-table),
+  table.bal-table.phone-fit.phone-bal-7:not(.spreads-table):not(.livestock-table) th,
+  table.bal-table.phone-fit.phone-bal-7:not(.spreads-table):not(.livestock-table) td { font-size: 7px; padding: 2px 1px; }
+  table.bal-table.phone-fit:not(.spreads-table):not(.livestock-table) th,
+  table.bal-table.phone-fit:not(.spreads-table):not(.livestock-table) td:first-child,
+  table.bal-table.phone-fit:not(.spreads-table):not(.livestock-table) th:first-child,
+  table.bal-table.phone-fit:not(.spreads-table):not(.livestock-table) td:last-child,
+  table.bal-table.phone-fit:not(.spreads-table):not(.livestock-table) th:last-child {
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: manual;
+  }
+  table.bal-table.phone-fit:not(.spreads-table):not(.livestock-table) td:not(:first-child) {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  table.bal-table.phone-fit button.row-exp {
+    font-size: inherit;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  table.bal-table.phone-fit tr.xsub td:first-child {
+    padding-left: 8px;
+  }
   table.exp-table.phone-fit,
   table.exp-table.phone-fit th,
   table.exp-table.phone-fit td { font-size: 10px; padding: 3px 1px; }
