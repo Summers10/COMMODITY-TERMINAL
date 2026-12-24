@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-24T23:11:28+00:00",
+ "generated_at": "2026-12-24T23:22:21+00:00",
  "config": {
   "stu_bull_pct": 33,
   "stu_bear_pct": 67,
@@ -2185,7 +2185,7 @@
     },
     {
      "label": "Choice cutout",
-     "value": "360.81"
+     "value": "361.92"
     }
    ]
   }
