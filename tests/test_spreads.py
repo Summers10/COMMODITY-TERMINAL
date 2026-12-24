@@ -14,6 +14,7 @@ from scripts.spreads_lib import (
     carry_per_month,
     pct_of_carry,
     spread_value,
+    crosses_old_to_new,
 )
 from scripts.check_spreads_storage import parse_canola, parse_cap
 
@@ -73,6 +74,10 @@ def test_full_carry_counts_days_from_the_first_of_each_month():
     assert measure > 0
     inverted = carry_measure(800.0, 780.0, carry)
     assert inverted < 0
+    assert crosses_old_to_new({"month": 7, "year": 2027}, {"month": 11, "year": 2027}, 11)
+    assert not crosses_old_to_new({"month": 11, "year": 2027}, {"month": 11, "year": 2028}, 11)
+    assert not crosses_old_to_new({"month": 3, "year": 2027}, {"month": 3, "year": 2028}, 7)
+    assert not crosses_old_to_new({"month": 7, "year": 2027}, {"month": 7, "year": 2028}, 7)
 
 
 def test_storage_parsers_read_published_caps():
@@ -144,13 +149,20 @@ def test_saved_spreads_file_has_six_markets_and_no_invented_canola_history():
     assert "Jul 27/Nov 27" in canola_ids
     assert not any("Sep" in item for item in canola_ids)
     assert any(row["old_to_new"] and row["id"]=="Jul 27/Nov 27" for row in canola["spreads"])
+    assert not any(row["old_to_new"] and row["id"]=="Nov 27/Nov 28" for row in canola["spreads"])
     corn = doc["markets"]["corn"]
     assert any(c["label"].startswith("Sep") for c in corn["contracts"])
     assert any(row["old_to_new"] and row["id"]=="Sep 27/Dec 27" for row in corn["spreads"])
+    assert not any(row["old_to_new"] and row["id"]=="Dec 27/Dec 28" for row in corn["spreads"])
     soy = doc["markets"]["soybeans"]
     assert any(row["old_to_new"] and row["id"]=="Sep 27/Nov 27" for row in soy["spreads"])
+    assert not any(row["old_to_new"] and row["id"]=="Nov 27/Nov 28" for row in soy["spreads"])
     for wheat in ("chicago_wheat", "kc_wheat", "minneapolis_wheat"):
-        assert any(row["old_to_new"] and row["id"]=="May 27/Jul 27" for row in doc["markets"][wheat]["spreads"])
+        rows = doc["markets"][wheat]["spreads"]
+        assert any(row["old_to_new"] and row["id"]=="May 27/Jul 27" for row in rows)
+        assert not any(row["old_to_new"] and row["id"]=="Jul 27/Jul 28" for row in rows)
+        assert not any(row["old_to_new"] and row["id"]=="Mar 27/Mar 28" for row in rows)
+        assert not any(row["old_to_new"] and row["id"]=="May 27/May 28" for row in rows)
     js = (ROOT / "js" / "spreads.js").read_text(encoding="utf-8")
     assert "OC/NC means old crop to new crop." in js
     assert "OC/NC" in js

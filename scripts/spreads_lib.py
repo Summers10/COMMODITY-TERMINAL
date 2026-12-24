@@ -238,8 +238,17 @@ def crop_year(contract, new_crop_month):
     return contract["year"] - 1
 
 
+def is_old_crop(contract, new_crop_month):
+    return contract["month"] < new_crop_month
+
+
 def crosses_old_to_new(near, far, new_crop_month):
-    return crop_year(far, new_crop_month) > crop_year(near, new_crop_month)
+    """True only when an old-crop nearby crosses into new crop of the next crop year."""
+    if not is_old_crop(near, new_crop_month):
+        return False
+    if is_old_crop(far, new_crop_month):
+        return False
+    return crop_year(far, new_crop_month) == crop_year(near, new_crop_month) + 1
 
 
 def visible_contracts(contracts, skip_months):

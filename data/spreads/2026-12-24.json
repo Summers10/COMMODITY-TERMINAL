@@ -1,6 +1,6 @@
 {
   "snapshot_date": "2026-12-24",
-  "saved_at": "2026-12-24T14:04:40Z",
+  "saved_at": "2026-12-24T14:08:15Z",
   "markets": {
     "canola": {
       "snapshot_date": "2026-12-24",
@@ -11,7 +11,7 @@
           "key": "2027-01",
           "month": 1,
           "year": 2027,
-          "last": 771.9,
+          "last": 771.6,
           "settle": null
         },
         {
@@ -19,7 +19,7 @@
           "key": "2027-03",
           "month": 3,
           "year": 2027,
-          "last": 785.2,
+          "last": 785.3,
           "settle": null
         },
         {
@@ -27,7 +27,7 @@
           "key": "2027-05",
           "month": 5,
           "year": 2027,
-          "last": 793.6,
+          "last": 793.8,
           "settle": null
         },
         {
@@ -35,7 +35,7 @@
           "key": "2027-07",
           "month": 7,
           "year": 2027,
-          "last": 798.1,
+          "last": 798.4,
           "settle": null
         },
         {
