@@ -5,7 +5,7 @@ let spreadsMarket = 'canola';
 let spreadsPrint = false;
 let spreadsChartId = null;
 
-const SPREAD_ORDER = ['canola','corn','soybeans','chicago_wheat','kc_wheat','minneapolis_wheat'];
+const SPREAD_ORDER = ['canola','corn','soybeans','chicago_wheat','kc_wheat','minneapolis_wheat','soybean_meal','soybean_oil','oats'];
 /* Restore the canola spread chart by setting this to true. The draw logic stays in drawSpreadChart. */
 const SHOW_CANOLA_SPREAD_CHART = false;
 const SPREAD_SHORT = {
@@ -14,7 +14,10 @@ const SPREAD_SHORT = {
   soybeans: 'Soybeans',
   chicago_wheat: 'Chicago',
   kc_wheat: 'KC',
-  minneapolis_wheat: 'Mpls'
+  minneapolis_wheat: 'Mpls',
+  soybean_meal: 'Meal',
+  soybean_oil: 'Oil',
+  oats: 'Oats'
 };
 
 function spreadsDay(iso){
@@ -55,10 +58,24 @@ function carryBoxClass(row){
 function spreadsMarketDoc(){
   return SPREADS && SPREADS.markets && SPREADS.markets[spreadsMarket];
 }
+function spreadsGrabClock(iso){
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(String(iso||''));
+  if(!m) return '';
+  return m[2]+':'+m[3]+' UTC';
+}
+function spreadsWhen(market){
+  if(!market || !market.snapshot_date) return '';
+  const day = spreadsDay(market.snapshot_date);
+  if(market.snapshot_time && market.snapshot_zone) return day+', '+market.snapshot_time+' '+market.snapshot_zone;
+  const grab = spreadsGrabClock(market.grabbed_at || (SPREADS && SPREADS.updated));
+  if(grab) return day+', '+grab;
+  return day;
+}
 function spreadsAsof(market){
   if(!market) return '';
   const bits = [];
-  if(market.snapshot_date) bits.push(spreadsDay(market.snapshot_date));
+  const when = spreadsWhen(market);
+  if(when) bits.push(when);
   if(market.price_field) bits.push(market.price_field);
   return bits.join(' · ');
 }
@@ -74,13 +91,13 @@ function spreadsProv(market){
     interest && interest.kept ? 'Last saved interest value kept after a failed fetch.' : '',
     'ADM delayed futures snapshot, '+market.adm_url.replace('https://','')+'.',
     'Price is SETTLE when every listed contract has a settle, otherwise LAST.',
-    'This market used '+(market.price_field||'LAST')+' on '+(spreadsDay(market.snapshot_date)||'an unpublished date')+'.',
+    'This market used '+(market.price_field||'LAST')+' on '+(spreadsWhen(market)||'an unpublished date')+'.',
     'Spread is the nearby price minus the deferred price.',
     'Full carry = storage per day × days + nearby price × annual interest × days / 365.',
     'Days are counted from the first of the nearby delivery month to the first of the deferred delivery month.',
     'Percent of full carry is (nearby − deferred) / full carry, the same sign as the spread value.',
     'Carry per month is the spread value divided by the number of months between the two delivery months.',
-    'Canola is CAD per tonne. Corn, soybeans and wheat are cents per bushel.',
+    'Canola is CAD per tonne. Corn, soybeans, wheat and oats are cents per bushel. Soybean meal is dollars per ton. Soybean oil is cents per pound.',
     'Interest updates on the daily run. A failed rate fetch keeps the last saved value and its date.',
     'Storage is kept in the assumptions file and checked monthly. A rate changes only when a published figure changed.',
     market.history_source ? 'History: '+market.history_source+'.' : 'History is not available yet for this market.',
@@ -285,11 +302,11 @@ function renderSpreads(){
     return;
   }
   let html = `<div class="sec-hdr"><span class="sec-title">${escHtml(market.label)}</span><span class="sec-hdr-end">${provMark(spreadsProv(market), null, spreadsAsof(market))}</span></div>`;
-  html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Calendar spreads</span><span class="panel-sub">Nearby minus deferred</span><span class="hdr-end">${asofSpan(spreadsDay(market.snapshot_date))}</span></div>`;
+  html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Calendar spreads</span><span class="panel-sub">Nearby minus deferred</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div>`;
   html += spreadTable(market, 'calendar', 'Consecutive months') + `</div>`;
-  html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Forward curve</span><span class="panel-sub">${escHtml(market.unit)}</span><span class="hdr-end">${asofSpan(spreadsDay(market.snapshot_date))}</span></div><div id="spreads-curve-box"></div></div>`;
+  html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Forward curve</span><span class="panel-sub">${escHtml(market.unit)}</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div><div id="spreads-curve-box"></div></div>`;
   if(SHOW_CANOLA_SPREAD_CHART && market.id==='canola'){
-    html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Canola spread chart</span><span class="hdr-end">${asofSpan(spreadsDay(market.snapshot_date))}</span></div><div id="spreads-chart-box"></div></div>`;
+    html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Canola spread chart</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div><div id="spreads-chart-box"></div></div>`;
   }
   root.innerHTML = html;
   drawCurveChart(document.getElementById('spreads-curve-box'), market);

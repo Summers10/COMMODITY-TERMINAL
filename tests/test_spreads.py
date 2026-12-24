@@ -18,6 +18,7 @@ from scripts.spreads_lib import (
     spread_value,
     crosses_old_to_new,
     main_crosses_crop_year,
+    through_next_crop_year,
 )
 from scripts.check_spreads_storage import parse_canola, parse_cap
 
@@ -144,13 +145,37 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "Start date:" in js
     assert assumptions["interest_fallback"]["boc_prime"]["rate"] == 4.95
     assert assumptions["interest_fallback"]["sofr"]["rate"] == 4.19
+    assert assumptions["storage"]["soybean_meal"]["rate"] == 0.12
+    assert "rule 13108" in assumptions["storage"]["soybean_meal"]["source"]
+    assert assumptions["storage"]["soybean_oil"]["rate"] == 0.005
+    assert "rule 12108" in assumptions["storage"]["soybean_oil"]["source"]
+    assert assumptions["storage"]["oats"]["rate"] == 0.265
+    assert "rule 15108" in assumptions["storage"]["oats"]["source"]
+    assert "UTC" in js
+    assert "grabbed_at" in js
 
 
-def test_saved_spreads_file_has_six_markets_and_no_invented_canola_history():
+def test_oats_keep_contracts_through_the_next_crop_year():
+    contracts = [
+        {"label": "Mar 27", "month": 3, "year": 2027},
+        {"label": "May 27", "month": 5, "year": 2027},
+        {"label": "Jul 27", "month": 7, "year": 2027},
+        {"label": "May 28", "month": 5, "year": 2028},
+        {"label": "Jul 28", "month": 7, "year": 2028},
+        {"label": "Sep 29", "month": 9, "year": 2029},
+    ]
+    kept = [c["label"] for c in through_next_crop_year(contracts, 7)]
+    assert kept == ["Mar 27", "May 27", "Jul 27", "May 28"]
+
+
+def test_saved_spreads_file_has_nine_markets_and_no_invented_canola_history():
     path = ROOT / "data" / "spreads.json"
     assert path.exists()
     doc = json.loads(path.read_text())
-    assert set(doc["markets"]) == {"canola", "corn", "soybeans", "chicago_wheat", "kc_wheat", "minneapolis_wheat"}
+    assert set(doc["markets"]) == {
+        "canola", "corn", "soybeans", "chicago_wheat", "kc_wheat", "minneapolis_wheat",
+        "soybean_meal", "soybean_oil", "oats",
+    }
     canola = doc["markets"]["canola"]
     assert canola["price_field"] in ("SETTLE", "LAST")
     assert canola["snapshot_date"]
@@ -201,6 +226,14 @@ def test_saved_spreads_file_has_six_markets_and_no_invented_canola_history():
         assert marked(market, "main", "Mar 27/Mar 28")
         assert marked(market, "main", "Mar 27/May 28")
         assert not marked(market, "main", "Jul 27/Jul 28")
+    oats = doc["markets"]["oats"]
+    oat_labels = [c["label"] for c in oats["contracts"]]
+    assert oat_labels == ["Mar 27", "May 27", "Jul 27", "Sep 27", "Dec 27", "Mar 28", "May 28"]
+    assert "Jul 28" not in oat_labels
+    assert "Sep 29" not in oat_labels
+    assert doc["markets"]["soybean_meal"]["interest_key"] == "sofr"
+    assert doc["markets"]["soybean_oil"]["interest_key"] == "sofr"
+    assert oats["interest_key"] == "sofr"
     js = (ROOT / "js" / "spreads.js").read_text(encoding="utf-8")
     assert "OC/NC" not in js
     assert "old crop to new crop" not in js

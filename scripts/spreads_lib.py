@@ -88,6 +88,37 @@ MARKETS = [
         "new_crop_month": 7,
         "skip_months": [],
     },
+    {
+        "id": "soybean_meal",
+        "label": "CBOT soybean meal",
+        "adm": "ZM",
+        "unit": "$/ton",
+        "price_style": "decimal",
+        "yahoo": None,
+        "interest": "sofr",
+        "new_crop_month": 10,
+    },
+    {
+        "id": "soybean_oil",
+        "label": "CBOT soybean oil",
+        "adm": "ZL",
+        "unit": "¢/lb",
+        "price_style": "decimal",
+        "yahoo": None,
+        "interest": "sofr",
+        "new_crop_month": 10,
+    },
+    {
+        "id": "oats",
+        "label": "CBOT oats",
+        "adm": "ZO",
+        "unit": "¢/bu",
+        "price_style": "eighths",
+        "yahoo": None,
+        "interest": "sofr",
+        "new_crop_month": 7,
+        "through_next_crop_year": True,
+    },
 ]
 MARKET_BY_ID = {m["id"]: m for m in MARKETS}
 
@@ -138,10 +169,18 @@ def parse_price(raw, style):
 
 def parse_adm_html(blob, style):
     text = blob.decode("utf-8", "replace") if isinstance(blob, (bytes, bytearray)) else blob
-    date_match = re.search(r"Delayed Futures Snapshot on\s*([0-9]{1,2}/[0-9]{1,2}/[0-9]{4})", text)
+    date_match = re.search(
+        r"Delayed Futures Snapshot on\s*([0-9]{1,2}/[0-9]{1,2}/[0-9]{4})(?:\s+([0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?\s*(?:[AP]M)?)\s*([A-Za-z]{2,4}))?",
+        text,
+    )
     snapshot = None
+    snapshot_time = None
+    snapshot_zone = None
     if date_match:
         snapshot = datetime.strptime(date_match.group(1), "%m/%d/%Y").date().isoformat()
+        if date_match.group(2) and date_match.group(3):
+            snapshot_time = date_match.group(2).strip()
+            snapshot_zone = date_match.group(3).strip().upper()
     table = re.search(r'id="ctl00_cphCustomerContent_gvFutrList".*?</table>', text, flags=re.I | re.S)
     if not table:
         raise ValueError("ADM futures table not found")
@@ -169,7 +208,12 @@ def parse_adm_html(blob, style):
         })
     if not contracts:
         raise ValueError("ADM futures table had no contract rows")
-    return {"snapshot_date": snapshot, "contracts": contracts}
+    return {
+        "snapshot_date": snapshot,
+        "snapshot_time": snapshot_time,
+        "snapshot_zone": snapshot_zone,
+        "contracts": contracts,
+    }
 
 
 def choose_price_field(contracts):
@@ -260,6 +304,14 @@ def main_crosses_crop_year(near, far, front, new_crop_month):
 def visible_contracts(contracts, skip_months):
     skip = set(skip_months or [])
     return [c for c in contracts if c["month"] not in skip]
+
+
+def through_next_crop_year(contracts, new_crop_month):
+    """Keep the front crop year and the following crop year. Drop later contracts."""
+    if not contracts:
+        return []
+    front_year = crop_year(contracts[0], new_crop_month)
+    return [c for c in contracts if crop_year(c, new_crop_month) <= front_year + 1]
 
 
 def consecutive_pairs(contracts):

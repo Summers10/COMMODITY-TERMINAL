@@ -31,6 +31,7 @@ from spreads_lib import (  # noqa: E402
     main_pairs,
     months_apart,
     parse_adm_html,
+    through_next_crop_year,
     visible_contracts,
     carry_measure,
     carry_per_month,
@@ -279,6 +280,9 @@ def write_snapshot(doc):
         day = market.get("snapshot_date") or day
         markets[market_id] = {
             "snapshot_date": market.get("snapshot_date"),
+            "snapshot_time": market.get("snapshot_time"),
+            "snapshot_zone": market.get("snapshot_zone"),
+            "grabbed_at": market.get("grabbed_at"),
             "price_field": market.get("price_field"),
             "contracts": [
                 {
@@ -327,7 +331,10 @@ def main():
             failures.append(spec["id"])
             continue
         parsed["contracts"] = visible_contracts(parsed["contracts"], spec.get("skip_months"))
+        if spec.get("through_next_crop_year"):
+            parsed["contracts"] = through_next_crop_year(parsed["contracts"], spec["new_crop_month"])
         field = choose_price_field(parsed["contracts"])
+        grabbed_at = utc_now()
         store = storage_cfg.get(spec["id"]) or {}
         rate = interest[spec["interest"]]
         snap_hist = snapshot_history(spec["id"])
@@ -359,6 +366,9 @@ def main():
             "unit": spec["unit"],
             "adm_url": url,
             "snapshot_date": parsed["snapshot_date"],
+            "snapshot_time": parsed.get("snapshot_time"),
+            "snapshot_zone": parsed.get("snapshot_zone"),
+            "grabbed_at": grabbed_at,
             "price_field": field,
             "storage": store,
             "interest_key": spec["interest"],
