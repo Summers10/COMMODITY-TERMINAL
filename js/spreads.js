@@ -4,7 +4,7 @@ let SPREADS = null;
 let spreadsMarket = 'canola';
 let spreadsChartId = null;
 
-const SPREAD_ORDER = ['canola','corn','soybeans','chicago_wheat','kc_wheat','minneapolis_wheat','soybean_meal','soybean_oil','oats'];
+const SPREAD_ORDER = ['canola','corn','soybeans','chicago_wheat','kc_wheat','minneapolis_wheat','soybean_meal','soybean_oil','oats','sugar','cotton','coffee','cocoa','wti','natural_gas','rbob','ulsd','live_cattle','lean_hogs','feeder_cattle'];
 /* Restore the canola spread chart by setting this to true. The draw logic stays in drawSpreadChart. */
 const SHOW_CANOLA_SPREAD_CHART = false;
 const SPREADS_PHONE = '(max-width: 767px), (max-width: 950px) and (max-height: 500px)';
@@ -15,11 +15,22 @@ const SPREAD_SHORT = {
   corn: 'Corn',
   soybeans: 'Soybeans',
   chicago_wheat: 'Chicago',
-  kc_wheat: 'KC',
+  kc_wheat: 'KC Wheat',
   minneapolis_wheat: 'Mpls',
   soybean_meal: 'Meal',
   soybean_oil: 'Oil',
-  oats: 'Oats'
+  oats: 'Oats',
+  sugar: 'Sugar',
+  cotton: 'Cotton',
+  coffee: 'Coffee',
+  cocoa: 'Cocoa',
+  wti: 'WTI',
+  natural_gas: 'Nat Gas',
+  rbob: 'RBOB',
+  ulsd: 'ULSD',
+  live_cattle: 'Live Cattle',
+  lean_hogs: 'Lean Hogs',
+  feeder_cattle: 'Feeder Cattle'
 };
 
 function spreadsDay(iso){
@@ -31,16 +42,20 @@ function spreadsDay(iso){
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   return Number(m[3])+' '+months[Number(m[2])-1]+' '+m[1];
 }
+function spreadsDigits(market){
+  return market && market.decimals!=null ? Number(market.decimals) : 2;
+}
 function spreadsNum(v, d){
   if(v===null || v===undefined || isNaN(v)) return na();
   const n = Number(v);
   const digits = d==null ? 2 : d;
   return n.toFixed(digits);
 }
-function spreadsChg(v){
+function spreadsChg(v, d){
   if(v===null || v===undefined || isNaN(v)) return na();
   const n = Number(v);
-  const t = (n>0?'+':'') + n.toFixed(2);
+  const digits = d==null ? 2 : d;
+  const t = (n>0?'+':'') + n.toFixed(digits);
   return t;
 }
 function spreadsChgClass(v){
@@ -61,6 +76,9 @@ function carryBoxClass(row){
 }
 function spreadsMarketDoc(){
   return SPREADS && SPREADS.markets && SPREADS.markets[spreadsMarket];
+}
+function spreadsHasCarry(market){
+  return !!(market && market.storage && market.storage.rate!=null);
 }
 function spreadsGrabClock(iso){
   const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(String(iso||''));
@@ -95,6 +113,7 @@ const STORAGE_SOURCE = {
   oats: 'CBOT rule 15108'
 };
 function spreadsProv(market){
+  if(!spreadsHasCarry(market)) return ['Spread is nearby minus deferred.'];
   const interest = SPREADS && SPREADS.interest && SPREADS.interest[market.interest_key];
   const store = market.storage || {};
   const storage = store.rate!=null ? store.rate+' '+spreadsRateUnit(store.unit) : 'not available';
@@ -133,24 +152,38 @@ function spreadDayTip(row, text, extraClass){
 function spreadTable(market, kind, title, limit){
   let rows = (market.spreads||[]).filter(r=>r.kind===kind);
   if(limit!=null) rows = rows.slice(0, limit);
-  let html = `<table class="term-table bal-table spreads-table"><thead><tr><th>Spread</th><th>Value</th><th>Day</th><th>Week</th><th>Full carry</th><th>% carry ${provMark([CARRY_NOTE], null, '')}</th><th>Per month</th></tr></thead><tbody>`;
+  const carry = spreadsHasCarry(market);
+  const digits = spreadsDigits(market);
+  const cols = carry ? 7 : 5;
+  let html = carry
+    ? `<table class="term-table bal-table spreads-table"><thead><tr><th>Spread</th><th>Value</th><th>Day</th><th>Week</th><th>Full carry</th><th>% carry ${provMark([CARRY_NOTE], null, '')}</th><th>Per month</th></tr></thead><tbody>`
+    : `<table class="term-table bal-table spreads-table spreads-price"><thead><tr><th>Spread</th><th>Value</th><th>Day</th><th>Week</th><th>Per month</th></tr></thead><tbody>`;
   if(!rows.length){
-    html += `<tr><td colspan="7">${na()}</td></tr>`;
+    html += `<tr><td colspan="${cols}">${na()}</td></tr>`;
   }
   rows.forEach((row,i)=>{
     if(row.old_to_new){
-      html += `<tr class="spreads-crop-div"><td colspan="7"></td></tr>`;
+      html += `<tr class="spreads-crop-div"><td colspan="${cols}"></td></tr>`;
     }
     const sel = spreadsChartId===row.id ? ' spreads-sel' : '';
     html += `<tr class="spreads-row${sel}${i%2?' row-alt':''}" data-spread="${escAttr(row.id)}" tabindex="0">`;
-    html += `<td>${spreadDayTip(row, escHtml(row.near)+'−'+escHtml(row.far))}</td>`;
-    html += `<td class="latest">${spreadDayTip(row, spreadsNum(row.value), ' spreads-daytip-value')}</td>`;
-    html += `<td title="${escAttr(row.day_change==null?'Not available':(row.change_source||''))}">${spreadsChg(row.day_change)}</td>`;
-    html += `<td title="${escAttr(row.week_change==null?'Not available':(row.change_source||''))}">${spreadsChg(row.week_change)}</td>`;
-    html += `<td>${row.full_carry==null?na():spreadsNum(-Math.abs(Number(row.full_carry)))}</td>`;
-    const carryPct = carryMeasure(row);
-    html += `<td class="${carryBoxClass(row)}">${carryPct==null?na():spreadsNum(carryPct,1)+'%'}</td>`;
-    html += `<td>${spreadsNum(row.carry_per_month)}</td>`;
+    const spreadLabel = escHtml(row.near)+'−'+escHtml(row.far);
+    const valueLabel = spreadsNum(row.value, digits);
+    if(carry && row.start_date && row.end_date && row.days!=null){
+      html += `<td>${spreadDayTip(row, spreadLabel)}</td>`;
+      html += `<td class="latest">${spreadDayTip(row, valueLabel, ' spreads-daytip-value')}</td>`;
+    } else {
+      html += `<td>${spreadLabel}</td>`;
+      html += `<td class="latest">${valueLabel}</td>`;
+    }
+    html += `<td title="${escAttr(row.day_change==null?'Not available':(row.change_source||''))}">${spreadsChg(row.day_change, digits)}</td>`;
+    html += `<td title="${escAttr(row.week_change==null?'Not available':(row.change_source||''))}">${spreadsChg(row.week_change, digits)}</td>`;
+    if(carry){
+      html += `<td>${row.full_carry==null?na():spreadsNum(-Math.abs(Number(row.full_carry)))}</td>`;
+      const carryPct = carryMeasure(row);
+      html += `<td class="${carryBoxClass(row)}">${carryPct==null?na():spreadsNum(carryPct,1)+'%'}</td>`;
+    }
+    html += `<td>${spreadsNum(row.carry_per_month, digits)}</td>`;
     html += `</tr>`;
   });
   html += `</tbody></table>`;
@@ -228,8 +261,9 @@ function curveShape(contracts, curve){
   });
   return {front, shifted, points};
 }
-function curveLegend(label, shape){
-  const price = shape.front.price.toFixed(1);
+function curveLegend(label, shape, market){
+  const digits = spreadsHasCarry(market) ? 1 : spreadsDigits(market);
+  const price = shape.front.price.toFixed(digits);
   if(shape.shifted) return `${label}, front ${shape.front.contract.label} ${price}`;
   return `${label}, front ${price}`;
 }
@@ -248,7 +282,7 @@ function drawCurveChart(box, market){
   }).filter(Boolean);
   const note = curveNote(market);
   let html = `<div class="cftc-chart-hdr"><div class="cftc-chart-title"><span class="cftc-chart-name">${escHtml(market.label)} forward curve <small>${escHtml(market.unit)}</small></span>${note ? provMark([note], null, '') : ''}</div>`;
-  html += `<div class="cftc-legend">${series.map(item=>`<span><i class="lg-line" style="border-top-color:${item[2]}"></i>${escHtml(curveLegend(item[1], item[4]))}</span>`).join('')}</div>`;
+  html += `<div class="cftc-legend">${series.map(item=>`<span><i class="lg-line" style="border-top-color:${item[2]}"></i>${escHtml(curveLegend(item[1], item[4], market))}</span>`).join('')}</div>`;
   html += `</div>`;
   const values = [];
   series.forEach(item=>item[4].points.forEach(v=>{ if(v!=null) values.push(v); }));
@@ -273,7 +307,7 @@ function drawCurveChart(box, market){
     const v = lo + (hi-lo)*i/4;
     const yy = y(v);
     svg += `<line x1="${M.l}" x2="${W-M.r}" y1="${yy}" y2="${yy}" stroke="var(--border)" />`;
-    svg += `<text class="curve-y" x="${M.l-(compact?6:8)}" y="${yy+4}" text-anchor="end">${v.toFixed(1)}</text>`;
+    svg += `<text class="curve-y" x="${M.l-(compact?6:8)}" y="${yy+4}" text-anchor="end">${v.toFixed(spreadsHasCarry(market)?1:spreadsDigits(market))}</text>`;
   }
   series.forEach(item=>{
     let d = '';
@@ -332,7 +366,8 @@ function renderSpreads(){
   if(meta) meta.textContent = market.label+' · '+spreadsAsof(market);
   const toggle = document.getElementById('spreads-toggle');
   if(toggle) toggle.outerHTML = spreadsToggle();
-  let html = `<div class="sec-hdr"><span class="sec-title">${escHtml(market.label)}</span><span class="sec-hdr-end">${provMark(spreadsProv(market), null, spreadsAsof(market))}</span><span class="spreads-rates">${escHtml(spreadsRateLine(market))}</span></div>`;
+  const rates = spreadsHasCarry(market) ? `<span class="spreads-rates">${escHtml(spreadsRateLine(market))}</span>` : '';
+  let html = `<div class="sec-hdr"><span class="sec-title">${escHtml(market.label)}</span><span class="sec-hdr-end">${provMark(spreadsProv(market), null, spreadsAsof(market))}</span>${rates}</div>`;
   html += `<div class="spreads-split">`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Calendar spreads</span><span class="panel-sub">Nearby minus deferred</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div>`;
   html += spreadTable(market, 'calendar', 'Consecutive months') + `</div>`;
@@ -444,8 +479,16 @@ const FUNDAMENTALS_SPREADS = {
   Soybeans: 'soybeans',
   Oats: 'oats',
   Meal: 'soybean_meal',
-  Vegoils: 'soybean_oil'
+  Vegoils: 'soybean_oil',
+  Sugar: 'sugar',
+  Cotton: 'cotton',
+  Coffee: 'coffee'
 };
+const FUNDAMENTALS_SPREAD_CHOICES = {
+  Energy: ['wti', 'natural_gas', 'rbob', 'ulsd'],
+  Cattle: ['live_cattle', 'lean_hogs', 'feeder_cattle']
+};
+let fundamentalsSpreadPick = {};
 function wheatSpreadMarketId(){
   if(typeof usWheatClass==='undefined' || !usWheatClass) return 'chicago_wheat';
   const key = String(typeof wheatClassPick==='undefined' ? '' : wheatClassPick);
@@ -456,6 +499,11 @@ function wheatSpreadMarketId(){
 }
 function fundamentalsSpreadMarketId(comm){
   if(comm==='Wheat') return wheatSpreadMarketId();
+  const choices = FUNDAMENTALS_SPREAD_CHOICES[comm];
+  if(choices){
+    const pick = fundamentalsSpreadPick[comm];
+    return pick && choices.indexOf(pick)>=0 ? pick : choices[0];
+  }
   return FUNDAMENTALS_SPREADS[comm] || null;
 }
 function fundamentalsSpreadMarket(comm){
@@ -468,7 +516,24 @@ function fundamentalsSpreadMarket(comm){
 function fundamentalsSpreadsHtml(comm){
   const market = fundamentalsSpreadMarket(comm);
   if(!market) return `<p class="legend-line">${typeof na==='function'?na():'—'}</p>`;
-  return `<div class="tbl-wrap">${spreadTable(market, 'calendar', 'Calendar spreads', 2)}</div>`;
+  const choices = FUNDAMENTALS_SPREAD_CHOICES[comm] || [];
+  let html = '';
+  if(choices.length){
+    html += `<div class="toggle" id="fund-spreads-market">${choices.map(id=>{
+      const on = id===market.id ? ' active' : '';
+      return `<button type="button" class="tbtn${on}" data-m="${id}">${SPREAD_SHORT[id]}</button>`;
+    }).join('')}</div>`;
+  }
+  html += `<div class="tbl-wrap">${spreadTable(market, 'calendar', 'Calendar spreads', 2)}</div>`;
+  return html;
+}
+function wireFundamentalsSpreads(comm){
+  document.querySelectorAll('#fund-spreads-market .tbtn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      fundamentalsSpreadPick[comm] = btn.dataset.m;
+      if(typeof refreshCalCotSpreads==='function') refreshCalCotSpreads();
+    });
+  });
 }
 function loadSpreadsData(done){
   if(SPREADS){ if(done) done(); return; }

@@ -2,6 +2,7 @@
 
 Prices stay in published units after conversion to the page units:
 canola CAD per tonne; corn, soybeans and wheat cents per bushel.
+Softs, energy and livestock stay in the units ADM prints.
 Nothing is estimated or interpolated.
 """
 from __future__ import annotations
@@ -13,9 +14,9 @@ from datetime import date, datetime, timedelta
 from calendar import monthrange
 
 try:
-    from spreads_calendar import first_delivery_day
+    from spreads_calendar import first_delivery_day, MARKET_CALENDAR
 except ImportError:
-    from scripts.spreads_calendar import first_delivery_day
+    from scripts.spreads_calendar import first_delivery_day, MARKET_CALENDAR
 
 MONTHS = {
     "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
@@ -123,8 +124,146 @@ MARKETS = [
         "interest": "sofr",
         "new_crop_month": 7,
         "through_next_crop_year": True,
+        "carry": True,
+        "decimals": 2,
+    },
+    {
+        "id": "sugar",
+        "label": "ICE Sugar #11",
+        "adm": "SB",
+        "unit": "¢/lb",
+        "price_style": "decimal",
+        "yahoo": None,
+        "interest": None,
+        "new_crop_month": 10,
+        "carry": False,
+        "decimals": 2,
+    },
+    {
+        "id": "cotton",
+        "label": "ICE cotton",
+        "adm": "CT",
+        "unit": "¢/lb",
+        "price_style": "decimal",
+        "yahoo": None,
+        "interest": None,
+        "new_crop_month": 12,
+        "carry": False,
+        "decimals": 2,
+    },
+    {
+        "id": "coffee",
+        "label": "ICE coffee",
+        "adm": "KC",
+        "unit": "¢/lb",
+        "price_style": "decimal",
+        "yahoo": None,
+        "interest": None,
+        "new_crop_month": 12,
+        "carry": False,
+        "decimals": 2,
+    },
+    {
+        "id": "cocoa",
+        "label": "ICE cocoa",
+        "adm": "CC",
+        "unit": "$/t",
+        "price_style": "decimal",
+        "yahoo": None,
+        "interest": None,
+        "new_crop_month": 12,
+        "carry": False,
+        "decimals": 0,
+    },
+    {
+        "id": "wti",
+        "label": "NYMEX WTI crude",
+        "adm": "CL",
+        "unit": "$/bbl",
+        "price_style": "decimal",
+        "yahoo": None,
+        "interest": None,
+        "new_crop_month": 1,
+        "carry": False,
+        "decimals": 2,
+    },
+    {
+        "id": "natural_gas",
+        "label": "NYMEX natural gas",
+        "adm": "NG",
+        "unit": "$/MMBtu",
+        "price_style": "decimal",
+        "yahoo": None,
+        "interest": None,
+        "new_crop_month": 1,
+        "carry": False,
+        "decimals": 3,
+        "horizon_months": 24,
+    },
+    {
+        "id": "rbob",
+        "label": "NYMEX RBOB gasoline",
+        "adm": "XRB=1",
+        "unit": "$/gal",
+        "price_style": "decimal",
+        "yahoo": None,
+        "interest": None,
+        "new_crop_month": 1,
+        "carry": False,
+        "decimals": 4,
+    },
+    {
+        "id": "ulsd",
+        "label": "NYMEX ULSD",
+        "adm": "HO",
+        "unit": "$/gal",
+        "price_style": "decimal",
+        "yahoo": None,
+        "interest": None,
+        "new_crop_month": 1,
+        "carry": False,
+        "decimals": 4,
+    },
+    {
+        "id": "live_cattle",
+        "label": "CME live cattle",
+        "adm": "LE",
+        "unit": "¢/lb",
+        "price_style": "decimal",
+        "yahoo": None,
+        "interest": None,
+        "new_crop_month": 1,
+        "carry": False,
+        "decimals": 3,
+    },
+    {
+        "id": "lean_hogs",
+        "label": "CME lean hogs",
+        "adm": "HE",
+        "unit": "¢/lb",
+        "price_style": "decimal",
+        "yahoo": None,
+        "interest": None,
+        "new_crop_month": 1,
+        "carry": False,
+        "decimals": 3,
+    },
+    {
+        "id": "feeder_cattle",
+        "label": "CME feeder cattle",
+        "adm": "GF",
+        "unit": "¢/lb",
+        "price_style": "decimal",
+        "yahoo": None,
+        "interest": None,
+        "new_crop_month": 1,
+        "carry": False,
+        "decimals": 3,
     },
 ]
+for _market in MARKETS:
+    _market.setdefault("carry", True)
+    _market.setdefault("decimals", 2)
 MARKET_BY_ID = {m["id"]: m for m in MARKETS}
 
 
@@ -235,6 +374,8 @@ def contract_price(contract, field):
 
 
 def delivery_window(market_id, near, far):
+    if market_id not in MARKET_CALENDAR:
+        return None, None, None
     start = first_delivery_day(market_id, near["year"], near["month"])
     end = first_delivery_day(market_id, far["year"], far["month"])
     return start, end, (end - start).days
@@ -313,6 +454,15 @@ def through_next_crop_year(contracts, new_crop_month):
         return []
     front_year = crop_year(contracts[0], new_crop_month)
     return [c for c in contracts if crop_year(c, new_crop_month) <= front_year + 1]
+
+
+def within_horizon(contracts, snapshot_date, months):
+    """Keep contracts whose month is within `months` of the snapshot month."""
+    if not contracts or not snapshot_date or not months:
+        return contracts
+    snap = date.fromisoformat(snapshot_date)
+    snap_index = snap.year * 12 + snap.month
+    return [c for c in contracts if (c["year"] * 12 + c["month"] - snap_index) <= months]
 
 
 def consecutive_pairs(contracts):

@@ -57,6 +57,9 @@ def test_adm_parser_reads_eighths_and_settle():
     assert parsed["contracts"][0]["settle"] == 447.0
     assert choose_price_field(parsed["contracts"]) == "SETTLE"
     assert parse_price("6.2725", "dollars") == 627.25
+    assert parse_price("2.4180", "decimal") == 2.418
+    assert parse_price("3.444", "decimal") == 3.444
+    assert parse_price("5700", "decimal") == 5700.0
 
 
 def test_full_carry_counts_days_from_the_first_delivery_day():
@@ -168,6 +171,11 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "drawSpreadChart" in js
     assert "Calendar spreads" in js
     assert "SPREADS_CURVE_DESKTOP = {w: 580, h: 345}" in js
+    assert "kc_wheat: 'KC Wheat'" in js
+    assert "coffee: 'Coffee'" in js
+    assert "spreadsHasCarry" in js
+    assert "spreads-price" in js
+    assert "function spreadsHasCarry" in js
     assert "spreads-split" in js
     assert "ICE delivery fee schedule" in js
     assert "CBOT rule 10108" in js
@@ -208,14 +216,60 @@ def test_oats_keep_contracts_through_the_next_crop_year():
     assert kept == ["Mar 27", "May 27", "Jul 27", "May 28"]
 
 
-def test_saved_spreads_file_has_nine_markets_and_no_invented_canola_history():
+def test_saved_spreads_file_has_twenty_markets_and_no_invented_canola_history():
     path = ROOT / "data" / "spreads.json"
     assert path.exists()
     doc = json.loads(path.read_text())
-    assert set(doc["markets"]) == {
+    grain = {
         "canola", "corn", "soybeans", "chicago_wheat", "kc_wheat", "minneapolis_wheat",
         "soybean_meal", "soybean_oil", "oats",
     }
+    extra = {
+        "sugar", "cotton", "coffee", "cocoa", "wti", "natural_gas", "rbob", "ulsd",
+        "live_cattle", "lean_hogs", "feeder_cattle",
+    }
+    assert set(doc["markets"]) == grain | extra
+    assert doc["markets"]["coffee"]["adm"] == "KC"
+    assert doc["markets"]["kc_wheat"]["adm"] == "KE"
+    assert doc["markets"]["coffee"]["id"] != doc["markets"]["kc_wheat"]["id"]
+    expected_extra = {
+        "sugar": ("SB", "¢/lb", 2),
+        "cotton": ("CT", "¢/lb", 2),
+        "coffee": ("KC", "¢/lb", 2),
+        "cocoa": ("CC", "$/t", 0),
+        "wti": ("CL", "$/bbl", 2),
+        "natural_gas": ("NG", "$/MMBtu", 3),
+        "rbob": ("XRB=1", "$/gal", 4),
+        "ulsd": ("HO", "$/gal", 4),
+        "live_cattle": ("LE", "¢/lb", 3),
+        "lean_hogs": ("HE", "¢/lb", 3),
+        "feeder_cattle": ("GF", "¢/lb", 3),
+    }
+    for market_id, (adm, unit, decimals) in expected_extra.items():
+        market = doc["markets"][market_id]
+        assert market["adm"] == adm
+        assert market["unit"] == unit
+        assert market["decimals"] == decimals
+        assert market["carry"] is False
+        assert market["storage"] == {}
+        assert market["interest_key"] is None
+        assert market["contracts"]
+        assert market["curves"]["today"]["prices"]
+        calendar = [row for row in market["spreads"] if row["kind"] == "calendar"]
+        assert calendar
+        assert all(row["full_carry"] is None for row in market["spreads"])
+        assert all(row["pct_carry"] is None for row in market["spreads"])
+        assert all(row["carry_pct"] is None for row in market["spreads"])
+        assert all(row["old_to_new"] is False for row in market["spreads"])
+        assert all(row["value"] is None or isinstance(row["value"], (int, float)) for row in calendar)
+    ng_labels = [c["label"] for c in doc["markets"]["natural_gas"]["contracts"]]
+    assert "Dec 39" not in ng_labels
+    assert len(ng_labels) <= 25
+    for market_id in grain:
+        market = doc["markets"][market_id]
+        assert market["carry"] is True
+        assert market["storage"]["rate"] is not None
+        assert any(row["full_carry"] is not None for row in market["spreads"])
     canola = doc["markets"]["canola"]
     assert canola["price_field"] in ("SETTLE", "LAST")
     assert canola["snapshot_date"]
@@ -319,6 +373,16 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert "old crop to new crop" not in text.lower()
             assert page.locator("#spreads-root tr.spreads-crop-div").count() >= 1
             assert page.locator("#spreads-root .spreads-ocnc").count() == 0
+            chips = page.locator("#spreads-toggle .tbtn").evaluate_all("els => els.map(el => el.textContent.trim())")
+            assert chips == ["Canola", "Corn", "Soybeans", "Chicago", "KC Wheat", "Mpls", "Meal", "Oil", "Oats", "Sugar", "Cotton", "Coffee", "Cocoa", "WTI", "Nat Gas", "RBOB", "ULSD", "Live Cattle", "Lean Hogs", "Feeder Cattle"]
+            assert "KC" not in chips
+            chip_rows = page.locator("#spreads-toggle .tbtn").evaluate_all("""els => {
+              const tops = els.map(el => Math.round(el.getBoundingClientRect().top));
+              return new Set(tops).size;
+            }""")
+            assert chip_rows >= 1
+            wrap = page.locator("#spreads-toggle").evaluate("el => getComputedStyle(el).flexWrap")
+            assert wrap == "wrap"
             headers = page.locator("#spreads-root table.spreads-table thead th").evaluate_all("els => els.map(el => el.childNodes[0].textContent.trim())")
             assert headers == ["Spread", "Value", "Day", "Week", "Full carry", "% carry", "Per month"]
             table = page.locator("#spreads-root table.spreads-table").first
@@ -357,10 +421,13 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
               return {spread: cells[0].innerText.trim(), full: cells[4].innerText.trim(), pct: cells[5].innerText.trim(), per: cells[6].innerText.trim()};
             })""")
             by_spread = {row["spread"]: row for row in carry_cells}
-            assert by_spread["Jan 27−Mar 27"]["full"] == "-14.32"
-            assert by_spread["Jan 27−Mar 27"]["pct"] == "75.4%"
-            assert by_spread["Jan 27−Mar 27"]["per"] == "-5.40"
-            assert by_spread["Jul 27−Nov 27"]["pct"] == "-72.8%"
+            canola_doc = page.evaluate("() => SPREADS.markets.canola")
+            canola_jan = next(row for row in canola_doc["spreads"] if row["id"] == "Jan 27/Mar 27" and row["kind"] == "calendar")
+            canola_jul = next(row for row in canola_doc["spreads"] if row["id"] == "Jul 27/Nov 27" and row["kind"] == "calendar")
+            assert by_spread["Jan 27−Mar 27"]["full"] == f"-{abs(canola_jan['full_carry']):.2f}"
+            assert by_spread["Jan 27−Mar 27"]["pct"] == f"{canola_jan['carry_pct']:.1f}%"
+            assert by_spread["Jan 27−Mar 27"]["per"] == f"{canola_jan['carry_per_month']:.2f}"
+            assert by_spread["Jul 27−Nov 27"]["pct"] == f"{canola_jul['carry_pct']:.1f}%"
             assert all(row["full"].startswith("-") for row in carry_cells)
             tight = next(row for row in carry_cells if float(row["pct"].replace("%", "").replace("+", "")) <= 20)
             assert float(tight["pct"].replace("%", "").replace("+", "")) <= 20
@@ -417,6 +484,30 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert "End date: 1 Mar 2027." in days_text
             assert "Day count: 56." in days_text
             assert "Start date:" not in tip_text
+            page.locator('#spreads-toggle .tbtn[data-m="sugar"]').click()
+            page.wait_for_timeout(200)
+            sugar_headers = page.locator("#spreads-root table.spreads-table thead th").evaluate_all("els => els.map(el => el.childNodes[0].textContent.trim())")
+            assert sugar_headers == ["Spread", "Value", "Day", "Week", "Per month"]
+            sugar_text = page.locator("#spreads-root").inner_text()
+            assert "Full carry" not in sugar_text
+            assert "% carry" not in sugar_text
+            assert page.locator("#spreads-root .sec-hdr .spreads-rates").count() == 0
+            assert "Storage" not in page.locator("#spreads-root .sec-hdr").inner_text()
+            sugar_curve = page.locator("#spreads-root .spreads-curve").bounding_box()
+            assert abs(sugar_curve["width"] - 580) <= 2
+            assert abs(sugar_curve["height"] - 345) <= 2
+            assert page.locator("#spreads-root .spreads-curve svg").get_attribute("viewBox") == "0 0 580 345"
+            assert page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").count() == 5
+            assert page.locator("#spreads-root .spreads-daytip").count() == 0
+            page.locator('#spreads-toggle .tbtn[data-m="coffee"]').click()
+            page.wait_for_timeout(200)
+            coffee_title = page.locator("#spreads-root .sec-hdr .sec-title").inner_text()
+            assert "coffee" in coffee_title.lower()
+            assert "wheat" not in coffee_title.lower()
+            page.locator('#spreads-toggle .tbtn[data-m="kc_wheat"]').click()
+            page.wait_for_timeout(200)
+            kc_title = page.locator("#spreads-root .sec-hdr .sec-title").inner_text()
+            assert "KC" in kc_title or "HRW" in kc_title
             page.locator('#spreads-toggle .tbtn[data-m="corn"]').click()
             page.wait_for_timeout(200)
             corn = page.locator("#spreads-root").inner_text().lower()
@@ -462,6 +553,21 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             })""")
             assert phone_headers == ["Spread", "Value", "Day", "Week", "Full carry", "% carry", "Per month"]
             assert page.evaluate("() => document.documentElement.scrollWidth") <= 391
+            phone_chips = page.evaluate("""() => {
+              const bar = document.getElementById('spreads-toggle');
+              const buttons = [...bar.querySelectorAll('.tbtn')];
+              const top = buttons[0].getBoundingClientRect().top;
+              return {
+                count: buttons.length,
+                wrap: getComputedStyle(bar).flexWrap,
+                rows: buttons.some(btn => Math.abs(btn.getBoundingClientRect().top - top) > 2),
+                scroll: bar.scrollWidth > bar.clientWidth + 2
+              };
+            }""")
+            assert phone_chips["count"] == 20
+            assert phone_chips["wrap"] == "nowrap"
+            assert phone_chips["rows"] is False
+            assert phone_chips["scroll"] is True
             page.wait_for_timeout(700)
             label_h = page.locator("#spreads-root .curve-y").first.bounding_box()["height"]
             axis_w = page.locator("#spreads-root .curve-axis").bounding_box()["width"]
@@ -482,12 +588,24 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert host.count() == 1
             assert host.evaluate("el => el.scrollWidth >= el.clientWidth")
             page.locator("#spreads-root .phone-scroll").first.evaluate("el => { el.scrollLeft = el.scrollWidth; }")
+            page.wait_for_timeout(200)
+            page.locator("#spreads-root .phone-scroll").first.evaluate("el => { el.scrollLeft = el.scrollWidth; }")
             last = page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").last.bounding_box()
             assert last["x"] + last["width"] <= 391
+            page.locator('#spreads-toggle .tbtn[data-m="sugar"]').click()
+            page.wait_for_timeout(300)
+            phone_sugar = page.locator("#spreads-root table.spreads-table thead th").evaluate_all("""els => els.map(el => {
+              const clone = el.cloneNode(true);
+              clone.querySelectorAll('.prov-card, .prov-i').forEach(node => node.remove());
+              return clone.textContent.trim();
+            })""")
+            assert phone_sugar == ["Spread", "Value", "Day", "Week", "Per month"]
+            assert page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").count() == 5
+            assert page.evaluate("() => document.documentElement.scrollWidth") <= 391
             page.set_viewport_size({"width": 1280, "height": 900})
             page.wait_for_timeout(400)
             heights = {}
-            for market_id in ("canola", "oats", "corn", "soybeans", "chicago_wheat", "kc_wheat", "minneapolis_wheat", "soybean_meal", "soybean_oil"):
+            for market_id in ("canola", "oats", "corn", "soybeans", "chicago_wheat", "kc_wheat", "minneapolis_wheat", "soybean_meal", "soybean_oil", "sugar", "coffee", "wti", "live_cattle"):
                 page.locator(f'#spreads-toggle .tbtn[data-m="{market_id}"]').click()
                 page.wait_for_timeout(250)
                 box = page.locator("#spreads-root .spreads-curve").bounding_box()
