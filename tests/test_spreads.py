@@ -137,6 +137,11 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "Calendar spreads" in js
     assert "Storage:" in js
     assert "Interest:" in js
+    assert "Start date:" in js
+    assert "End date:" in js
+    assert "Day count:" in js
+    assert "spreads-daytip" in js
+    assert "Start date:" in js
     assert assumptions["interest_fallback"]["boc_prime"]["rate"] == 4.95
     assert assumptions["interest_fallback"]["sofr"]["rate"] == 4.19
 
@@ -197,10 +202,10 @@ def test_saved_spreads_file_has_six_markets_and_no_invented_canola_history():
         assert marked(market, "main", "Mar 27/May 28")
         assert not marked(market, "main", "Jul 27/Jul 28")
     js = (ROOT / "js" / "spreads.js").read_text(encoding="utf-8")
-    assert "OC/NC means old crop to new crop." in js
-    assert "OC/NC" in js
+    assert "OC/NC" not in js
+    assert "old crop to new crop" not in js
     assert "spreads-crop-div" in js
-    assert "old crop to new crop</td>" not in js
+    assert "ocncMark" not in js
 
 
 def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
@@ -233,6 +238,10 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert "canola spread chart" not in folded
             assert "Jul 27" in text and "Nov 27" in text
             assert "Sep" not in text
+            assert "OC/NC" not in text
+            assert "old crop to new crop" not in text.lower()
+            assert page.locator("#spreads-root tr.spreads-crop-div").count() >= 1
+            assert page.locator("#spreads-root .spreads-ocnc").count() == 0
             table = page.locator("#spreads-root table.spreads-table").first
             panel = page.locator("#spreads-root .panel").first
             assert table.bounding_box()["width"] < panel.bounding_box()["width"] - 40
@@ -257,6 +266,14 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert "0.15 CAD per tonne per day" in tip_text
             assert "Bank of Canada prime" in tip_text
             assert "as of" in tip_text
+            page.locator("#spreads-root .spreads-daytip").first.hover()
+            days_tip = page.locator("#spreads-root .spreads-daytip .prov-card").first
+            assert days_tip.is_visible()
+            days_text = days_tip.inner_text()
+            assert "Start date: 1 Jan 2027." in days_text
+            assert "End date: 1 Mar 2027." in days_text
+            assert "Day count: 59." in days_text
+            assert "Start date:" not in tip_text
             page.locator('#spreads-toggle .tbtn[data-m="corn"]').click()
             page.wait_for_timeout(200)
             corn = page.locator("#spreads-root").inner_text().lower()
@@ -270,6 +287,9 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert "main spreads" not in printed
             assert "contracts" not in printed
             assert "canola spread chart" not in printed
+            assert "oc/nc" not in printed
+            assert "old crop to new crop" not in printed
+            assert page.locator(".spreads-print tr.spreads-crop-div").count() >= 1
             print_table = page.locator(".spreads-print table.spreads-table").first
             print_box = page.locator(".spreads-print").bounding_box()
             assert print_table.bounding_box()["width"] < print_box["width"] - 20

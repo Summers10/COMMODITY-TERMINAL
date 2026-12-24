@@ -98,8 +98,6 @@ body.light .tbtn.active{color:#FFFFFF}
 .prov-i:hover,.prov-i:focus{color:var(--amber);border-color:var(--amber);outline:none}
 .prov-card{display:none;position:absolute;z-index:40;top:calc(100% + 6px);right:0;width:max-content;max-width:420px;background:var(--bg);border:1px solid var(--border2);color:var(--text);font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;line-height:1.45;padding:8px 12px;text-align:left;white-space:normal}
 .prov:hover .prov-card,.prov:focus-within .prov-card,.prov.is-open .prov-card{display:block}
-.spreads-ocnc{margin-left:6px}
-.spreads-ocnc .prov-i{width:auto;min-width:16px;padding:0 4px;border-radius:3px;font-size:11px}
 .prov-card ul{margin:0;padding-left:18px}
 .prov-card li{margin:3px 0}
 .sec-hdr .asof{margin-left:auto}
@@ -2483,11 +2481,15 @@ fetch('data/psd_data.json')
 body.dark .spreads-table td.spreads-carry-box,
 body.dark .spreads-table tr.row-alt td.spreads-carry-box,
 body.dark .spreads-table tr.spreads-sel td.spreads-carry-box{background:var(--amber) !important;color:#111418 !important}
-.spreads-table tr.spreads-crop-div td{border-top:2px solid var(--amber);color:var(--amber);font-weight:800;letter-spacing:.04em;text-align:left;background:var(--bg)}
-.spreads-table tr.spreads-old-new td:first-child{color:var(--amber)}
+.spreads-table tr.spreads-crop-div td{border-top:2px solid var(--amber);height:8px;padding:0;background:var(--bg)}
 .spreads-table td,.spreads-table th{white-space:nowrap;overflow-wrap:normal;padding:5px 10px}
 .spreads-table td:not(:first-child),.spreads-table th:not(:first-child){white-space:nowrap;overflow-wrap:normal}
 .spreads-table th:last-child .prov{margin-left:6px}
+.spreads-daytip{position:relative;display:inline-block;cursor:help}
+.spreads-daytip .prov-card{left:0;right:auto}
+.spreads-daytip:hover .prov-card,
+.spreads-daytip:focus .prov-card,
+.spreads-daytip.is-open .prov-card{display:block}
 .spreads-print .cftc-print-sec{display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow:visible;font-weight:800;letter-spacing:.04em}
 .spreads-print .cftc-print-sec .prov{margin-left:0}
 #spreads-chart,#spreads-chart svg,.spreads-curve,.spreads-curve svg{width:100%;height:auto;display:block;max-width:100%}

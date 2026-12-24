@@ -96,8 +96,23 @@ function spreadsToggle(){
   }).join('')}</div>`;
 }
 const ORANGE_NOTE = 'An orange highlight marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread.';
-function ocncMark(){
-  return `<span class="prov spreads-ocnc"><button type="button" class="prov-i" aria-label="OC/NC">OC/NC</button><span class="prov-card" role="tooltip"><ul><li>OC/NC means old crop to new crop.</li></ul></span></span>`;
+function monthStartLabel(key){
+  const m = /^(\d{4})-(\d{2})$/.exec(String(key||''));
+  if(!m) return '';
+  return spreadsDay(m[1]+'-'+m[2]+'-01');
+}
+function carryDaysTip(row){
+  const start = monthStartLabel(row.near_key);
+  const end = monthStartLabel(row.far_key);
+  return [
+    'Start date: '+(start || 'not available')+'.',
+    'End date: '+(end || 'not available')+'.',
+    'Day count: '+(row.days==null ? 'not available' : row.days)+'.'
+  ];
+}
+function spreadDayTip(row, text, extraClass){
+  const items = carryDaysTip(row).map(t=>`<li>${escHtml(t)}</li>`).join('');
+  return `<span class="spreads-daytip${extraClass||''}" tabindex="0">${text}<span class="prov-card" role="tooltip"><ul>${items}</ul></span></span>`;
 }
 function spreadTable(market, kind, title){
   const rows = (market.spreads||[]).filter(r=>r.kind===kind);
@@ -107,12 +122,12 @@ function spreadTable(market, kind, title){
   }
   rows.forEach((row,i)=>{
     if(row.old_to_new){
-      html += `<tr class="spreads-crop-div"><td colspan="7">${ocncMark()}</td></tr>`;
+      html += `<tr class="spreads-crop-div"><td colspan="7"></td></tr>`;
     }
     const sel = spreadsChartId===row.id ? ' spreads-sel' : '';
-    html += `<tr class="spreads-row${sel}${i%2?' row-alt':''}${row.old_to_new?' spreads-old-new':''}" data-spread="${escAttr(row.id)}" tabindex="0">`;
-    html += `<td>${escHtml(row.near)}−${escHtml(row.far)}${row.old_to_new?' · ':''}${row.old_to_new?ocncMark():''}</td>`;
-    html += `<td class="latest">${spreadsNum(row.value)}</td>`;
+    html += `<tr class="spreads-row${sel}${i%2?' row-alt':''}" data-spread="${escAttr(row.id)}" tabindex="0">`;
+    html += `<td>${spreadDayTip(row, escHtml(row.near)+'−'+escHtml(row.far))}</td>`;
+    html += `<td class="latest">${spreadDayTip(row, spreadsNum(row.value), ' spreads-daytip-value')}</td>`;
     html += `<td title="${escAttr(row.day_change==null?'Not available':(row.change_source||''))}">${spreadsChg(row.day_change)}</td>`;
     html += `<td title="${escAttr(row.week_change==null?'Not available':(row.change_source||''))}">${spreadsChg(row.week_change)}</td>`;
     html += `<td>${spreadsNum(row.carry_per_month)}</td>`;
@@ -230,7 +245,7 @@ function drawCurveChart(box, market){
 }
 function renderSpreadsPrint(root){
   let html = `<div class="cftc-print spreads-print"><div class="cftc-print-title">Calendar spreads</div>`;
-  html += `<div class="cftc-print-sub">ADM delayed futures snapshot. SETTLE when populated, otherwise LAST. Spread is nearby minus deferred. ${provMark([ORANGE_NOTE, 'OC/NC means old crop to new crop.'], null, '')}</div>`;
+  html += `<div class="cftc-print-sub">ADM delayed futures snapshot. SETTLE when populated, otherwise LAST. Spread is nearby minus deferred. ${provMark([ORANGE_NOTE], null, '')}</div>`;
   SPREAD_ORDER.forEach(id=>{
     const market = SPREADS.markets[id];
     if(!market) return;
@@ -296,7 +311,16 @@ function wireSpreads(){
       event.stopPropagation();
       const mark = btn.closest('.prov');
       document.querySelectorAll('#spreads-root .prov.is-open').forEach(el=>{ if(el!==mark) el.classList.remove('is-open'); });
+      document.querySelectorAll('#spreads-root .spreads-daytip.is-open').forEach(el=>el.classList.remove('is-open'));
       if(mark) mark.classList.toggle('is-open');
+    });
+  });
+  document.querySelectorAll('#spreads-root .spreads-daytip').forEach(tip=>{
+    tip.addEventListener('click', event=>{
+      event.stopPropagation();
+      const open = tip.classList.contains('is-open');
+      document.querySelectorAll('#spreads-root .spreads-daytip.is-open, #spreads-root .prov.is-open').forEach(el=>el.classList.remove('is-open'));
+      if(!open) tip.classList.add('is-open');
     });
   });
 }

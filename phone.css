@@ -239,7 +239,13 @@
   .spreads-table th,
   .spreads-table td,
   .spreads-table td.latest {
-    font-size: 12px;
+    font-size: 11px;
+  }
+  table.spreads-fit,
+  table.spreads-fit th,
+  table.spreads-fit td,
+  table.spreads-fit td.latest {
+    font-size: 10px;
   }
   #spreads-root,
   #spreads-root .panel,
@@ -255,9 +261,13 @@
   .spreads-table td,
   .spreads-table td:first-child,
   .spreads-table th:first-child {
-    padding: 4px 6px;
+    padding: 3px 3px;
     white-space: nowrap;
     overflow-wrap: normal;
+  }
+  table.spreads-fit th,
+  table.spreads-fit td {
+    padding: 2px 2px;
   }
   table.phone-stack.spreads-table,
   table.phone-stack.spreads-table th,
@@ -267,10 +277,13 @@
   }
   table.phone-stack tr.spreads-crop-div {
     display: block;
+    padding: 0;
+    min-height: 8px;
   }
   table.phone-stack tr.spreads-crop-div td {
     display: block;
     text-align: left;
+    min-height: 8px;
   }
   .cftc-table td,
   .cftc-print-table td,

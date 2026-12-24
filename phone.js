@@ -96,6 +96,7 @@
 
   function shortenHeaders(table){
     if(!table.tHead) return;
+    if(table.classList.contains('spreads-table')) return;
     [...table.tHead.rows].forEach(tr=>{
       [...tr.cells].forEach(cell=>{
         if(cell.children.length) return;
@@ -174,14 +175,27 @@
     restore(table);
     if(!isPhone()) return;
     if(!table.getClientRects().length) return;
-    shortenHeaders(table);
-    labelCells(table);
     if(table.classList.contains('spreads-table')){
       const parent = table.parentElement;
-      const wider = parent && table.getBoundingClientRect().width > parent.clientWidth + 1;
-      if(wider || bodyOverflows(table)) table.classList.add('phone-stack');
+      const overflows = ()=>{
+        const wide = parent && table.getBoundingClientRect().width > parent.clientWidth + 1;
+        return wide || bodyOverflows(table) || document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
+      };
+      if(overflows()){
+        table.querySelectorAll('th').forEach(cell=>{
+          if(cell.children.length) return;
+          const full = cell.textContent.trim();
+          const short = SHORT[full];
+          if(!short || short===full) return;
+          cell.setAttribute('data-phone-full', full);
+          cell.textContent = short;
+        });
+      }
+      if(overflows()) table.classList.add('spreads-fit');
       return;
     }
+    shortenHeaders(table);
+    labelCells(table);
     if(!bodyOverflows(table)) return;
     compactNumbers(table);
     if(!bodyOverflows(table)) return;
