@@ -149,7 +149,11 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "width:max-content" in page_css
     assert "Forward curve" in js
     assert "function curveContracts" in js
+    assert "function curveShape" in js
+    assert "vs front" in js
     assert "<= 24" in js
+    assert "#spreads-root .cftc-legend{font-size:13px;color:var(--text2)}" in page_css
+    assert "#spreads-root .spreads-curve .curve-y" in page_css
     assert "not available yet" in js
     assert "assumptionsBox" not in js
     assert 'panel-title">Contracts' not in js
@@ -402,6 +406,18 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert "Dec 28" in curve_labels
             assert "Jul 29" not in curve_labels
             assert "Dec 30" not in curve_labels
+            assert "vs front" in curve_labels
+            legend = page.locator("#spreads-root .cftc-legend").inner_text()
+            assert legend.strip().startswith("Today, front ")
+            shape = page.evaluate("""() => {
+              const market = SPREADS.markets.corn;
+              const contracts = curveContracts(market);
+              const shaped = curveShape(contracts, market.curves.today);
+              return {front: shaped.front.price, first: shaped.points.slice(0, 4), shifted: shaped.shifted};
+            }""")
+            assert shape["shifted"] is False
+            assert shape["first"][0] == 0
+            assert abs(shape["first"][1] - (458.5 - 447.25)) < 1e-9
             assert page.locator("#spreads-print").count() == 0
             assert page.locator("#spreads-page .print-toggle").count() == 0
             assert "print view" not in page.locator("#spreads-page").inner_text().lower()

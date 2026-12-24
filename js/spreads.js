@@ -203,6 +203,31 @@ function curveContracts(market){
   const snapIndex = Number(snap[1]) * 12 + Number(snap[2]);
   return contracts.filter(c => (Number(c.year) * 12 + Number(c.month) - snapIndex) <= 24);
 }
+function curveFront(contracts, prices){
+  for(const contract of contracts){
+    const price = prices[contract.key];
+    if(price!=null && !isNaN(price)) return {contract, price: Number(price)};
+  }
+  return null;
+}
+function curveShape(contracts, curve){
+  const prices = (curve && curve.prices) || {};
+  const front = curveFront(contracts, prices);
+  if(!front) return null;
+  const chartFront = contracts[0];
+  const shifted = !chartFront || front.contract.key !== chartFront.key;
+  const points = contracts.map(contract=>{
+    const price = prices[contract.key];
+    if(price==null || isNaN(price)) return null;
+    return Number(price) - front.price;
+  });
+  return {front, shifted, points};
+}
+function curveLegend(label, shape){
+  const price = shape.front.price.toFixed(1);
+  if(shape.shifted) return `${label}, front ${shape.front.contract.label} ${price}`;
+  return `${label}, front ${price}`;
+}
 function drawCurveChart(box, market){
   if(!box) return;
   const contracts = curveContracts(market);
@@ -212,40 +237,38 @@ function drawCurveChart(box, market){
     ['week', '1 week ago', 'var(--text)', curves.week],
     ['month', '1 month ago', 'var(--text2)', curves.month],
     ['year', '1 year ago', 'var(--ref-color)', curves.year],
-  ].filter(item => item[3] && item[3].prices && Object.keys(item[3].prices).length);
+  ].map(item=>{
+    const shape = item[3] ? curveShape(contracts, item[3]) : null;
+    return shape ? item.concat([shape]) : null;
+  }).filter(Boolean);
   const note = curveNote(market);
   let html = `<div class="cftc-chart-hdr"><div class="cftc-chart-title"><span class="cftc-chart-name">${escHtml(market.label)} forward curve <small>${escHtml(market.unit)}</small></span>${note ? provMark([note], null, '') : ''}</div>`;
-  html += `<div class="cftc-legend">${series.map(item=>`<span><i class="lg-line" style="border-top-color:${item[2]}"></i>${escHtml(item[1])}${item[3].date?' · '+escHtml(spreadsDay(item[3].date)):''}</span>`).join('')}</div>`;
+  html += `<div class="cftc-legend">${series.map(item=>`<span><i class="lg-line" style="border-top-color:${item[2]}"></i>${escHtml(curveLegend(item[1], item[4]))}</span>`).join('')}</div>`;
   html += `</div>`;
   const values = [];
-  series.forEach(item=>{
-    contracts.forEach(c=>{
-      const v = item[3].prices[c.key];
-      if(v!=null) values.push(v);
-    });
-  });
+  series.forEach(item=>item[4].points.forEach(v=>{ if(v!=null) values.push(v); }));
   if(contracts.length < 2 || values.length < 2){
     box.innerHTML = html + `<div class="legend-line">${na()} Not enough prices to chart.</div>`;
     return;
   }
   let lo = Math.min(...values), hi = Math.max(...values);
   const pad = (hi-lo)*0.08 || 1; lo -= pad; hi += pad;
-  const W = 1300, H = 300, M = {l:64, r:24, t:16, b:48};
+  const W = 1300, H = 300, M = {l:78, r:24, t:18, b:50};
   const plotW = W-M.l-M.r, plotH = H-M.t-M.b;
   const x = i => M.l + (contracts.length===1 ? plotW/2 : i/(contracts.length-1)*plotW);
   const y = v => M.t + (hi-v)/(hi-lo)*plotH;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escAttr(market.label+' forward curve')}">`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escAttr(market.label+' forward curve, difference from the front month')}">`;
+  svg += `<text class="curve-axis" x="16" y="${(M.t+plotH/2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 16 ${(M.t+plotH/2).toFixed(1)})">vs front</text>`;
   for(let i=0;i<=4;i++){
     const v = lo + (hi-lo)*i/4;
     const yy = y(v);
     svg += `<line x1="${M.l}" x2="${W-M.r}" y1="${yy}" y2="${yy}" stroke="var(--border)" />`;
-    svg += `<text x="${M.l-8}" y="${yy+4}" text-anchor="end" fill="var(--text3)" font-size="12">${v.toFixed(1)}</text>`;
+    svg += `<text class="curve-y" x="${M.l-8}" y="${yy+4}" text-anchor="end">${v.toFixed(1)}</text>`;
   }
   series.forEach(item=>{
     let d = '';
     let started = false;
-    contracts.forEach((c,i)=>{
-      const v = item[3].prices[c.key];
+    item[4].points.forEach((v,i)=>{
       if(v==null){ started = false; return; }
       d += `${started?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)} `;
       started = true;
@@ -254,7 +277,7 @@ function drawCurveChart(box, market){
   });
   contracts.forEach((c,i)=>{
     if(i%Math.ceil(contracts.length/8)!==0 && i!==contracts.length-1) return;
-    svg += `<text x="${x(i)}" y="${H-18}" text-anchor="middle" fill="var(--text3)" font-size="11">${escHtml(c.label)}</text>`;
+    svg += `<text class="curve-x" x="${x(i)}" y="${H-18}" text-anchor="middle">${escHtml(c.label)}</text>`;
   });
   svg += `</svg>`;
   box.innerHTML = html + `<div class="flow-chart spreads-curve">${svg}</div>`;
