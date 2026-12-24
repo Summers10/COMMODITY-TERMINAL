@@ -456,7 +456,7 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
               clone.querySelectorAll('.prov-card, .prov-i').forEach(node => node.remove());
               return clone.textContent.trim();
             })""")
-            assert phone_headers == ["Spread", "Value", "Day", "Week", "Carry", "% carry", "/mo"]
+            assert phone_headers == ["Spread", "Value", "Day", "Week", "Full carry", "% carry", "Per month"]
             assert page.evaluate("() => document.documentElement.scrollWidth") <= 391
             page.wait_for_timeout(700)
             label_h = page.locator("#spreads-root .curve-y").first.bounding_box()["height"]

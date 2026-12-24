@@ -16,9 +16,6 @@
     'vs 5-yr': 'vs 5y',
     '% of yr ago': '% yr',
     'Week ending': 'Week',
-    'Full carry': 'Carry',
-    '% carry': '% carry',
-    'Per month': '/mo',
     'Source date': 'Src date'
   };
 
@@ -72,7 +69,7 @@
   }
 
   function restore(table){
-    table.classList.remove('phone-stack', 'phone-wide', 'phone-fit', 'phone-fresh', 'spreads-fit');
+    table.classList.remove('phone-stack', 'phone-wide', 'phone-fit', 'phone-fresh', 'spreads-fit', 'phone-bal-9', 'phone-bal-8', 'phone-bal-7');
     table.querySelectorAll('[data-phone-label]').forEach(cell=>cell.removeAttribute('data-phone-label'));
     table.querySelectorAll('[data-phone-full]').forEach(cell=>{
       cell.textContent = cell.getAttribute('data-phone-full');
@@ -145,13 +142,134 @@
     return true;
   }
 
+  const measureCanvas = document.createElement('canvas');
+  const measureCtx = measureCanvas.getContext('2d');
+
+  function cellFont(cell){
+    const style = getComputedStyle(cell);
+    return `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  }
+
+  function textWidth(text, font){
+    measureCtx.font = font;
+    return measureCtx.measureText(text).width;
+  }
+
+  function visibleHeader(cell){
+    const clone = cell.cloneNode(true);
+    clone.querySelectorAll('.prov-card, .prov-i').forEach(el=>el.remove());
+    return clone.textContent.trim();
+  }
+
+  function longestWordWidth(table, font){
+    let widest = textWidth('ITEM', font);
+    const cells = [
+      ...table.querySelectorAll('thead th:first-child'),
+      ...table.querySelectorAll('tbody td:first-child')
+    ];
+    cells.forEach(cell=>{
+      const words = cell.textContent.trim().split(/\s+/).filter(Boolean);
+      words.forEach(word=>{
+        const parts = word.split('-').filter(Boolean);
+        if(parts.length > 1){
+          parts.forEach(part=>{ widest = Math.max(widest, textWidth(part, font)); });
+        } else {
+          widest = Math.max(widest, textWidth(word, font));
+        }
+      });
+    });
+    return widest;
+  }
+
+  function columnNeed(table, index, font){
+    let widest = 0;
+    if(table.tHead){
+      [...table.tHead.rows].forEach(tr=>{
+        const cell = tr.cells[index];
+        if(!cell || (cell.colSpan||1)>1) return;
+        visibleHeader(cell).split(/\s+/).filter(Boolean).forEach(word=>{
+          widest = Math.max(widest, textWidth(word, font));
+        });
+      });
+    }
+    [...table.tBodies].forEach(tb=>{
+      [...tb.rows].forEach(tr=>{
+        const cell = tr.cells[index];
+        if(!cell || (cell.colSpan||1)>1) return;
+        const text = cell.textContent.trim();
+        if(text) widest = Math.max(widest, textWidth(text, font));
+      });
+    });
+    return widest;
+  }
+
+  function fitBalance(table, maxSize){
+    if(!table.classList.contains('bal-table')) return false;
+    if(table.classList.contains('spreads-table') || table.classList.contains('livestock-table')) return false;
+    const cols = [...table.querySelectorAll('colgroup col')];
+    if(cols.length < 4) return false;
+    const host = scrollHost(table);
+    const available = host ? host.clientWidth : table.clientWidth;
+    if(available < 80) return false;
+    const sample = table.querySelector('tbody td:not(:first-child)') || table.querySelector('td, th');
+    const labelSample = table.querySelector('tbody td:first-child') || sample;
+    if(!sample) return false;
+    const sizes = [10, 9, 8, 7].filter(size => size <= (maxSize || 10));
+    let chosen = sizes[sizes.length-1];
+    for(const size of sizes){
+      table.classList.remove('phone-bal-9', 'phone-bal-8', 'phone-bal-7');
+      if(size !== 10) table.classList.add('phone-bal-'+size);
+      const font = cellFont(sample);
+      const labelFont = cellFont(labelSample);
+      const pad = size >= 9 ? 5 : 4;
+      const first = Math.ceil(longestWordWidth(table, labelFont) + pad + 4);
+      let nums = 0;
+      for(let i=1;i<cols.length;i++) nums += Math.ceil(columnNeed(table, i, font) + pad + 1);
+      if(first + nums <= available + 0.5){
+        chosen = size;
+        break;
+      }
+      chosen = size;
+    }
+    table.classList.remove('phone-bal-9', 'phone-bal-8', 'phone-bal-7');
+    if(chosen !== 10) table.classList.add('phone-bal-'+chosen);
+    const font = cellFont(sample);
+    const labelFont = cellFont(labelSample);
+    const pad = chosen >= 9 ? 5 : 4;
+    const firstNeed = Math.ceil(longestWordWidth(table, labelFont) + pad + 4);
+    const numNeeds = [];
+    for(let i=1;i<cols.length;i++) numNeeds.push(Math.ceil(columnNeed(table, i, font) + pad + 1));
+    const numTotal = numNeeds.reduce((sum, n)=>sum+n, 0);
+    const extra = Math.max(0, available - firstNeed - numTotal);
+    const first = firstNeed + extra * 0.28;
+    const widths = [(first / available) * 100];
+    numNeeds.forEach(need=>{
+      const grown = need + extra * 0.72 / numNeeds.length;
+      widths.push((grown / available) * 100);
+    });
+    setColWidths(table, widths.map(w=>w.toFixed(3)+'%'));
+    if(chosen > 7 && balanceCellsOverflow(table)){
+      table.classList.remove('phone-bal-9', 'phone-bal-8', 'phone-bal-7');
+      table.classList.add('phone-bal-'+(chosen-1));
+      return fitBalance(table, chosen-1);
+    }
+    return true;
+  }
+
+  function balanceCellsOverflow(table){
+    const cells = [...table.querySelectorAll('th, td')];
+    for(const cell of cells){
+      if((cell.colSpan||1)>1) continue;
+      if(!cell.getClientRects().length || cell.clientWidth < 2) continue;
+      if(cell.scrollWidth > cell.clientWidth + 1) return true;
+    }
+    return false;
+  }
+
   function fitColumns(table){
     const cols = [...table.querySelectorAll('colgroup col')];
-    if(table.classList.contains('bal-table') && cols.length===9){
-      return setColWidths(table, ['16%','10.6%','10.6%','10.6%','10.6%','10.6%','10.6%','12.2%','12.2%']);
-    }
-    if(table.classList.contains('bal-table') && cols.length===7){
-      return setColWidths(table, ['22%','13%','11%','13%','12%','11%','18%']);
+    if(table.classList.contains('bal-table') && !table.classList.contains('spreads-table') && !table.classList.contains('livestock-table') && cols.length>=4){
+      return fitBalance(table);
     }
     if(table.classList.contains('cal-table') && cols.length===13){
       return setColWidths(table, ['12%', ...Array(12).fill('7.333%')]);
@@ -208,7 +326,6 @@
     restore(table);
     if(!isPhone()) return;
     if(table.classList.contains('spreads-table')){
-      shortenHeaders(table);
       table.classList.add('spreads-fit');
       const host = scrollHost(table);
       const limit = host ? host.clientWidth : table.clientWidth;
