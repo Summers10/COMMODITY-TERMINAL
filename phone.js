@@ -33,6 +33,12 @@
     return window.matchMedia(PHONE).matches;
   }
 
+  function headerText(cell){
+    const clone = cell.cloneNode(true);
+    clone.querySelectorAll('.prov-card, .prov-i').forEach(el=>el.remove());
+    return clone.textContent.trim();
+  }
+
   function headerGrid(table){
     const rows = table.tHead ? [...table.tHead.rows] : [];
     const grid = [];
@@ -43,7 +49,7 @@
         while(grid[r][c]) c += 1;
         const cs = cell.colSpan || 1;
         const rs = cell.rowSpan || 1;
-        const text = cell.getAttribute('data-phone-full') || cell.textContent.trim();
+        const text = cell.getAttribute('data-phone-full') || headerText(cell);
         for(let i=0;i<rs;i++){
           grid[r+i] = grid[r+i] || [];
           for(let j=0;j<cs;j++) grid[r+i][c+j] = text;
@@ -170,8 +176,10 @@
     if(!table.getClientRects().length) return;
     shortenHeaders(table);
     labelCells(table);
-    if(table.classList.contains('spreads-assumptions')){
-      table.classList.add('phone-stack');
+    if(table.classList.contains('spreads-table')){
+      const parent = table.parentElement;
+      const wider = parent && table.getBoundingClientRect().width > parent.clientWidth + 1;
+      if(wider || bodyOverflows(table)) table.classList.add('phone-stack');
       return;
     }
     if(!bodyOverflows(table)) return;
