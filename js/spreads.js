@@ -2,7 +2,6 @@
    A missing change or history point is a dash. Nothing is filled in. */
 let SPREADS = null;
 let spreadsMarket = 'canola';
-let spreadsPrint = false;
 let spreadsChartId = null;
 
 const SPREAD_ORDER = ['canola','corn','soybeans','chicago_wheat','kc_wheat','minneapolis_wheat','soybean_meal','soybean_oil','oats'];
@@ -164,9 +163,8 @@ function drawSpreadChart(box, market){
     spreadsChartId = rows[0] ? rows[0].id : null;
   }
   const pts = ((market.spread_history||{})[spreadsChartId] || []).filter(p=>p && p.value!=null);
-  const printPlain = spreadsPrint;
   let html = `<div class="cftc-chart-hdr"><div class="cftc-chart-title"><span class="cftc-chart-name">${escHtml(market.label)} ${escHtml(spreadsChartId||'')} <small>${escHtml(market.unit)} · nearby minus deferred</small></span></div>`;
-  if(!printPlain && rows.length){
+  if(rows.length){
     html += `<div class="toggle" id="spreads-chart-toggle">${rows.slice(0,8).map(r=>`<button type="button" class="tbtn${r.id===spreadsChartId?' active':''}" data-spread="${escAttr(r.id)}">${escHtml(r.near)}−${escHtml(r.far)}</button>`).join('')}</div>`;
   }
   html += `</div>`;
@@ -216,9 +214,7 @@ function drawCurveChart(box, market){
     ['year', '1 year ago', 'var(--ref-color)', curves.year],
   ].filter(item => item[3] && item[3].prices && Object.keys(item[3].prices).length);
   let html = `<div class="cftc-chart-hdr"><div class="cftc-chart-title"><span class="cftc-chart-name">${escHtml(market.label)} forward curve <small>${escHtml(market.unit)}</small></span>${provMark(curveNote(market).split(/(?<=\.)\s+/).filter(Boolean), null, '')}</div>`;
-  if(!spreadsPrint){
-    html += `<div class="cftc-legend">${series.map(item=>`<span><i class="lg-line" style="border-top-color:${item[2]}"></i>${escHtml(item[1])}${item[3].date?' · '+escHtml(spreadsDay(item[3].date)):''}</span>`).join('')}</div>`;
-  }
+  html += `<div class="cftc-legend">${series.map(item=>`<span><i class="lg-line" style="border-top-color:${item[2]}"></i>${escHtml(item[1])}${item[3].date?' · '+escHtml(spreadsDay(item[3].date)):''}</span>`).join('')}</div>`;
   html += `</div>`;
   const values = [];
   series.forEach(item=>{
@@ -262,27 +258,6 @@ function drawCurveChart(box, market){
   svg += `</svg>`;
   box.innerHTML = html + `<div class="flow-chart spreads-curve">${svg}</div>`;
 }
-function renderSpreadsPrint(root){
-  let html = `<div class="cftc-print spreads-print"><div class="cftc-print-title">Calendar spreads</div>`;
-  html += `<div class="cftc-print-sub">ADM delayed futures snapshot. SETTLE when populated, otherwise LAST. Spread is nearby minus deferred. ${provMark([CARRY_NOTE], null, '')}</div>`;
-  SPREAD_ORDER.forEach(id=>{
-    const market = SPREADS.markets[id];
-    if(!market) return;
-    html += `<div class="cftc-print-sec" style="margin-top:12px">${escHtml(market.label)} · ${escHtml(spreadsAsof(market))} · ${escHtml(market.unit)} ${provMark(spreadsProv(market), null, '')}</div>`;
-    html += `<div class="cftc-print-sub">Calendar spreads</div>`;
-    html += spreadTable(market, 'calendar', 'Calendar spreads');
-    html += `<div class="cftc-print-sub">Forward curve</div><div id="spreads-curve-${id}"></div>`;
-  });
-  if(SHOW_CANOLA_SPREAD_CHART) html += `<div id="spreads-chart-box"></div>`;
-  html += `</div>`;
-  root.innerHTML = html;
-  SPREAD_ORDER.forEach(id=>{
-    const market = SPREADS.markets[id];
-    if(market) drawCurveChart(document.getElementById('spreads-curve-'+id), market);
-  });
-  const canola = SPREADS.markets.canola;
-  if(SHOW_CANOLA_SPREAD_CHART && canola) drawSpreadChart(document.getElementById('spreads-chart-box'), canola);
-}
 function renderSpreads(){
   const root = document.getElementById('spreads-root');
   const meta = document.getElementById('spreads-meta');
@@ -294,15 +269,6 @@ function renderSpreads(){
   const market = spreadsMarketDoc() || SPREADS.markets.canola;
   spreadsMarket = market.id;
   if(meta) meta.textContent = market.label+' · '+spreadsAsof(market);
-  const printBtn = document.getElementById('spreads-print');
-  if(printBtn) printBtn.setAttribute('aria-pressed', spreadsPrint ? 'true' : 'false');
-  if(spreadsPrint){
-    renderSpreadsPrint(root);
-    root.insertAdjacentHTML('afterbegin', spreadsToggle());
-    wireSpreads();
-    fitSpreadsBlock();
-    return;
-  }
   let html = spreadsToggle();
   html += `<div class="sec-hdr"><span class="sec-title">${escHtml(market.label)}</span><span class="sec-hdr-end">${provMark(spreadsProv(market), null, spreadsAsof(market))}</span></div>`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Calendar spreads</span><span class="panel-sub">Nearby minus deferred</span><span class="hdr-end">${asofSpan(spreadsWhen(market))}</span></div>`;
@@ -324,10 +290,6 @@ function renderSpreads(){
 function fitSpreadsBlock(){
   const root = document.getElementById('spreads-root');
   if(!root) return;
-  if(spreadsPrint){
-    root.style.removeProperty('--spreads-block');
-    return;
-  }
   const table = root.querySelector('table.spreads-table');
   if(!table) return;
   const shortened = [...table.querySelectorAll('th[data-phone-full]')].map(cell=>{
@@ -336,14 +298,38 @@ function fitSpreadsBlock(){
     if(node) node.textContent = cell.getAttribute('data-phone-full');
     return [node, current];
   });
+  const tableWidth = table.style.width;
+  table.style.width = 'max-content';
   root.style.removeProperty('--spreads-block');
+  root.classList.remove('spreads-hdr-line');
   const natural = Math.ceil(table.getBoundingClientRect().width);
   shortened.forEach(([node, current])=>{ if(node) node.textContent = current; });
+  table.style.width = tableWidth;
   const style = getComputedStyle(root);
   const max = Math.floor(root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
   const fitted = Math.ceil(table.getBoundingClientRect().width);
+  const headerNeed = Math.max(natural, ...[...root.querySelectorAll('.sec-hdr, .panel-hdr')].map(spreadsOneLineWidth));
+  if(headerNeed <= max){
+    root.classList.add('spreads-hdr-line');
+    root.style.setProperty('--spreads-block', headerNeed+'px');
+    return;
+  }
   const width = natural <= max ? natural : Math.max(1, Math.min(fitted, max || fitted));
   root.style.setProperty('--spreads-block', width+'px');
+}
+function spreadsOneLineWidth(el){
+  const clone = el.cloneNode(true);
+  clone.style.cssText = 'position:absolute;left:-9999px;top:0;width:max-content;max-width:none;flex-wrap:nowrap;height:auto;';
+  clone.querySelectorAll('*').forEach(node=>{
+    node.style.whiteSpace = 'nowrap';
+    node.style.flexWrap = 'nowrap';
+    node.style.width = 'auto';
+    node.style.maxWidth = 'none';
+  });
+  document.body.appendChild(clone);
+  const width = Math.ceil(clone.getBoundingClientRect().width);
+  clone.remove();
+  return width;
 }
 function wireSpreads(){
   document.querySelectorAll('#spreads-toggle .tbtn').forEach(btn=>{
@@ -378,10 +364,6 @@ function ensureSpreads(){
   if(SPREADS){ draw(); return; }
   fetch('data/spreads.json').then(r=>r.ok?r.json():null).then(d=>{ SPREADS = d; draw(); }).catch(()=>draw());
 }
-document.getElementById('spreads-print') && document.getElementById('spreads-print').addEventListener('click', function(){
-  spreadsPrint = !spreadsPrint;
-  renderSpreads();
-});
 window.addEventListener('resize', ()=>{
   const page = document.getElementById('spreads-page');
   if(!page || page.style.display==='none') return;

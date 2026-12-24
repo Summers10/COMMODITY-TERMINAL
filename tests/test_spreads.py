@@ -294,6 +294,11 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert abs(table_box["width"] - curve_box["width"]) <= 2
             assert abs(table_box["width"] - sec_box["width"]) <= 2
             assert table_box["width"] < root_box["width"] - 40
+            calendar_hdr = page.locator("#spreads-root .panel-hdr").first
+            curve_hdr = page.locator("#spreads-root .panel-hdr").nth(1)
+            assert abs(calendar_hdr.bounding_box()["height"] - 36) <= 1
+            assert abs(curve_hdr.bounding_box()["height"] - 36) <= 1
+            assert calendar_hdr.bounding_box()["height"] < 40
             table_mid = table_box["x"] + table_box["width"] / 2
             root_mid = root_box["x"] + root_box["width"] / 2
             assert abs(table_mid - root_mid) <= 3
@@ -348,19 +353,12 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert "cbot corn" in corn
             assert "main spreads" not in corn
             assert "contracts" not in corn
-            page.locator("#spreads-print").click()
-            page.wait_for_selector(".spreads-print")
-            printed = page.locator(".spreads-print").inner_text().lower()
-            assert "calendar spreads" in printed
-            assert "main spreads" not in printed
-            assert "contracts" not in printed
-            assert "canola spread chart" not in printed
-            assert "oc/nc" not in printed
-            assert "old crop to new crop" not in printed
-            assert page.locator(".spreads-print tr.spreads-crop-div").count() >= 1
-            print_table = page.locator(".spreads-print table.spreads-table").first
-            print_box = page.locator(".spreads-print").bounding_box()
-            assert print_table.bounding_box()["width"] < print_box["width"] - 20
+            assert page.locator("#spreads-print").count() == 0
+            assert page.locator("#spreads-page .print-toggle").count() == 0
+            assert "print view" not in page.locator("#spreads-page").inner_text().lower()
+            page.locator('button.page-tab[data-page=cftc]').click()
+            page.wait_for_selector("#cftc-print")
+            assert page.locator("#cftc-print").inner_text().strip().lower() == "print view"
             browser.close()
     finally:
         httpd.shutdown()
