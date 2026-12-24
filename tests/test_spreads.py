@@ -136,7 +136,10 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "carry<=20" in js
     assert "spreads-carry-high" in js
     assert "spreads-carry-low" in js
-    assert "Green is 80% of full carry or higher. Red is 20% or lower, including inverted." in js
+    assert "Green is 20% of full carry or lower, including inverted. Red is 80% or higher." in js
+    assert "Green is 20% of full carry or lower, including inverted. Red is 80% or higher." in page
+    assert "Green is 80% of full carry or higher. Red is 20% or lower, including inverted." not in js
+    assert "Green is 80% of full carry or higher. Red is 20% or lower, including inverted." not in page
     assert "displayed value at or below" not in js
     assert "orange highlight" not in js
     assert "orange box" not in js
@@ -359,18 +362,19 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert by_spread["Jan 27−Mar 27"]["per"] == "-5.40"
             assert by_spread["Jul 27−Nov 27"]["pct"] == "-72.8%"
             assert all(row["full"].startswith("-") for row in carry_cells)
-            red = next(row for row in carry_cells if float(row["pct"].replace("%", "").replace("+", "")) <= 20)
-            assert float(red["pct"].replace("%", "").replace("+", "")) <= 20
+            tight = next(row for row in carry_cells if float(row["pct"].replace("%", "").replace("+", "")) <= 20)
+            assert float(tight["pct"].replace("%", "").replace("+", "")) <= 20
             assert table_box["x"] <= 30
             low = page.locator("#spreads-root td.spreads-carry-low").first
             assert low.count() == 1
+            assert float(low.inner_text().replace("%", "").replace("+", "")) <= 20
             styles = low.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, shadow: s.boxShadow, color: s.color}; }")
-            assert styles["bg"] == "rgb(155, 31, 28)"
+            assert styles["bg"] == "rgb(8, 92, 43)"
             assert styles["shadow"] in ("none", "")
             assert styles["color"] == "rgb(255, 255, 255)"
             page.locator('.global-theme-btn[data-t="dark"]').click()
             dark = low.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, color: s.color}; }")
-            assert dark["bg"] == "rgb(255, 138, 132)"
+            assert dark["bg"] == "rgb(61, 190, 106)"
             assert dark["color"] == "rgb(17, 20, 24)"
             page.locator('.global-theme-btn[data-t="light"]').click()
             page.locator('#spreads-toggle .tbtn[data-m="soybean_oil"]').click()
@@ -379,18 +383,18 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert high.count() == 1
             assert float(high.inner_text().replace("%", "").replace("+", "")) >= 80
             high_styles = high.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, color: s.color}; }")
-            assert high_styles["bg"] == "rgb(8, 92, 43)"
+            assert high_styles["bg"] == "rgb(155, 31, 28)"
             assert high_styles["color"] == "rgb(255, 255, 255)"
             page.locator('.global-theme-btn[data-t="dark"]').click()
             high_dark = high.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, color: s.color}; }")
-            assert high_dark["bg"] == "rgb(61, 190, 106)"
+            assert high_dark["bg"] == "rgb(255, 138, 132)"
             assert high_dark["color"] == "rgb(17, 20, 24)"
             page.locator('.global-theme-btn[data-t="light"]').click()
             page.locator('#spreads-toggle .tbtn[data-m="canola"]').click()
             page.wait_for_timeout(200)
             page.locator("#spreads-root .spreads-table th .prov-i").click()
             note = page.locator("#spreads-root .spreads-table th .prov-card")
-            assert note.inner_text().strip() == "Green is 80% of full carry or higher. Red is 20% or lower, including inverted."
+            assert note.inner_text().strip() == "Green is 20% of full carry or lower, including inverted. Red is 80% or higher."
             page.locator("#spreads-root .sec-hdr .prov-i").click()
             tip = page.locator("#spreads-root .sec-hdr .prov-card")
             assert tip.is_visible()

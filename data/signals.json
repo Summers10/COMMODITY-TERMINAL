@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-24T22:02:12+00:00",
+ "generated_at": "2026-12-24T22:46:14+00:00",
  "config": {
   "stu_bull_pct": 33,
   "stu_bear_pct": 67,
@@ -95,7 +95,7 @@
   {
    "feed": "PSD / WASDE",
    "as_of": "2026-12-10",
-   "last_run": "2026-12-23 14:12",
+   "last_run": "2026-12-24 22:46",
    "cadence_days": 45
   },
   {
@@ -107,7 +107,7 @@
   {
    "feed": "Export sales",
    "as_of": "2026-12-17",
-   "last_run": "2026-12-24 21:18",
+   "last_run": "2026-12-24 22:45",
    "cadence_days": 14
   },
   {
@@ -1405,25 +1405,25 @@
        "inputs": {
         "percentile": 8.3333,
         "revision": 0,
-        "stu": 22.5515,
+        "stu": 22.4713,
         "ending_stocks": 39789,
         "ending_stocks_prior": 39789,
         "history": [
-         25.8747,
-         24.4319,
-         29.394,
-         30.3473,
-         27.5137,
-         28.997,
-         26.9915,
-         25.9107,
-         24.9577,
-         24.1041,
-         25.5274,
-         22.5515
+         25.7571,
+         24.3203,
+         29.2042,
+         30.2064,
+         27.4052,
+         28.8619,
+         26.8452,
+         25.7906,
+         24.8653,
+         24.0284,
+         25.4238,
+         22.4713
         ]
        },
-       "detail": "World sugar stocks/use. Stocks/use 22.6% is the 8th percentile of all 12 years, including this one. Ending stocks 39,789 versus prior 39,789 (+0).",
+       "detail": "World sugar stocks/use. Stocks/use 22.5% is the 8th percentile of all 12 years, including this one. Ending stocks 39,789 versus prior 39,789 (+0).",
        "reason": null,
        "text": "\u25b2 8th pct"
       },

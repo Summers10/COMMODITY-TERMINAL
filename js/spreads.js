@@ -116,7 +116,7 @@ function spreadsToggle(){
     return `<button type="button" class="tbtn${on}" data-m="${id}">${SPREAD_SHORT[id]}</button>`;
   }).join('')}</div>`;
 }
-const CARRY_NOTE = 'Green is 80% of full carry or higher. Red is 20% or lower, including inverted.';
+const CARRY_NOTE = 'Green is 20% of full carry or lower, including inverted. Red is 80% or higher.';
 function carryDaysTip(row){
   const start = spreadsDay(row.start_date);
   const end = spreadsDay(row.end_date);
