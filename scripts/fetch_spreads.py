@@ -2,17 +2,16 @@
 """Daily delayed futures snapshot and calendar spreads.
 
 ADM lists every contract month. SETTLE is used when every priced contract
-on that market has a settle; otherwise LAST. Yahoo daily closes backfill
-corn, soybeans, Chicago wheat and KC wheat. Canola and Minneapolis history
-comes only from saved snapshots. A failed rate fetch keeps the last saved
-rate and its date. A failed price fetch keeps the previous spreads file.
+on that market has a settle; otherwise LAST. History comes only from saved
+daily snapshots. Nothing is backfilled. A failed rate fetch keeps the last
+saved rate and its date. A failed price fetch keeps the previous spreads file.
 """
 from __future__ import annotations
 
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -23,17 +22,20 @@ from spreads_lib import (  # noqa: E402
     consecutive_pairs,
     contract_price,
     days_between_months,
+    days_in_month,
     dump_json,
     full_carry,
     load_json,
     main_pairs,
+    months_apart,
     parse_adm_html,
+    carry_measure,
+    carry_per_month,
     pct_of_carry,
     prior_session,
     spread_id,
     round_or_none,
     spread_value,
-    yahoo_symbol,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,7 +43,6 @@ OUT = ROOT / "data" / "spreads.json"
 SNAP_DIR = ROOT / "data" / "spreads"
 ASSUMPTIONS = ROOT / "config" / "spreads_assumptions.json"
 ADM = "https://www.e-adm.com/futr/futr_display.aspx?sym={sym}"
-YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1d&range=2y"
 BOC = "https://www.bankofcanada.ca/valet/observations/V80691311/json?recent=1"
 SOFR = "https://markets.newyorkfed.org/api/rates/secured/sofr/last/1.json"
 
@@ -110,36 +111,6 @@ def fetch_sofr(previous, fallback, checked):
         return kept
 
 
-def fetch_yahoo_history(market, contracts):
-    root = market.get("yahoo")
-    if not root:
-        return {}, None
-    history = {}
-    source = "Yahoo Finance daily close"
-    for contract in contracts:
-        symbol = yahoo_symbol(root, contract)
-        try:
-            doc = fetch_json(YAHOO.format(symbol=symbol))
-        except Exception as exc:  # noqa: BLE001
-            print(f"  Yahoo {symbol} failed ({exc})", file=sys.stderr)
-            continue
-        result = ((doc.get("chart") or {}).get("result") or [None])[0]
-        if not result:
-            print(f"  Yahoo {symbol} had no chart", file=sys.stderr)
-            continue
-        stamps = result.get("timestamp") or []
-        closes = (((result.get("indicators") or {}).get("quote") or [{}])[0]).get("close") or []
-        series = {}
-        for stamp, close in zip(stamps, closes):
-            if close is None:
-                continue
-            day = datetime.fromtimestamp(stamp, timezone.utc).date().isoformat()
-            series[day] = float(close)
-        if series:
-            history[contract["key"]] = series
-    return history, source if history else None
-
-
 def snapshot_history(market_id):
     history = {}
     if not SNAP_DIR.exists():
@@ -189,6 +160,7 @@ def build_spreads(market, contracts, field, history, history_source, storage, in
         far_px = far.get("price")
         value = spread_value(near_px, far_px)
         days = days_between_months(near, far)
+        months = months_apart(near, far)
         carry = full_carry(near_px, storage, interest, days)
         day_chg = None
         week_chg = None
@@ -216,8 +188,11 @@ def build_spreads(market, contracts, field, history, history_source, storage, in
             "week_change": round_or_none(week_chg),
             "change_source": change_source,
             "days": days,
+            "months": months,
+            "carry_per_month": round_or_none(carry_per_month(value, months)),
             "full_carry": round_or_none(carry),
             "pct_carry": round_or_none(pct_of_carry(near_px, far_px, carry), 2),
+            "carry_pct": round_or_none(carry_measure(near_px, far_px, carry), 2),
         })
     series = {}
     for row in rows:
@@ -230,6 +205,61 @@ def build_spreads(market, contracts, field, history, history_source, storage, in
         if points:
             series[row["id"]] = [{"date": p["date"], "value": round_or_none(p["value"])} for p in points]
     return priced, rows, series
+
+
+def shift_calendar(day, years=0, months=0, days=0):
+    year = day.year - years
+    month = day.month - months
+    while month <= 0:
+        month += 12
+        year -= 1
+    return date(year, month, min(day.day, days_in_month(year, month))) - timedelta(days=days)
+
+
+def curve_on(history, contracts, day):
+    prices = {}
+    for contract in contracts:
+        price = price_on(history, contract["key"], day)
+        if price is not None:
+            prices[contract["key"]] = round_or_none(price)
+    return prices
+
+
+def build_curves(contracts, history, snapshot_date, history_source):
+    today = snapshot_date
+    dates = sorted({stamp for series in history.values() for stamp in series})
+    as_of = date.fromisoformat(today) if today else None
+    curves = {
+        "today": {
+            "label": "Today",
+            "date": today,
+            "prices": {c["key"]: round_or_none(c.get("price")) for c in contracts if c.get("price") is not None},
+        },
+        "week": None,
+        "month": None,
+        "year": None,
+        "missing": [],
+        "source": history_source,
+    }
+    if not as_of:
+        curves["missing"] = ["1 week ago", "1 month ago", "1 year ago"]
+        return curves
+    targets = [
+        ("week", "1 week ago", shift_calendar(as_of, days=7)),
+        ("month", "1 month ago", shift_calendar(as_of, months=1)),
+        ("year", "1 year ago", shift_calendar(as_of, years=1)),
+    ]
+    for key, label, target in targets:
+        found = prior_session(dates, target.isoformat(), 0)
+        if not found or found == today:
+            curves["missing"].append(label)
+            continue
+        prices = curve_on(history, contracts, found)
+        if len(prices) < 2:
+            curves["missing"].append(label)
+            continue
+        curves[key] = {"label": label, "date": found, "prices": prices}
+    return curves
 
 
 def write_snapshot(doc):
@@ -290,11 +320,8 @@ def main():
         field = choose_price_field(parsed["contracts"])
         store = storage_cfg.get(spec["id"]) or {}
         rate = interest[spec["interest"]]
-        saved_hist = ((previous.get("markets") or {}).get(spec["id"]) or {}).get("history") or {}
-        yahoo_hist, yahoo_source = fetch_yahoo_history(spec, parsed["contracts"])
         snap_hist = snapshot_history(spec["id"])
-        history = merge_history(saved_hist, yahoo_hist)
-        history = merge_history(history, snap_hist)
+        history = merge_history({}, snap_hist)
         if parsed["snapshot_date"]:
             today = {}
             for contract in parsed["contracts"]:
@@ -302,16 +329,10 @@ def main():
                 if price is not None:
                     today[contract["key"]] = {parsed["snapshot_date"]: price}
             history = merge_history(history, today)
-        sources = []
-        if yahoo_source:
-            sources.append(yahoo_source)
-        if snap_hist:
-            sources.append("saved daily ADM snapshots")
-        history_source = "; ".join(sources) if sources else None
-        if spec["id"] in ("canola", "minneapolis_wheat") and not snap_hist and not saved_hist:
-            history_notes.append(f"{spec['label']}: no saved contract history in the repo or git history")
-        elif yahoo_source:
-            history_notes.append(f"{spec['label']}: backfilled from {yahoo_source}")
+        history_source = "saved daily ADM snapshots" if history else None
+        snap_days = sorted({day for series in snap_hist.values() for day in series})
+        if len(snap_days) < 2:
+            history_notes.append(f"{spec['label']}: snapshot history starts with this run; earlier sessions are not available")
         priced, spreads, series = build_spreads(
             spec,
             parsed["contracts"],
@@ -345,6 +366,7 @@ def main():
             ],
             "spreads": spreads,
             "history_source": history_source,
+            "curves": build_curves(priced, history, parsed["snapshot_date"], history_source),
             "spread_history": {
                 key: [{"date": p["date"], "value": round_or_none(p["value"])} for p in pts]
                 for key, pts in series.items()

@@ -372,6 +372,8 @@
   .cftc-chart-title small { white-space: normal; }
   #cftc-chart,
   #cftc-chart svg,
+  .spreads-curve,
+  .spreads-curve svg,
   #en-chart,
   #en-chart svg,
   .flow-chart,

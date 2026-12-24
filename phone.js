@@ -24,6 +24,7 @@
     'Week ending': 'Week',
     'Full carry': 'Carry',
     '% carry': '% fc',
+    'Per month': '/mo',
     'Source date': 'Src date'
   };
   const NUM = /^[+\-−]?\d{1,3}(?:,\d{3})+(?:\.\d+)?[%*]?$/;

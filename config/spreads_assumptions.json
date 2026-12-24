@@ -12,7 +12,7 @@
     "corn": {
       "rate": 0.265,
       "unit": "cents per bushel per day",
-      "source": "CBOT corn rule 10108, maximum premium charge",
+      "source": "CBOT corn rule 10108, maximum premium charge 26.5/100 of one cent per bushel per day",
       "source_date": "2019-12-19",
       "checked": "2026-12-24",
       "url": "https://www.cmegroup.com/content/dam/cmegroup/rulebook/CBOT/I/10.pdf"
@@ -20,7 +20,7 @@
     "soybeans": {
       "rate": 0.265,
       "unit": "cents per bushel per day",
-      "source": "CBOT soybean rule 11108, maximum premium charge",
+      "source": "CBOT soybean rule 11108, maximum premium charge 26.5/100 of one cent per bushel per day",
       "source_date": "2026-12-24",
       "checked": "2026-12-24",
       "url": "https://www.cmegroup.com/content/dam/cmegroup/rulebook/CBOT/II/11/11.pdf"
@@ -44,10 +44,10 @@
     "minneapolis_wheat": {
       "rate": 0.265,
       "unit": "cents per bushel per day",
-      "source": "CME SER 9879, Hard Red Spring Wheat VSR, unchanged on 19 December 2026",
-      "source_date": "2026-12-03",
+      "source": "CME SER 9809, dated 24 August 2026, cut the Hard Red Spring maximum from 36.5 to 26.5 on 19 September 2026. MIAX alert of 24 July 2026 set the Minneapolis shipping-certificate maximum storage at 8 cents per bushel per month.",
+      "source_date": "2026-09-19",
       "checked": "2026-12-24",
-      "url": "https://www.cmegroup.com/content/dam/cmegroup/notices/ser/2026/12/ser-9879.pdf"
+      "url": "https://www.cmegroup.com/content/dam/cmegroup/notices/ser/2026/08/ser-9809.pdf"
     }
   },
   "interest_fallback": {

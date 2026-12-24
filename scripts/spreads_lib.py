@@ -210,7 +210,20 @@ def spread_value(near_price, far_price):
 def pct_of_carry(near_price, far_price, carry):
     if near_price is None or far_price is None or carry in (None, 0):
         return None
+    return (near_price - far_price) / carry * 100.0
+
+
+def carry_measure(near_price, far_price, carry):
+    """(deferred − nearby) / full carry, in percent. Used for the 80/20 boxes."""
+    if near_price is None or far_price is None or carry in (None, 0):
+        return None
     return (far_price - near_price) / carry * 100.0
+
+
+def carry_per_month(spread, months):
+    if spread is None or months in (None, 0):
+        return None
+    return spread / months
 
 
 def months_apart(near, far):

@@ -10,6 +10,8 @@ from scripts.spreads_lib import (
     full_carry,
     parse_adm_html,
     parse_price,
+    carry_measure,
+    carry_per_month,
     pct_of_carry,
     spread_value,
 )
@@ -63,7 +65,14 @@ def test_full_carry_counts_days_from_the_first_of_each_month():
     assert abs(carry - (storage + interest)) < 1e-9
     assert spread_value(774.10, 787.50) == 774.10 - 787.50
     pct = pct_of_carry(774.10, 787.50, carry)
-    assert abs(pct - ((787.50 - 774.10) / carry * 100)) < 1e-9
+    assert abs(pct - ((774.10 - 787.50) / carry * 100)) < 1e-9
+    assert pct < 0
+    assert carry_per_month(774.10 - 787.50, 2) == (774.10 - 787.50) / 2
+    measure = carry_measure(774.10, 787.50, carry)
+    assert abs(measure - ((787.50 - 774.10) / carry * 100)) < 1e-9
+    assert measure > 0
+    inverted = carry_measure(800.0, 780.0, carry)
+    assert inverted < 0
 
 
 def test_storage_parsers_read_published_caps():
@@ -81,11 +90,23 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert 'data-page="spreads"' in page
     assert "SPREADS" in page
     assert "SETTLE when" in js
+    assert "Per month" in js
+    assert "(nearby − deferred) / full carry" in js
     assert "labelled" not in js or True
     assert "Not available" in js
     assumptions = json.loads((ROOT / "config" / "spreads_assumptions.json").read_text())
     assert assumptions["storage"]["canola"]["rate"] == 0.15
     assert assumptions["storage"]["corn"]["rate"] == 0.265
+    assert "rule 10108" in assumptions["storage"]["corn"]["source"]
+    assert "26.5/100" in assumptions["storage"]["corn"]["source"]
+    assert "rule 11108" in assumptions["storage"]["soybeans"]["source"]
+    assert "SER 9809" in assumptions["storage"]["minneapolis_wheat"]["source"]
+    assert "MIAX alert of 24 July 2026" in assumptions["storage"]["minneapolis_wheat"]["source"]
+    assert "spreads-carry-box" in js
+    assert "carry>=80 || carry<=20" in js
+    assert "orange box" in js
+    assert "Forward curve" in js
+    assert "not available yet" in js
     assert assumptions["interest_fallback"]["boc_prime"]["rate"] == 4.95
     assert assumptions["interest_fallback"]["sofr"]["rate"] == 4.19
 
@@ -102,7 +123,16 @@ def test_saved_spreads_file_has_six_markets_and_no_invented_canola_history():
     canola_points = max((len(v) for v in (canola.get("spread_history") or {}).values()), default=0)
     if canola_points < 2:
         assert all(row["day_change"] is None for row in canola["spreads"])
-    corn = doc["markets"]["corn"]
-    assert corn["history_source"] and "Yahoo" in corn["history_source"]
+    blob = path.read_text()
+    assert "Yahoo" not in blob
+    for market in doc["markets"].values():
+        points = max((len(v) for v in (market.get("spread_history") or {}).values()), default=0)
+        if points < 2:
+            assert all(row["day_change"] is None for row in market["spreads"])
+            assert all(row["week_change"] is None for row in market["spreads"])
+        curves = market.get("curves") or {}
+        assert curves.get("today")
+        if not curves.get("week"):
+            assert "1 week ago" in (curves.get("missing") or [])
     assert doc["interest"]["boc_prime"]["rate"] is not None
     assert doc["interest"]["sofr"]["rate"] is not None
