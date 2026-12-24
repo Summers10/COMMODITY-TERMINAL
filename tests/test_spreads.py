@@ -104,7 +104,8 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "MIAX alert of 24 July 2026" in assumptions["storage"]["minneapolis_wheat"]["source"]
     assert "spreads-carry-box" in js
     assert "carry>=80 || carry<=20" in js
-    assert "orange box" in js
+    assert "An orange box marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread." in js
+    assert js.count("An orange box marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread.") == 2
     assert "Forward curve" in js
     assert "not available yet" in js
     assert assumptions["interest_fallback"]["boc_prime"]["rate"] == 4.95

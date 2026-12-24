@@ -249,7 +249,7 @@ function drawCurveChart(box, market){
 function renderSpreadsPrint(root){
   let html = `<div class="cftc-print spreads-print"><div class="cftc-print-title">Calendar spreads</div>`;
   html += `<div class="cftc-print-sub">ADM delayed futures snapshot. SETTLE when populated, otherwise LAST. Spread is nearby minus deferred.</div>`;
-  html += `<div class="cftc-print-sub">An orange box marks a spread at or above 80% of full carry, or at or below 20% of full carry, including an inverted spread.</div>`;
+  html += `<div class="cftc-print-sub">An orange box marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread.</div>`;
   SPREAD_ORDER.forEach(id=>{
     const market = SPREADS.markets[id];
     if(!market) return;
@@ -294,7 +294,7 @@ function renderSpreads(){
   html += `<div class="sec-hdr"><span class="sec-title">${escHtml(market.label)}</span><span class="sec-hdr-end">${provMark(spreadsProv(market), null, spreadsAsof(market))}</span></div>`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Contracts</span><span class="panel-sub">${escHtml(market.unit)} · ${escHtml(market.price_field)}</span><span class="hdr-end">${asofSpan(spreadsDay(market.snapshot_date))}</span></div>`;
   html += contractTable(market) + `</div>`;
-  html += `<p class="legend-line">An orange box marks a spread at or above 80% of full carry, or at or below 20% of full carry, including an inverted spread.</p>`;
+  html += `<p class="legend-line">An orange box marks a displayed % carry at or below −80%, or at or above −20%, including an inverted spread.</p>`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Calendar spreads</span><span class="panel-sub">Nearby minus deferred</span><span class="hdr-end">${asofSpan(spreadsDay(market.snapshot_date))}</span></div>`;
   html += spreadTable(market, 'calendar', 'Consecutive months') + `</div>`;
   html += `<div class="panel"><div class="panel-hdr"><span class="panel-title">Main spreads</span><span class="panel-sub">Out to the next crop year</span><span class="hdr-end">${asofSpan(spreadsDay(market.snapshot_date))}</span></div>`;
