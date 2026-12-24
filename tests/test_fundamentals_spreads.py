@@ -179,9 +179,16 @@ def test_fundamentals_spreads_toggle_mapping_limit_and_disabled():
                 phone = _panel(page)
                 assert phone["cols"] == 7
                 assert phone["scroll"] <= 391
+                assert phone["headers"] == ["Spread", "Value", "Day", "Week", "Full carry", "% carry", "Per month"]
+                host = page.locator('.cal-cot-view[data-view="spreads"] .tbl-wrap, .cal-cot-view[data-view="spreads"] .phone-scroll').first
+                assert host.evaluate("el => el.classList.contains('phone-scroll') || !!el.closest('.phone-scroll')")
+                table = page.locator('.cal-cot-view[data-view="spreads"] table.spreads-table')
+                assert table.evaluate("el => el.classList.contains('phone-wide')")
+                first = table.locator("thead th").first.bounding_box()
+                assert first["x"] >= 0
+                page.locator('.cal-cot-view[data-view="spreads"] .phone-scroll').evaluate("el => { el.scrollLeft = el.scrollWidth; }")
                 last = page.locator('.cal-cot-view[data-view="spreads"] tr.spreads-row').first.locator("td").last.bounding_box()
                 assert last["x"] + last["width"] <= 391
-                assert phone["tableW"] <= 390
             finally:
                 browser.close()
     finally:
