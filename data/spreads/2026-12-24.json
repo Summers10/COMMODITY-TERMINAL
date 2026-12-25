@@ -1,12 +1,12 @@
 {
   "snapshot_date": "2026-12-24",
-  "saved_at": "2026-12-25T00:17:58Z",
+  "saved_at": "2026-12-25T01:28:15Z",
   "markets": {
     "canola": {
       "snapshot_date": "2026-12-24",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-25T00:17:55Z",
+      "grabbed_at": "2026-12-25T01:28:12Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -103,40 +103,40 @@
       "snapshot_date": "2026-12-24",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-25T00:17:55Z",
-      "price_field": "SETTLE",
+      "grabbed_at": "2026-12-25T01:28:13Z",
+      "price_field": "LAST",
       "contracts": [
         {
           "label": "Mar 27",
           "key": "2027-03",
           "month": 3,
           "year": 2027,
-          "last": 446.0,
-          "settle": 445.75
+          "last": 445.75,
+          "settle": null
         },
         {
           "label": "May 27",
           "key": "2027-05",
           "month": 5,
           "year": 2027,
-          "last": 457.25,
-          "settle": 457.0
+          "last": 457.0,
+          "settle": null
         },
         {
           "label": "Jul 27",
           "key": "2027-07",
           "month": 7,
           "year": 2027,
-          "last": 466.5,
-          "settle": 466.25
+          "last": 466.25,
+          "settle": null
         },
         {
           "label": "Sep 27",
           "key": "2027-09",
           "month": 9,
           "year": 2027,
-          "last": 468.75,
-          "settle": 468.5
+          "last": 468.5,
+          "settle": null
         },
         {
           "label": "Dec 27",
@@ -144,7 +144,7 @@
           "month": 12,
           "year": 2027,
           "last": 484.25,
-          "settle": 484.25
+          "settle": null
         },
         {
           "label": "Mar 28",
@@ -152,7 +152,7 @@
           "month": 3,
           "year": 2028,
           "last": 497.75,
-          "settle": 497.75
+          "settle": null
         },
         {
           "label": "May 28",
@@ -160,7 +160,7 @@
           "month": 5,
           "year": 2028,
           "last": 505.25,
-          "settle": 505.25
+          "settle": null
         },
         {
           "label": "Jul 28",
@@ -168,7 +168,7 @@
           "month": 7,
           "year": 2028,
           "last": 509.0,
-          "settle": 509.0
+          "settle": null
         },
         {
           "label": "Sep 28",
@@ -176,7 +176,7 @@
           "month": 9,
           "year": 2028,
           "last": 489.25,
-          "settle": 489.25
+          "settle": null
         },
         {
           "label": "Dec 28",
@@ -184,7 +184,7 @@
           "month": 12,
           "year": 2028,
           "last": 494.75,
-          "settle": 494.75
+          "settle": null
         },
         {
           "label": "Mar 29",
@@ -192,7 +192,7 @@
           "month": 3,
           "year": 2029,
           "last": 505.5,
-          "settle": 505.5
+          "settle": null
         },
         {
           "label": "May 29",
@@ -200,7 +200,7 @@
           "month": 5,
           "year": 2029,
           "last": 513.0,
-          "settle": 513.0
+          "settle": null
         },
         {
           "label": "Jul 29",
@@ -208,7 +208,7 @@
           "month": 7,
           "year": 2029,
           "last": 513.25,
-          "settle": 513.25
+          "settle": null
         },
         {
           "label": "Sep 29",
@@ -216,7 +216,7 @@
           "month": 9,
           "year": 2029,
           "last": 493.5,
-          "settle": 493.5
+          "settle": null
         },
         {
           "label": "Dec 29",
@@ -224,7 +224,7 @@
           "month": 12,
           "year": 2029,
           "last": 495.0,
-          "settle": 495.0
+          "settle": null
         },
         {
           "label": "Jul 30",
@@ -232,7 +232,7 @@
           "month": 7,
           "year": 2030,
           "last": 513.25,
-          "settle": 513.25
+          "settle": null
         },
         {
           "label": "Dec 30",
@@ -240,7 +240,7 @@
           "month": 12,
           "year": 2030,
           "last": 493.75,
-          "settle": 493.75
+          "settle": null
         }
       ]
     },
@@ -248,56 +248,56 @@
       "snapshot_date": "2026-12-24",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-25T00:17:55Z",
-      "price_field": "SETTLE",
+      "grabbed_at": "2026-12-25T01:28:13Z",
+      "price_field": "LAST",
       "contracts": [
         {
           "label": "Jan 27",
           "key": "2027-01",
           "month": 1,
           "year": 2027,
-          "last": 1278.25,
-          "settle": 1279.0
+          "last": 1279.0,
+          "settle": null
         },
         {
           "label": "Mar 27",
           "key": "2027-03",
           "month": 3,
           "year": 2027,
-          "last": 1276.0,
-          "settle": 1276.5
+          "last": 1276.5,
+          "settle": null
         },
         {
           "label": "May 27",
           "key": "2027-05",
           "month": 5,
           "year": 2027,
-          "last": 1282.0,
-          "settle": 1282.25
+          "last": 1282.25,
+          "settle": null
         },
         {
           "label": "Jul 27",
           "key": "2027-07",
           "month": 7,
           "year": 2027,
-          "last": 1287.0,
-          "settle": 1287.25
+          "last": 1287.25,
+          "settle": null
         },
         {
           "label": "Aug 27",
           "key": "2027-08",
           "month": 8,
           "year": 2027,
-          "last": 1265.0,
-          "settle": 1265.25
+          "last": 1265.25,
+          "settle": null
         },
         {
           "label": "Sep 27",
           "key": "2027-09",
           "month": 9,
           "year": 2027,
-          "last": 1228.25,
-          "settle": 1228.5
+          "last": 1228.5,
+          "settle": null
         },
         {
           "label": "Nov 27",
@@ -305,23 +305,23 @@
           "month": 11,
           "year": 2027,
           "last": 1224.0,
-          "settle": 1224.0
+          "settle": null
         },
         {
           "label": "Jan 28",
           "key": "2028-01",
           "month": 1,
           "year": 2028,
-          "last": 1233.5,
-          "settle": 1233.75
+          "last": 1233.75,
+          "settle": null
         },
         {
           "label": "Mar 28",
           "key": "2028-03",
           "month": 3,
           "year": 2028,
-          "last": 1231.5,
-          "settle": 1232.5
+          "last": 1232.5,
+          "settle": null
         },
         {
           "label": "May 28",
@@ -329,7 +329,7 @@
           "month": 5,
           "year": 2028,
           "last": 1235.25,
-          "settle": 1235.25
+          "settle": null
         },
         {
           "label": "Jul 28",
@@ -337,7 +337,7 @@
           "month": 7,
           "year": 2028,
           "last": 1239.75,
-          "settle": 1239.75
+          "settle": null
         },
         {
           "label": "Aug 28",
@@ -345,7 +345,7 @@
           "month": 8,
           "year": 2028,
           "last": 1226.75,
-          "settle": 1226.75
+          "settle": null
         },
         {
           "label": "Sep 28",
@@ -353,7 +353,7 @@
           "month": 9,
           "year": 2028,
           "last": 1198.25,
-          "settle": 1198.25
+          "settle": null
         },
         {
           "label": "Nov 28",
@@ -361,7 +361,7 @@
           "month": 11,
           "year": 2028,
           "last": 1191.75,
-          "settle": 1191.75
+          "settle": null
         },
         {
           "label": "Jan 29",
@@ -369,7 +369,7 @@
           "month": 1,
           "year": 2029,
           "last": 1202.0,
-          "settle": 1202.0
+          "settle": null
         },
         {
           "label": "Mar 29",
@@ -377,7 +377,7 @@
           "month": 3,
           "year": 2029,
           "last": 1203.0,
-          "settle": 1203.0
+          "settle": null
         },
         {
           "label": "May 29",
@@ -385,7 +385,7 @@
           "month": 5,
           "year": 2029,
           "last": 1208.5,
-          "settle": 1208.5
+          "settle": null
         },
         {
           "label": "Jul 29",
@@ -393,7 +393,7 @@
           "month": 7,
           "year": 2029,
           "last": 1210.5,
-          "settle": 1210.5
+          "settle": null
         },
         {
           "label": "Aug 29",
@@ -401,7 +401,7 @@
           "month": 8,
           "year": 2029,
           "last": 1199.0,
-          "settle": 1199.0
+          "settle": null
         },
         {
           "label": "Sep 29",
@@ -409,7 +409,7 @@
           "month": 9,
           "year": 2029,
           "last": 1175.5,
-          "settle": 1175.5
+          "settle": null
         },
         {
           "label": "Nov 29",
@@ -417,7 +417,7 @@
           "month": 11,
           "year": 2029,
           "last": 1179.5,
-          "settle": 1179.5
+          "settle": null
         },
         {
           "label": "Jul 30",
@@ -425,7 +425,7 @@
           "month": 7,
           "year": 2030,
           "last": 1201.5,
-          "settle": 1201.5
+          "settle": null
         },
         {
           "label": "Nov 30",
@@ -433,7 +433,7 @@
           "month": 11,
           "year": 2030,
           "last": 1173.5,
-          "settle": 1173.5
+          "settle": null
         }
       ]
     },
@@ -441,24 +441,24 @@
       "snapshot_date": "2026-12-24",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-25T00:17:56Z",
-      "price_field": "SETTLE",
+      "grabbed_at": "2026-12-25T01:28:13Z",
+      "price_field": "LAST",
       "contracts": [
         {
           "label": "Mar 27",
           "key": "2027-03",
           "month": 3,
           "year": 2027,
-          "last": 549.75,
-          "settle": 550.25
+          "last": 550.25,
+          "settle": null
         },
         {
           "label": "May 27",
           "key": "2027-05",
           "month": 5,
           "year": 2027,
-          "last": 558.75,
-          "settle": 559.0
+          "last": 559.0,
+          "settle": null
         },
         {
           "label": "Jul 27",
@@ -466,23 +466,23 @@
           "month": 7,
           "year": 2027,
           "last": 569.0,
-          "settle": 569.0
+          "settle": null
         },
         {
           "label": "Sep 27",
           "key": "2027-09",
           "month": 9,
           "year": 2027,
-          "last": 584.0,
-          "settle": 584.5
+          "last": 584.5,
+          "settle": null
         },
         {
           "label": "Dec 27",
           "key": "2027-12",
           "month": 12,
           "year": 2027,
-          "last": 605.25,
-          "settle": 606.0
+          "last": 606.0,
+          "settle": null
         },
         {
           "label": "Mar 28",
@@ -490,15 +490,15 @@
           "month": 3,
           "year": 2028,
           "last": 624.25,
-          "settle": 624.25
+          "settle": null
         },
         {
           "label": "May 28",
           "key": "2028-05",
           "month": 5,
           "year": 2028,
-          "last": 633.5,
-          "settle": 633.25
+          "last": 633.25,
+          "settle": null
         },
         {
           "label": "Jul 28",
@@ -506,7 +506,7 @@
           "month": 7,
           "year": 2028,
           "last": 630.0,
-          "settle": 630.0
+          "settle": null
         },
         {
           "label": "Sep 28",
@@ -514,7 +514,7 @@
           "month": 9,
           "year": 2028,
           "last": 638.5,
-          "settle": 638.5
+          "settle": null
         },
         {
           "label": "Dec 28",
@@ -522,7 +522,7 @@
           "month": 12,
           "year": 2028,
           "last": 653.25,
-          "settle": 653.25
+          "settle": null
         },
         {
           "label": "Mar 29",
@@ -530,7 +530,7 @@
           "month": 3,
           "year": 2029,
           "last": 663.0,
-          "settle": 663.0
+          "settle": null
         },
         {
           "label": "May 29",
@@ -538,7 +538,7 @@
           "month": 5,
           "year": 2029,
           "last": 657.75,
-          "settle": 657.75
+          "settle": null
         },
         {
           "label": "Jul 29",
@@ -546,7 +546,7 @@
           "month": 7,
           "year": 2029,
           "last": 645.25,
-          "settle": 645.25
+          "settle": null
         }
       ]
     },
@@ -554,40 +554,40 @@
       "snapshot_date": "2026-12-24",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-25T00:17:56Z",
-      "price_field": "SETTLE",
+      "grabbed_at": "2026-12-25T01:28:14Z",
+      "price_field": "LAST",
       "contracts": [
         {
           "label": "Mar 27",
           "key": "2027-03",
           "month": 3,
           "year": 2027,
-          "last": 591.5,
-          "settle": 591.0
+          "last": 591.0,
+          "settle": null
         },
         {
           "label": "May 27",
           "key": "2027-05",
           "month": 5,
           "year": 2027,
-          "last": 598.5,
-          "settle": 597.75
+          "last": 597.75,
+          "settle": null
         },
         {
           "label": "Jul 27",
           "key": "2027-07",
           "month": 7,
           "year": 2027,
-          "last": 604.5,
-          "settle": 604.25
+          "last": 604.25,
+          "settle": null
         },
         {
           "label": "Sep 27",
           "key": "2027-09",
           "month": 9,
           "year": 2027,
-          "last": 617.25,
-          "settle": 617.0
+          "last": 617.0,
+          "settle": null
         },
         {
           "label": "Dec 27",
@@ -595,7 +595,7 @@
           "month": 12,
           "year": 2027,
           "last": 635.5,
-          "settle": 635.5
+          "settle": null
         },
         {
           "label": "Mar 28",
@@ -603,7 +603,7 @@
           "month": 3,
           "year": 2028,
           "last": 650.0,
-          "settle": 650.0
+          "settle": null
         },
         {
           "label": "May 28",
@@ -611,7 +611,7 @@
           "month": 5,
           "year": 2028,
           "last": 654.5,
-          "settle": 654.5
+          "settle": null
         },
         {
           "label": "Jul 28",
@@ -619,7 +619,7 @@
           "month": 7,
           "year": 2028,
           "last": 648.5,
-          "settle": 648.5
+          "settle": null
         },
         {
           "label": "Sep 28",
@@ -627,7 +627,7 @@
           "month": 9,
           "year": 2028,
           "last": 652.25,
-          "settle": 652.25
+          "settle": null
         },
         {
           "label": "Dec 28",
@@ -635,7 +635,7 @@
           "month": 12,
           "year": 2028,
           "last": 662.5,
-          "settle": 662.5
+          "settle": null
         },
         {
           "label": "Mar 29",
@@ -643,7 +643,7 @@
           "month": 3,
           "year": 2029,
           "last": 670.0,
-          "settle": 670.0
+          "settle": null
         },
         {
           "label": "May 29",
@@ -651,7 +651,7 @@
           "month": 5,
           "year": 2029,
           "last": 665.75,
-          "settle": 665.75
+          "settle": null
         },
         {
           "label": "Jul 29",
@@ -659,7 +659,7 @@
           "month": 7,
           "year": 2029,
           "last": 630.75,
-          "settle": 630.75
+          "settle": null
         }
       ]
     },
@@ -667,7 +667,7 @@
       "snapshot_date": "2026-12-24",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-25T00:17:56Z",
+      "grabbed_at": "2026-12-25T01:28:14Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -676,7 +676,7 @@
           "month": 3,
           "year": 2027,
           "last": 620.5,
-          "settle": 620.0
+          "settle": null
         },
         {
           "label": "May 27",
@@ -684,7 +684,7 @@
           "month": 5,
           "year": 2027,
           "last": 628.0,
-          "settle": 628.25
+          "settle": null
         },
         {
           "label": "Jul 27",
@@ -692,7 +692,7 @@
           "month": 7,
           "year": 2027,
           "last": 637.0,
-          "settle": 637.5
+          "settle": null
         },
         {
           "label": "Sep 27",
@@ -700,7 +700,7 @@
           "month": 9,
           "year": 2027,
           "last": 646.0,
-          "settle": 646.5
+          "settle": null
         },
         {
           "label": "Dec 27",
@@ -708,7 +708,7 @@
           "month": 12,
           "year": 2027,
           "last": 660.75,
-          "settle": 663.0
+          "settle": null
         },
         {
           "label": "Mar 28",
@@ -716,7 +716,7 @@
           "month": 3,
           "year": 2028,
           "last": 675.5,
-          "settle": 677.75
+          "settle": null
         },
         {
           "label": "May 28",
@@ -796,80 +796,80 @@
       "snapshot_date": "2026-12-24",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-25T00:17:57Z",
-      "price_field": "SETTLE",
+      "grabbed_at": "2026-12-25T01:28:14Z",
+      "price_field": "LAST",
       "contracts": [
         {
           "label": "Jan 27",
           "key": "2027-01",
           "month": 1,
           "year": 2027,
-          "last": 343.5,
-          "settle": 343.2
+          "last": 343.2,
+          "settle": null
         },
         {
           "label": "Mar 27",
           "key": "2027-03",
           "month": 3,
           "year": 2027,
-          "last": 346.2,
-          "settle": 345.8
+          "last": 345.8,
+          "settle": null
         },
         {
           "label": "May 27",
           "key": "2027-05",
           "month": 5,
           "year": 2027,
-          "last": 349.4,
-          "settle": 349.1
+          "last": 349.1,
+          "settle": null
         },
         {
           "label": "Jul 27",
           "key": "2027-07",
           "month": 7,
           "year": 2027,
-          "last": 353.3,
-          "settle": 353.2
+          "last": 353.2,
+          "settle": null
         },
         {
           "label": "Aug 27",
           "key": "2027-08",
           "month": 8,
           "year": 2027,
-          "last": 351.0,
-          "settle": 350.7
+          "last": 350.7,
+          "settle": null
         },
         {
           "label": "Sep 27",
           "key": "2027-09",
           "month": 9,
           "year": 2027,
-          "last": 347.9,
-          "settle": 347.7
+          "last": 347.7,
+          "settle": null
         },
         {
           "label": "Oct 27",
           "key": "2027-10",
           "month": 10,
           "year": 2027,
-          "last": 345.0,
-          "settle": 344.8
+          "last": 344.8,
+          "settle": null
         },
         {
           "label": "Dec 27",
           "key": "2027-12",
           "month": 12,
           "year": 2027,
-          "last": 347.9,
-          "settle": 347.7
+          "last": 347.7,
+          "settle": null
         },
         {
           "label": "Jan 28",
           "key": "2028-01",
           "month": 1,
           "year": 2028,
-          "last": 348.2,
-          "settle": 348.1
+          "last": 348.1,
+          "settle": null
         },
         {
           "label": "Mar 28",
@@ -877,7 +877,7 @@
           "month": 3,
           "year": 2028,
           "last": 347.5,
-          "settle": 347.5
+          "settle": null
         },
         {
           "label": "May 28",
@@ -885,7 +885,7 @@
           "month": 5,
           "year": 2028,
           "last": 348.0,
-          "settle": 348.0
+          "settle": null
         },
         {
           "label": "Jul 28",
@@ -893,7 +893,7 @@
           "month": 7,
           "year": 2028,
           "last": 349.5,
-          "settle": 349.5
+          "settle": null
         },
         {
           "label": "Aug 28",
@@ -901,7 +901,7 @@
           "month": 8,
           "year": 2028,
           "last": 347.3,
-          "settle": 347.3
+          "settle": null
         },
         {
           "label": "Sep 28",
@@ -909,7 +909,7 @@
           "month": 9,
           "year": 2028,
           "last": 344.4,
-          "settle": 344.4
+          "settle": null
         },
         {
           "label": "Oct 28",
@@ -917,7 +917,7 @@
           "month": 10,
           "year": 2028,
           "last": 340.8,
-          "settle": 340.8
+          "settle": null
         },
         {
           "label": "Dec 28",
@@ -925,7 +925,7 @@
           "month": 12,
           "year": 2028,
           "last": 342.2,
-          "settle": 342.2
+          "settle": null
         },
         {
           "label": "Jan 29",
@@ -933,7 +933,7 @@
           "month": 1,
           "year": 2029,
           "last": 342.6,
-          "settle": 342.6
+          "settle": null
         },
         {
           "label": "Mar 29",
@@ -941,7 +941,7 @@
           "month": 3,
           "year": 2029,
           "last": 342.3,
-          "settle": 342.3
+          "settle": null
         },
         {
           "label": "May 29",
@@ -949,7 +949,7 @@
           "month": 5,
           "year": 2029,
           "last": 343.0,
-          "settle": 343.0
+          "settle": null
         },
         {
           "label": "Jul 29",
@@ -957,7 +957,7 @@
           "month": 7,
           "year": 2029,
           "last": 345.2,
-          "settle": 345.2
+          "settle": null
         },
         {
           "label": "Aug 29",
@@ -965,7 +965,7 @@
           "month": 8,
           "year": 2029,
           "last": 344.1,
-          "settle": 344.1
+          "settle": null
         },
         {
           "label": "Sep 29",
@@ -973,7 +973,7 @@
           "month": 9,
           "year": 2029,
           "last": 341.5,
-          "settle": 341.5
+          "settle": null
         },
         {
           "label": "Oct 29",
@@ -981,7 +981,7 @@
           "month": 10,
           "year": 2029,
           "last": 338.4,
-          "settle": 338.4
+          "settle": null
         },
         {
           "label": "Dec 29",
@@ -989,7 +989,7 @@
           "month": 12,
           "year": 2029,
           "last": 340.1,
-          "settle": 340.1
+          "settle": null
         }
       ]
     },
@@ -997,48 +997,48 @@
       "snapshot_date": "2026-12-24",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-25T00:17:57Z",
-      "price_field": "SETTLE",
+      "grabbed_at": "2026-12-25T01:28:15Z",
+      "price_field": "LAST",
       "contracts": [
         {
           "label": "Jan 27",
           "key": "2027-01",
           "month": 1,
           "year": 2027,
-          "last": 58.0,
-          "settle": 57.99
+          "last": 57.99,
+          "settle": null
         },
         {
           "label": "Mar 27",
           "key": "2027-03",
           "month": 3,
           "year": 2027,
-          "last": 58.6,
-          "settle": 58.62
+          "last": 58.62,
+          "settle": null
         },
         {
           "label": "May 27",
           "key": "2027-05",
           "month": 5,
           "year": 2027,
-          "last": 59.21,
-          "settle": 59.23
+          "last": 59.23,
+          "settle": null
         },
         {
           "label": "Jul 27",
           "key": "2027-07",
           "month": 7,
           "year": 2027,
-          "last": 59.59,
-          "settle": 59.61
+          "last": 59.61,
+          "settle": null
         },
         {
           "label": "Aug 27",
           "key": "2027-08",
           "month": 8,
           "year": 2027,
-          "last": 59.46,
-          "settle": 59.47
+          "last": 59.47,
+          "settle": null
         },
         {
           "label": "Sep 27",
@@ -1046,7 +1046,7 @@
           "month": 9,
           "year": 2027,
           "last": 59.28,
-          "settle": 59.28
+          "settle": null
         },
         {
           "label": "Oct 27",
@@ -1054,15 +1054,15 @@
           "month": 10,
           "year": 2027,
           "last": 59.05,
-          "settle": 59.05
+          "settle": null
         },
         {
           "label": "Dec 27",
           "key": "2027-12",
           "month": 12,
           "year": 2027,
-          "last": 59.1,
-          "settle": 59.12
+          "last": 59.12,
+          "settle": null
         },
         {
           "label": "Jan 28",
@@ -1070,7 +1070,7 @@
           "month": 1,
           "year": 2028,
           "last": 59.31,
-          "settle": 59.31
+          "settle": null
         },
         {
           "label": "Mar 28",
@@ -1078,7 +1078,7 @@
           "month": 3,
           "year": 2028,
           "last": 59.57,
-          "settle": 59.57
+          "settle": null
         },
         {
           "label": "May 28",
@@ -1086,7 +1086,7 @@
           "month": 5,
           "year": 2028,
           "last": 59.8,
-          "settle": 59.8
+          "settle": null
         },
         {
           "label": "Jul 28",
@@ -1094,7 +1094,7 @@
           "month": 7,
           "year": 2028,
           "last": 59.94,
-          "settle": 59.94
+          "settle": null
         },
         {
           "label": "Aug 28",
@@ -1102,7 +1102,7 @@
           "month": 8,
           "year": 2028,
           "last": 59.74,
-          "settle": 59.74
+          "settle": null
         },
         {
           "label": "Sep 28",
@@ -1110,7 +1110,7 @@
           "month": 9,
           "year": 2028,
           "last": 59.49,
-          "settle": 59.49
+          "settle": null
         },
         {
           "label": "Oct 28",
@@ -1118,7 +1118,7 @@
           "month": 10,
           "year": 2028,
           "last": 59.18,
-          "settle": 59.18
+          "settle": null
         },
         {
           "label": "Dec 28",
@@ -1126,7 +1126,7 @@
           "month": 12,
           "year": 2028,
           "last": 59.14,
-          "settle": 59.14
+          "settle": null
         },
         {
           "label": "Jan 29",
@@ -1134,7 +1134,7 @@
           "month": 1,
           "year": 2029,
           "last": 59.09,
-          "settle": 59.09
+          "settle": null
         },
         {
           "label": "Mar 29",
@@ -1142,7 +1142,7 @@
           "month": 3,
           "year": 2029,
           "last": 59.25,
-          "settle": 59.25
+          "settle": null
         },
         {
           "label": "May 29",
@@ -1150,7 +1150,7 @@
           "month": 5,
           "year": 2029,
           "last": 59.45,
-          "settle": 59.45
+          "settle": null
         },
         {
           "label": "Jul 29",
@@ -1158,7 +1158,7 @@
           "month": 7,
           "year": 2029,
           "last": 59.59,
-          "settle": 59.59
+          "settle": null
         },
         {
           "label": "Aug 29",
@@ -1166,7 +1166,7 @@
           "month": 8,
           "year": 2029,
           "last": 59.41,
-          "settle": 59.41
+          "settle": null
         },
         {
           "label": "Sep 29",
@@ -1174,7 +1174,7 @@
           "month": 9,
           "year": 2029,
           "last": 59.19,
-          "settle": 59.19
+          "settle": null
         },
         {
           "label": "Oct 29",
@@ -1182,7 +1182,7 @@
           "month": 10,
           "year": 2029,
           "last": 58.91,
-          "settle": 58.91
+          "settle": null
         },
         {
           "label": "Dec 29",
@@ -1190,7 +1190,7 @@
           "month": 12,
           "year": 2029,
           "last": 58.71,
-          "settle": 58.71
+          "settle": null
         }
       ]
     },
@@ -1198,8 +1198,8 @@
       "snapshot_date": "2026-12-24",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-25T00:17:58Z",
-      "price_field": "SETTLE",
+      "grabbed_at": "2026-12-25T01:28:15Z",
+      "price_field": "LAST",
       "contracts": [
         {
           "label": "Mar 27",
@@ -1207,7 +1207,7 @@
           "month": 3,
           "year": 2027,
           "last": 359.25,
-          "settle": 359.25
+          "settle": null
         },
         {
           "label": "May 27",
@@ -1215,7 +1215,7 @@
           "month": 5,
           "year": 2027,
           "last": 366.75,
-          "settle": 366.75
+          "settle": null
         },
         {
           "label": "Jul 27",
@@ -1223,7 +1223,7 @@
           "month": 7,
           "year": 2027,
           "last": 371.5,
-          "settle": 371.5
+          "settle": null
         },
         {
           "label": "Sep 27",
@@ -1231,7 +1231,7 @@
           "month": 9,
           "year": 2027,
           "last": 376.25,
-          "settle": 376.25
+          "settle": null
         },
         {
           "label": "Dec 27",
@@ -1239,7 +1239,7 @@
           "month": 12,
           "year": 2027,
           "last": 370.25,
-          "settle": 370.25
+          "settle": null
         },
         {
           "label": "Mar 28",
@@ -1247,7 +1247,7 @@
           "month": 3,
           "year": 2028,
           "last": 363.5,
-          "settle": 363.5
+          "settle": null
         },
         {
           "label": "May 28",
@@ -1255,7 +1255,7 @@
           "month": 5,
           "year": 2028,
           "last": 369.5,
-          "settle": 369.5
+          "settle": null
         }
       ]
     }
