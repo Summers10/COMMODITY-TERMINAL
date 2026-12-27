@@ -1,4 +1,5 @@
-/* Phone layout. Desktop rules stay in index.html and apply outside this query. */
+/* Phone layout adapts the desktop structure to an iPhone width.
+   Desktop rules stay in index.html and apply outside this query. */
 @media (max-width: 767px), (max-width: 950px) and (max-height: 500px) {
   html, body {
     max-width: 100%;
@@ -14,43 +15,29 @@
     padding: 16px;
     padding-top: calc(16px + env(safe-area-inset-top));
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
-    background: #111418;
-    color: #e6eaf0;
   }
   #pw-gate .pw-card {
     width: min(100%, 340px);
     padding: 22px 16px;
-    background: #181c22;
-    border-color: #282f3a;
-  }
-  #pw-gate .pw-title {
-    font-size: 15px;
-    letter-spacing: .08em;
-    color: #f5a623;
   }
   #pw-input {
     width: 100%;
     max-width: 240px;
     min-height: 44px;
     font-size: 16px;
-    background: #111418;
-    color: #e6eaf0;
-    border-color: #282f3a;
   }
   #pw-gate .pw-enter {
     min-height: 44px;
     min-width: 120px;
-    background: #f5a623;
-    color: #000;
   }
 
   #site-header {
-    padding: 10px 14px 8px;
+    padding: 10px 10px 8px;
     padding-top: calc(10px + env(safe-area-inset-top));
   }
   #site-header h1 {
-    font-size: 12px;
-    letter-spacing: .12em;
+    font-size: 13px;
+    letter-spacing: .08em;
     white-space: nowrap;
     line-height: 1.2;
   }
@@ -60,36 +47,30 @@
     flex-wrap: nowrap;
     align-items: stretch;
     gap: 0;
-    padding: 0 6px 0 2px;
+    padding: 0 4px 0 2px;
     max-width: 100%;
     overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
   }
-  #page-tabs::-webkit-scrollbar { display: none; }
   #page-tabs > div {
     margin-left: auto !important;
-    padding: 6px 0 !important;
+    padding: 4px 0 !important;
     width: auto;
     flex: 0 0 auto;
     justify-content: flex-end;
     gap: 6px !important;
   }
   .page-tab {
-    min-height: 42px;
-    padding: 10px 6px !important;
-    font-size: 10px;
-    font-weight: 900;
-    letter-spacing: .06em;
-    text-transform: uppercase;
+    min-height: 40px;
+    padding: 8px 6px !important;
+    font-size: 11px;
+    letter-spacing: .03em;
     white-space: nowrap;
   }
   .theme-switch { min-height: 30px; flex: 0 0 auto; }
   .global-theme-btn {
     min-height: 30px;
-    padding: 5px 6px;
-    font-size: 10px;
+    padding: 5px 8px;
+    font-size: 11px;
     letter-spacing: .03em;
   }
 
@@ -100,12 +81,12 @@
     flex-wrap: wrap;
     overflow: visible;
     gap: 8px;
-    padding: 10px 12px 12px;
+    padding: 8px 8px 10px;
     align-items: stretch;
   }
   .page-topbar h1 {
-    font-size: 13px;
-    letter-spacing: .12em;
+    font-size: 14px;
+    letter-spacing: .08em;
     white-space: nowrap;
     width: 100%;
     line-height: 1.2;
@@ -135,45 +116,21 @@
 
   .toggle {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow: visible;
     height: auto !important;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    gap: 6px;
-    padding: 2px 0 4px;
-    border: 0;
-    background: transparent;
-    border-radius: 0;
+    gap: 0;
   }
-  .toggle::-webkit-scrollbar { display: none; }
   .tbtn {
     flex: 0 0 auto;
-    min-height: 36px;
+    min-height: 32px;
     height: auto;
     line-height: 1.2;
-    padding: 8px 12px;
+    padding: 6px 8px;
     white-space: nowrap;
     font-size: 12px;
-    letter-spacing: .05em;
-    border: 1px solid var(--border2);
-    border-radius: 999px;
-    background: var(--bg1);
-  }
-  .tbtn.active,
-  .toggle .tbtn.active,
-  #seasonals-root .seas-month-btn.active {
-    background: var(--amber);
-    color: #000;
-    border-color: var(--amber);
-  }
-  body.light .tbtn.active,
-  body.light .toggle .tbtn.active,
-  body.light #seasonals-root .seas-month-btn.active {
-    color: #fff;
+    letter-spacing: .04em;
   }
 
   #topbar #comm-toggle,
@@ -190,32 +147,32 @@
   #exp-series,
   #palm-metric,
   #unit-toggle,
-  .bal-panel > .panel-hdr .toggle:not(#cal-cot-toggle),
+  #cal-cot-toggle,
+  .bal-panel > .panel-hdr .toggle,
   #seasonals-root .toggle,
   #root .toggle,
   #cftc-root .toggle,
   #spreads-root .toggle,
   #summary-root .toggle {
     display: flex !important;
-    flex-wrap: nowrap !important;
-    grid-template-columns: none !important;
+    flex-wrap: wrap !important;
     width: 100%;
     max-width: 100%;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
+    overflow: visible !important;
     height: auto !important;
   }
-  #topbar #comm-toggle .tbtn,
-  #spreads-topbar #spreads-toggle .tbtn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 36px;
-    min-height: 36px;
-    line-height: 1;
-    padding: 0 12px;
-    box-sizing: border-box;
+  #compare-toggle,
+  #unit-toggle,
+  #world-scope,
+  #us-wheat-scope,
+  #canada-source,
+  #cal-cot-toggle,
+  .flow-toggle {
+    width: auto !important;
+    flex: 0 1 auto;
   }
+  #topbar #comm-toggle .tbtn,
+  #spreads-topbar #spreads-toggle .tbtn,
   #balance-toggle .tbtn,
   #origin-toggle .tbtn,
   #wheat-class-toggle .tbtn,
@@ -225,6 +182,7 @@
   #compare-toggle .tbtn,
   #exp-series .tbtn,
   #palm-metric .tbtn,
+  #cal-cot-toggle .tbtn,
   .bal-panel > .panel-hdr .tbtn,
   #seasonals-root .seas-month-btn,
   #root .tbtn,
@@ -233,135 +191,42 @@
   #summary-root .tbtn {
     width: auto;
     flex: 0 0 auto;
-    min-height: 36px;
-    padding: 8px 12px;
+    min-height: 32px;
+    padding: 6px 8px;
     font-size: 12px;
-    letter-spacing: .04em;
-    text-align: center;
-    border: 1px solid var(--border2);
-    border-radius: 999px;
-    background: var(--bg1);
-  }
-  #topbar #comm-toggle .tbtn.active,
-  #spreads-topbar #spreads-toggle .tbtn.active,
-  #balance-toggle .tbtn.active,
-  #origin-toggle .tbtn.active,
-  #wheat-class-toggle .tbtn.active,
-  #world-scope .tbtn.active,
-  #us-wheat-scope .tbtn.active,
-  #canada-source .tbtn.active,
-  #compare-toggle .tbtn.active,
-  #exp-series .tbtn.active,
-  #palm-metric .tbtn.active,
-  .bal-panel > .panel-hdr .tbtn.active,
-  #seasonals-root .seas-month-btn.active,
-  #root .tbtn.active,
-  #cftc-root .tbtn.active,
-  #spreads-root .tbtn.active,
-  #summary-root .tbtn.active,
-  #unit-toggle .tbtn.active {
-    background: var(--amber);
-    color: #000;
-    border-color: var(--amber);
-  }
-  body.light #topbar #comm-toggle .tbtn.active,
-  body.light #spreads-topbar #spreads-toggle .tbtn.active,
-  body.light #balance-toggle .tbtn.active,
-  body.light #origin-toggle .tbtn.active,
-  body.light #wheat-class-toggle .tbtn.active,
-  body.light #world-scope .tbtn.active,
-  body.light #us-wheat-scope .tbtn.active,
-  body.light #canada-source .tbtn.active,
-  body.light #compare-toggle .tbtn.active,
-  body.light #exp-series .tbtn.active,
-  body.light #palm-metric .tbtn.active,
-  body.light .bal-panel > .panel-hdr .tbtn.active,
-  body.light #seasonals-root .seas-month-btn.active,
-  body.light #root .tbtn.active,
-  body.light #cftc-root .tbtn.active,
-  body.light #spreads-root .tbtn.active,
-  body.light #summary-root .tbtn.active,
-  body.light #unit-toggle .tbtn.active {
-    color: #fff;
-  }
-  #unit-toggle {
-    width: auto !important;
-    flex: 0 0 auto;
+    letter-spacing: .03em;
   }
   #unit-toggle .tbtn {
-    min-height: 32px;
-    padding: 6px 10px;
+    min-height: 28px;
+    padding: 4px 8px;
   }
   #seasonals-root .toggle {
     margin-bottom: 10px !important;
   }
-  #seasonals-root > .panel > div {
-    padding: 10px 12px 8px !important;
-  }
 
-  #cal-cot-toggle {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    width: 100%;
-    max-width: 100%;
-    overflow: hidden !important;
-    height: auto !important;
-    gap: 3px;
-    padding: 3px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--bg1);
-  }
-  #cal-cot-toggle .tbtn {
-    flex: 1 1 0;
-    width: auto;
-    min-height: 38px;
-    padding: 8px 6px;
-    font-size: 12px;
-    letter-spacing: .04em;
-    text-align: center;
-    white-space: nowrap;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-  }
-  #cal-cot-toggle .tbtn.active {
-    background: var(--amber);
-    color: #000;
-  }
-  body.light #cal-cot-toggle .tbtn.active {
-    color: #fff;
-  }
-  .cal-cot {
-    border: 1px solid var(--border);
-    border-top: 3px solid var(--amber);
-    background: var(--bg);
-    padding: 10px 10px 12px;
-    margin-bottom: 18px;
-  }
   .cal-cot .panel-hdr {
-    border: 0;
-    background: transparent;
-    padding: 0 0 10px;
+    flex-wrap: wrap;
+    height: auto !important;
+    min-height: 36px;
+    max-height: none !important;
   }
-  .cal-cot .spreads-table.bal-table { width: max-content; }
 
   #root,
   #cftc-root,
   #spreads-root,
   #summary-root,
   #seasonals-root {
-    padding: 12px 12px 24px !important;
+    padding: 10px 2px 20px !important;
     max-width: 100% !important;
   }
 
   .sec-hdr {
     flex-wrap: wrap;
-    gap: 8px 10px;
-    letter-spacing: .1em;
+    gap: 6px 8px;
+    letter-spacing: .08em;
     font-size: 13px;
-    padding: 14px 0 10px;
-    margin: 22px 0 12px;
+    padding: 12px 0 8px;
+    margin: 16px 0 10px;
   }
   .sec-hdr-end,
   .hdr-end {
@@ -384,21 +249,21 @@
     gap: 8px;
     width: 100%;
   }
-  #conv-label { white-space: normal; font-size: 13px; }
+  #conv-label { white-space: normal; font-size: 12px; }
   .panel {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
   .panel-hdr {
     flex-wrap: wrap;
     height: auto !important;
-    min-height: 40px;
+    min-height: 36px;
     max-height: none !important;
-    padding: 10px 12px;
-    gap: 8px 10px;
+    padding: 8px 8px;
+    gap: 6px 8px;
   }
   .bal-panel > .panel-hdr {
     height: auto !important;
-    min-height: 40px;
+    min-height: 36px;
     max-height: none !important;
   }
   .panel-title,
@@ -450,135 +315,183 @@
   .term-table .cftc-ref-sub,
   .na,
   .calc-mark {
-    font-size: 13px;
+    font-size: 12px;
     letter-spacing: 0;
-    line-height: 1.3;
+    line-height: 1.25;
   }
-  .calc-mark { font-size: 10px; }
+  .calc-mark { font-size: 9px; }
   .term-table th,
   .term-table td {
-    padding: 8px 10px;
+    padding: 3px 1px;
   }
-  .term-table th,
-  .term-table td:first-child,
-  .term-table th:first-child {
-    white-space: normal;
-    overflow-wrap: normal;
-    word-break: normal;
-    hyphens: manual;
+  .bal-table,
+  .oil-table,
+  .summary-table,
+  .cal-table,
+  .cftc-table,
+  .exp-table,
+  .seas-table,
+  .livestock-table,
+  .spreads-table.bal-table {
+    table-layout: auto;
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
   }
-  .term-table td:not(:first-child) {
-    white-space: nowrap;
-    overflow-wrap: normal;
-  }
-  .cal-table th,
-  .cal-table td,
-  .seas-table th,
-  .seas-table td,
   .bal-table th,
   .bal-table td,
-  .exp-table th,
-  .exp-table td,
   .oil-table th,
   .oil-table td,
+  .exp-table th,
+  .exp-table td,
   .cftc-table th,
   .cftc-table td,
   .summary-table th,
   .summary-table td,
+  .cal-table th,
+  .cal-table td,
+  .seas-table th,
+  .seas-table td,
   .livestock-table th,
   .livestock-table td {
-    font-size: 13px;
-    padding: 8px 10px;
+    font-size: 12px;
+    padding: 3px 1px;
     letter-spacing: 0;
   }
+  .bal-table td:not(:first-child),
+  .oil-table td:not(:first-child),
+  .exp-table td:not(:first-child),
+  .cftc-table td:not(:first-child),
+  .summary-table td:not(:first-child),
+  .livestock-table td:not(:first-child),
+  .cal-table td:not(:first-child),
+  .seas-table td:not(:first-child) {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
   .bal-table th,
-  .cftc-table th,
-  .cal-table th,
-  .seas-table th,
+  .oil-table th,
   .exp-table th,
-  .oil-table th {
+  .cftc-table th,
+  .summary-table th {
+    overflow-wrap: anywhere;
+    word-break: normal;
+    white-space: normal;
+  }
+  .cal-table th,
+  .seas-table th {
+    white-space: nowrap;
     overflow-wrap: normal;
     word-break: normal;
   }
-  .bal-table td,
+  .bal-table td:not(:first-child),
+  .oil-table td:not(:first-child),
+  .exp-table td:not(:first-child),
+  .livestock-table td:not(:first-child) {
+    min-width: 2.4rem;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+  .cal-table td:not(:first-child),
+  .cal-table th:not(:first-child),
+  .seas-table td:not(:first-child),
+  .seas-table th:not(:first-child) {
+    min-width: 1.85rem;
+    padding-left: 1px;
+    padding-right: 1px;
+  }
+  .cftc-table td:not(:first-child) {
+    min-width: 2.7rem;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+  .bal-table td:first-child,
+  .bal-table th:first-child,
+  .cftc-table td:first-child,
+  .cftc-table th:first-child,
   .cal-table td:first-child,
   .livestock-table td:first-child,
   .livestock-table th:first-child {
     overflow-wrap: normal;
     word-break: normal;
+    white-space: normal;
+    min-width: 4.2rem;
+    max-width: 4.9rem;
+  }
+  .cftc-table th,
+  .cftc-table td,
+  .summary-table th,
+  .summary-table td {
+    padding: 2px 1px;
+  }
+  .cftc-ref-sub {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0;
   }
 
   .spreads-table,
   .spreads-table th,
   .spreads-table td,
   .spreads-table td.latest {
-    font-size: 13px;
+    font-size: 12px;
   }
   .spreads-table th,
   .spreads-table td,
   .spreads-table td:first-child,
   .spreads-table th:first-child {
-    padding: 8px 10px;
+    padding: 4px 2px;
     overflow-wrap: normal;
     word-break: normal;
-  }
-  .spreads-table.bal-table th,
-  .spreads-table.bal-table th:first-child,
-  .spreads-table.bal-table th:not(:first-child),
-  .spreads-table.bal-table th:last-child {
-    white-space: normal;
-    overflow-wrap: normal;
-    word-break: normal;
-    line-height: 1.25;
-    padding: 8px 10px;
-  }
-  .spreads-table.bal-table td,
-  .spreads-table.bal-table td:first-child,
-  .spreads-table.bal-table td:not(:first-child),
-  .spreads-table.bal-table td:last-child {
-    white-space: nowrap;
-    overflow-wrap: normal;
-    padding: 8px 10px;
   }
   .spreads-table.bal-table {
-    width: max-content;
-    max-width: none;
+    width: 100%;
+    min-width: 100%;
+    max-width: 100%;
     table-layout: auto;
   }
-  .spreads-table th .prov { margin-left: 4px; }
-  .spreads-table .prov-i { width: 14px; height: 14px; font-size: 9px; line-height: 12px; }
-  table.spreads-fit,
-  table.spreads-fit th,
-  table.spreads-fit td,
-  table.spreads-fit td.latest { font-size: 13px; }
-  table.phone-fit,
-  table.phone-fit th,
-  table.phone-fit td,
-  table.phone-fit td.latest { font-size: 13px; padding: 8px 10px; }
-  table.bal-table.phone-fit button.row-exp {
-    font-size: inherit;
+  .cal-cot .spreads-table.bal-table {
+    width: 100%;
     max-width: 100%;
-    white-space: normal;
-    overflow-wrap: normal;
-    word-break: normal;
+    table-layout: auto;
   }
-  table.bal-table.phone-fit tr.xsub td:first-child {
-    padding-left: 16px;
+  .spreads-table th,
+  .spreads-table.bal-table th,
+  .spreads-table.bal-table th:not(:first-child),
+  .spreads-table.bal-table th:last-child {
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
   }
+  .spreads-table td,
+  .spreads-table.bal-table td,
+  .spreads-table.bal-table td:not(:first-child) {
+    white-space: nowrap !important;
+  }
+  .spreads-table td:first-child,
+  .spreads-table th:first-child {
+    white-space: normal !important;
+    max-width: 4.8rem;
+    min-width: 4.2rem;
+  }
+  .spreads-table th:not(:first-child),
+  .spreads-table td:not(:first-child) {
+    min-width: 2.3rem;
+  }
+  .spreads-table th .prov { margin-left: 3px; }
+  .spreads-table .prov-i { width: 14px; height: 14px; font-size: 9px; line-height: 12px; }
+
   #spreads-root,
   #spreads-root .panel {
     max-width: 100%;
     overflow: visible;
   }
-  #spreads-root .panel.phone-scroll,
-  .panel.phone-scroll {
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
   #spreads-root .spreads-split {
-    display: block;
+    display: flex;
+    flex-direction: column;
     width: 100%;
     max-width: 100%;
+    gap: 12px;
   }
   #spreads-root .spreads-curve,
   #spreads-root .spreads-curve svg {
@@ -586,106 +499,43 @@
     height: auto;
     max-width: 100%;
   }
-
-  .summary-table td:first-child,
-  .summary-table th:first-child {
-    white-space: normal;
+  #spreads-root .cftc-legend {
+    font-size: 12px;
+    color: var(--text2);
   }
-  .summary-table td:not(:first-child),
-  .summary-table th:not(:first-child) {
-    white-space: nowrap;
+  #spreads-root .spreads-curve .curve-y,
+  #spreads-root .spreads-curve .curve-axis {
+    font-size: 12px;
+  }
+  #spreads-root .spreads-curve .curve-x {
+    font-size: 11px;
+  }
+  #spreads-root .spreads-curve svg[data-compact="1"] .curve-y,
+  #spreads-root .spreads-curve svg[data-compact="1"] .curve-axis,
+  #spreads-root .spreads-curve svg[data-compact="1"] .curve-x {
+    font-size: 11px;
   }
 
-  .phone-scroll,
-  .phone-scroll-host.phone-scroll {
-    display: block;
+  .tbl-wrap,
+  .panel,
+  .cal-cot-view,
+  .cal-cot .tbl-wrap {
     max-width: 100%;
     overflow-x: auto;
-    overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior-x: contain;
-    border-bottom: 1px solid var(--border);
   }
-  .phone-scroll-more {
-    background:
-      linear-gradient(90deg, var(--bg) 0, transparent 18px) left / 18px 100% no-repeat local,
-      linear-gradient(270deg, var(--bg) 0, transparent 22px) right / 22px 100% no-repeat local,
-      linear-gradient(90deg, rgba(0,0,0,.10), transparent 18px) left / 18px 100% no-repeat scroll,
-      linear-gradient(270deg, rgba(0,0,0,.18), transparent 22px) right / 22px 100% no-repeat scroll;
-  }
-  table.phone-wide {
-    width: max-content !important;
-    max-width: none !important;
-    min-width: 100%;
-    table-layout: auto !important;
-  }
-  table.phone-wide col {
-    width: auto !important;
-  }
-  table.phone-wide th,
-  table.phone-wide td {
-    white-space: nowrap !important;
-    overflow-wrap: normal !important;
-    word-break: normal !important;
-    font-size: 13px;
-    padding: 8px 10px;
-  }
-  table.phone-wide td:first-child,
-  table.phone-wide th:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 2;
-    text-align: left;
-    background: var(--bg);
-    box-shadow: 1px 0 0 var(--border), 8px 0 10px -8px rgba(0,0,0,.28);
-    min-width: 7.4rem;
-    max-width: 8.8rem;
-    white-space: normal !important;
-    overflow-wrap: normal !important;
-    word-break: normal !important;
-    hyphens: manual;
-  }
-  table.phone-wide th:first-child { background: var(--th-bg); }
-  table.phone-wide tr.row-alt td:first-child { background: var(--row-alt); }
-  table.phone-wide tr.row-ending td:first-child,
-  table.phone-wide tr.exp-latest td:first-child { background: var(--row-latest); }
-  table.phone-wide tr.row-section td:first-child,
-  table.phone-wide tr.seas-section-row td:first-child,
-  table.phone-wide tr.exp-row-section td:first-child,
-  table.phone-wide tr.cftc-row-section td:first-child { background: var(--section-bg); }
-  table.phone-wide thead th:first-child { z-index: 3; }
-  table.spreads-table.phone-wide th,
-  table.spreads-table.phone-wide td {
-    padding: 8px 6px !important;
-  }
-  table.spreads-table.phone-wide td:first-child,
-  table.spreads-table.phone-wide th:first-child {
-    min-width: 7.2rem;
-    max-width: 8.6rem;
-  }
-  table.cal-table.phone-wide td:first-child,
-  table.cal-table.phone-wide th:first-child {
-    min-width: 7.25rem;
-    max-width: 9rem;
-  }
-  table.phone-wide td[colspan],
-  table.phone-wide th[colspan] {
-    position: static;
-    left: auto;
+  .tbl-wrap table,
+  .panel > table,
+  .cal-cot-view table {
     max-width: none;
-    min-width: 0;
-    box-shadow: none;
-    white-space: nowrap !important;
-    overflow: visible;
   }
-  table.phone-wide .phone-sec-label {
-    display: inline-block;
-    position: sticky;
-    left: 10px;
-    z-index: 2;
-    background: inherit;
-    max-width: calc(100vw - 40px);
-    white-space: nowrap;
+  table, .tbl-wrap {
+    max-width: 100%;
+  }
+  .tbl-wrap,
+  .panel,
+  .cal-cot-view {
+    max-width: 100%;
   }
 
   .cftc-chart-hdr,
@@ -703,22 +553,6 @@
     max-width: 100%;
   }
   .cftc-chart-title small { white-space: normal; }
-  #spreads-root .cftc-legend {
-    font-size: 12px;
-    color: var(--text2);
-  }
-  #spreads-root .spreads-curve .curve-y,
-  #spreads-root .spreads-curve .curve-axis {
-    font-size: 18px;
-  }
-  #spreads-root .spreads-curve .curve-x {
-    font-size: 17px;
-  }
-  #spreads-root .spreads-curve svg[data-compact="1"] .curve-y,
-  #spreads-root .spreads-curve svg[data-compact="1"] .curve-axis,
-  #spreads-root .spreads-curve svg[data-compact="1"] .curve-x {
-    font-size: 11px;
-  }
   #cftc-chart,
   #cftc-chart svg,
   .spreads-curve,
@@ -753,24 +587,30 @@
   img, svg, .panel {
     max-width: 100%;
   }
-  table, .tbl-wrap {
-    max-width: 100%;
-  }
-  .phone-scroll table,
-  table.phone-wide {
-    max-width: none;
+
+  .phone-num-tip {
+    position: fixed;
+    z-index: 80;
+    max-width: calc(100vw - 16px);
+    background: var(--bg1);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font: 12px/1.4 'Courier New', Courier, monospace;
+    padding: 6px 8px;
+    pointer-events: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,.18);
   }
 }
 
 @media (max-width: 950px) and (max-height: 500px) {
   #site-header { padding-top: 6px; padding-bottom: 6px; }
-  .page-tab { min-height: 36px; padding: 8px 10px !important; font-size: 12px; }
-  .page-topbar { padding: 8px 12px; }
+  .page-tab { min-height: 34px; padding: 6px 8px !important; font-size: 12px; }
+  .page-topbar { padding: 6px 8px; }
   #root,
   #cftc-root,
   #spreads-root,
   #summary-root,
   #seasonals-root {
-    padding: 8px 12px 16px !important;
+    padding: 8px 2px 16px !important;
   }
 }
