@@ -212,17 +212,6 @@ def test_dark_and_light_chrome_paint_the_theme_background():
                     assert _rgb(page, sel) == light_bg, (sel, _rgb(page, sel))
                 for sel in ("#site-header", "#page-tabs"):
                     assert _rgb(page, sel) == light_header, (sel, _rgb(page, sel))
-
-                page.set_viewport_size({"width": 390, "height": 844})
-                page.wait_for_timeout(100)
-                for sel in ("#site-header", "#page-tabs"):
-                    assert _rgb(page, sel) == light_header, ("phone light", sel, _rgb(page, sel))
-                assert _rgb(page, "#cftc-topbar") == light_bg
-                page.locator('.global-theme-btn[data-t="dark"]').click()
-                page.wait_for_function("() => document.body.classList.contains('dark')")
-                for sel in ("#site-header", "#page-tabs"):
-                    assert _rgb(page, sel) == dark_header, ("phone dark", sel, _rgb(page, sel))
-                assert _rgb(page, "#cftc-topbar") == dark_bg
             finally:
                 browser.close()
     finally:

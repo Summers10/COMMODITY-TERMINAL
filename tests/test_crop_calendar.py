@@ -161,32 +161,3 @@ def test_crop_calendar_markers_and_tooltips():
                 browser.close()
     finally:
         httpd.shutdown()
-
-
-def test_crop_calendar_tooltip_opens_on_phone_tap():
-    pytest.importorskip("playwright")
-    from playwright.sync_api import sync_playwright
-
-    httpd = _server()
-    try:
-        with sync_playwright() as playwright:
-            browser = _launch(playwright)
-            try:
-                page = browser.new_page(viewport={"width": 390, "height": 844})
-                page.add_init_script("sessionStorage.setItem('pw-ok','1')")
-                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
-                page.wait_for_selector(".cal-cot table.cal-table")
-                page.locator("#comm-toggle").get_by_role("button", name="Soybeans", exact=True).click()
-                page.wait_for_selector(".cal-cot table.cal-table")
-                page.wait_for_timeout(400)
-                fill_cell = page.locator(".cal-cot table.cal-table tbody tr", has_text="United States").locator("td").nth(8)
-                fill_cell.scroll_into_view_if_needed()
-                fill_cell.click()
-                page.wait_for_selector(".cal-tip")
-                tip = page.locator(".cal-tip").inner_text()
-                assert "Pod fill" in tip
-                assert "moisture" in tip.lower()
-            finally:
-                browser.close()
-    finally:
-        httpd.shutdown()

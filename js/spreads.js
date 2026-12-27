@@ -7,7 +7,6 @@ let spreadsChartId = null;
 const SPREAD_ORDER = ['canola','corn','soybeans','chicago_wheat','kc_wheat','minneapolis_wheat','soybean_meal','soybean_oil','oats','sugar','cotton','coffee','cocoa','wti','natural_gas','rbob','ulsd','live_cattle','lean_hogs','feeder_cattle'];
 /* Restore the canola spread chart by setting this to true. The draw logic stays in drawSpreadChart. */
 const SHOW_CANOLA_SPREAD_CHART = false;
-const SPREADS_PHONE = '(max-width: 767px), (max-width: 950px) and (max-height: 500px)';
 /* Desktop split chart is one size for every commodity: canola calendar table plus its section header. */
 const SPREADS_CURVE_DESKTOP = {w: 580, h: 345};
 const SPREAD_SHORT = {
@@ -301,21 +300,20 @@ function drawCurveChart(box, market){
   let lo = Math.min(...values), hi = Math.max(...values);
   const pad = (hi-lo)*0.08 || 1; lo -= pad; hi += pad;
   const split = spreadsDesktopSplit();
-  const compact = !split && box.clientWidth > 0 && box.clientWidth < 520;
-  const W = compact ? 390 : (split ? SPREADS_CURVE_DESKTOP.w : 1300);
-  const H = compact ? 280 : (split ? SPREADS_CURVE_DESKTOP.h : 384);
-  const M = compact ? {l:56, r:12, t:14, b:32} : (split ? {l:78, r:28, t:16, b:40} : {l:78, r:24, t:18, b:50});
+  const W = split ? SPREADS_CURVE_DESKTOP.w : 1300;
+  const H = split ? SPREADS_CURVE_DESKTOP.h : 384;
+  const M = split ? {l:78, r:28, t:16, b:40} : {l:78, r:24, t:18, b:50};
   const plotW = W-M.l-M.r, plotH = H-M.t-M.b;
   const x = i => M.l + (contracts.length===1 ? plotW/2 : i/(contracts.length-1)*plotW);
   const y = v => M.t + (hi-v)/(hi-lo)*plotH;
-  const axisX = compact ? 12 : (split ? 12 : 16);
-  let svg = `<svg viewBox="0 0 ${W} ${H}" data-compact="${compact?1:0}" role="img" aria-label="${escAttr(market.label+' forward curve, difference from the front month')}">`;
+  const axisX = split ? 12 : 16;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escAttr(market.label+' forward curve, difference from the front month')}">`;
   svg += `<text class="curve-axis" x="${axisX}" y="${(M.t+plotH/2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 ${axisX} ${(M.t+plotH/2).toFixed(1)})">vs front</text>`;
   for(let i=0;i<=4;i++){
     const v = lo + (hi-lo)*i/4;
     const yy = y(v);
     svg += `<line x1="${M.l}" x2="${W-M.r}" y1="${yy}" y2="${yy}" stroke="var(--border)" />`;
-    svg += `<text class="curve-y" x="${M.l-(compact?6:8)}" y="${yy+4}" text-anchor="end">${v.toFixed(spreadsHasCarry(market)?1:spreadsDigits(market))}</text>`;
+    svg += `<text class="curve-y" x="${M.l-8}" y="${yy+4}" text-anchor="end">${v.toFixed(spreadsHasCarry(market)?1:spreadsDigits(market))}</text>`;
   }
   series.forEach(item=>{
     let d = '';
@@ -327,21 +325,19 @@ function drawCurveChart(box, market){
     });
     if(d) svg += `<path d="${d.trim()}" fill="none" stroke="${item[2]}" stroke-width="${item[0]==='today'?2.4:1.6}"/>`;
   });
-  const labelStep = Math.ceil(contracts.length/(compact?4:(split?6:8)));
+  const labelStep = Math.ceil(contracts.length/(split?6:8));
   const lastIndex = contracts.length-1;
   const labelPx = label => String(label).length * (split ? 7.4 : 7.2);
   contracts.forEach((c,i)=>{
     const last = i===lastIndex;
     if(i%labelStep!==0 && !last) return;
-    if(compact && !last && lastIndex-i < labelStep) return;
     if(split && !last){
       const gap = x(lastIndex) - x(i);
       const need = labelPx(c.label)/2 + labelPx(contracts[lastIndex].label) + 8;
       if(gap < need) return;
     }
-    const edge = compact || split || spreadsPhoneLayout();
-    const anchor = edge && i===0 ? 'start' : (edge && last ? 'end' : 'middle');
-    svg += `<text class="curve-x" x="${x(i)}" y="${H-(compact?10:(split?16:18))}" text-anchor="${anchor}">${escHtml(c.label)}</text>`;
+    const anchor = split && i===0 ? 'start' : (split && last ? 'end' : 'middle');
+    svg += `<text class="curve-x" x="${x(i)}" y="${H-(split?16:18)}" text-anchor="${anchor}">${escHtml(c.label)}</text>`;
   });
   svg += `</svg>`;
   box.innerHTML = html + `<div class="flow-chart spreads-curve">${svg}</div>`;
@@ -395,17 +391,11 @@ function renderSpreads(){
   setTimeout(fitSpreadsBlock, 280);
   setTimeout(fitSpreadsBlock, 620);
 }
-function spreadsPhoneLayout(){
-  return window.matchMedia(SPREADS_PHONE).matches;
-}
 function spreadsDesktopSplit(){
-  return window.innerWidth >= 1100 && !spreadsPhoneLayout();
+  return window.innerWidth >= 1100;
 }
-function spreadsCurveViewBox(box){
-  const split = spreadsDesktopSplit();
-  const compact = !split && !!(box && box.clientWidth > 0 && box.clientWidth < 520);
-  if(compact) return '0 0 390 280';
-  if(split) return '0 0 '+SPREADS_CURVE_DESKTOP.w+' '+SPREADS_CURVE_DESKTOP.h;
+function spreadsCurveViewBox(){
+  if(spreadsDesktopSplit()) return '0 0 '+SPREADS_CURVE_DESKTOP.w+' '+SPREADS_CURVE_DESKTOP.h;
   return '0 0 1300 384';
 }
 function fitSpreadsBlock(){
@@ -430,9 +420,7 @@ function fitSpreadsBlock(){
   root.style.setProperty('--spreads-block', width+'px');
   const box = document.getElementById('spreads-curve-box');
   const svg = box && box.querySelector('svg');
-  const compact = !split && !!(box && box.clientWidth > 0 && box.clientWidth < 520);
-  const drawnCompact = svg && svg.getAttribute('data-compact') === '1';
-  if(box && svg && (svg.getAttribute('viewBox') !== spreadsCurveViewBox(box) || compact !== drawnCompact)){
+  if(box && svg && svg.getAttribute('viewBox') !== spreadsCurveViewBox()){
     const market = spreadsMarketDoc();
     if(market) drawCurveChart(box, market);
   }
@@ -470,14 +458,6 @@ function wireSpreads(){
       document.querySelectorAll('#spreads-root .prov.is-open').forEach(el=>{ if(el!==mark) el.classList.remove('is-open'); });
       document.querySelectorAll('#spreads-root .spreads-daytip.is-open').forEach(el=>el.classList.remove('is-open'));
       if(mark) mark.classList.toggle('is-open');
-    });
-  });
-  document.querySelectorAll('#spreads-root .spreads-daytip').forEach(tip=>{
-    tip.addEventListener('click', event=>{
-      event.stopPropagation();
-      const open = tip.classList.contains('is-open');
-      document.querySelectorAll('#spreads-root .spreads-daytip.is-open, #spreads-root .prov.is-open').forEach(el=>el.classList.remove('is-open'));
-      if(!open) tip.classList.add('is-open');
     });
   });
 }
