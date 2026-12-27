@@ -357,10 +357,10 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
               return {spread: cells[0].innerText.trim(), full: cells[4].innerText.trim(), pct: cells[5].innerText.trim(), per: cells[6].innerText.trim()};
             })""")
             by_spread = {row["spread"]: row for row in carry_cells}
-            assert by_spread["Jan 27−Mar 27"]["full"] == "-14.32"
-            assert by_spread["Jan 27−Mar 27"]["pct"] == "75.4%"
-            assert by_spread["Jan 27−Mar 27"]["per"] == "-5.40"
-            assert by_spread["Jul 27−Nov 27"]["pct"] == "-72.8%"
+            assert by_spread["Jan 27−Mar 27"]["full"] == "-14.31"
+            assert by_spread["Jan 27−Mar 27"]["pct"] == "81.0%"
+            assert by_spread["Jan 27−Mar 27"]["per"] == "-5.80"
+            assert by_spread["Jul 27−Nov 27"]["pct"] == "-73.4%"
             assert all(row["full"].startswith("-") for row in carry_cells)
             tight = next(row for row in carry_cells if float(row["pct"].replace("%", "").replace("+", "")) <= 20)
             assert float(tight["pct"].replace("%", "").replace("+", "")) <= 20

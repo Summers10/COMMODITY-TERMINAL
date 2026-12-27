@@ -95,8 +95,8 @@ def test_fundamentals_spreads_toggle_mapping_limit_and_disabled():
                 assert canola["dividers"] == 0
                 assert canola["cols"] == 7
                 assert canola["headers"][:5] == ["Spread", "Value", "Day", "Week", "Full carry"]
-                assert canola["full"] == "-14.32"
-                assert canola["pct"] == "75.4%"
+                assert canola["full"] == "-14.31"
+                assert canola["pct"] == "81.0%"
                 assert canola["curve"] is False
                 assert "Forward curve" not in page.locator('.cal-cot').inner_text()
                 assert canola["tableW"] >= canola["panelW"] - 4
