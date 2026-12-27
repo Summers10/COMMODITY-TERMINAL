@@ -75,6 +75,7 @@
   }
 
   .page-topbar {
+    position: static;
     height: auto;
     min-height: 0;
     max-height: none;
@@ -203,6 +204,11 @@
   #seasonals-root .toggle {
     margin-bottom: 10px !important;
   }
+  #seasonals-root .tbl-wrap,
+  #seasonals-root .panel {
+    max-width: 100%;
+    overflow-x: auto;
+  }
 
   .cal-cot .panel-hdr {
     flex-wrap: wrap;
@@ -216,7 +222,7 @@
   #spreads-root,
   #summary-root,
   #seasonals-root {
-    padding: 10px 2px 20px !important;
+    padding: 10px 8px 20px !important;
     max-width: 100% !important;
   }
 
@@ -388,35 +394,54 @@
   .oil-table td:not(:first-child),
   .exp-table td:not(:first-child),
   .livestock-table td:not(:first-child) {
-    min-width: 2.4rem;
-    padding-left: 2px;
-    padding-right: 2px;
+    min-width: 2.7rem;
+    padding-left: 4px;
+    padding-right: 4px;
   }
   .cal-table td:not(:first-child),
   .cal-table th:not(:first-child),
   .seas-table td:not(:first-child),
   .seas-table th:not(:first-child) {
-    min-width: 1.85rem;
-    padding-left: 1px;
-    padding-right: 1px;
+    min-width: 2.35rem;
+    padding-left: 4px;
+    padding-right: 4px;
   }
   .cftc-table td:not(:first-child) {
     min-width: 2.7rem;
     padding-left: 2px;
     padding-right: 2px;
   }
+  .bal-table td:first-child .row-exp {
+    display: flex;
+    align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+    font-size: 12px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  .bal-table td:first-child .row-exp .caret {
+    flex: 0 0 auto;
+    width: auto;
+    margin-right: 1px;
+  }
   .bal-table td:first-child,
   .bal-table th:first-child,
   .cftc-table td:first-child,
   .cftc-table th:first-child,
   .cal-table td:first-child,
+  .cal-table th:first-child,
+  .seas-table td:first-child,
+  .seas-table th:first-child,
+  .summary-table td:first-child,
+  .summary-table th:first-child,
   .livestock-table td:first-child,
   .livestock-table th:first-child {
     overflow-wrap: normal;
     word-break: normal;
     white-space: normal;
-    min-width: 4.2rem;
-    max-width: 4.9rem;
+    min-width: 4.6rem;
+    max-width: 5.6rem;
   }
   .cftc-table th,
   .cftc-table td,
@@ -471,14 +496,30 @@
   .spreads-table td:first-child,
   .spreads-table th:first-child {
     white-space: normal !important;
-    max-width: 4.8rem;
-    min-width: 4.2rem;
+    max-width: 5.4rem;
+    min-width: 4.6rem;
+  }
+  .spreads-table td:first-child .spreads-daytip,
+  .spreads-table td:first-child {
+    overflow-wrap: normal;
+    word-break: keep-all;
   }
   .spreads-table th:not(:first-child),
   .spreads-table td:not(:first-child) {
     min-width: 2.3rem;
   }
-  .spreads-table th .prov { margin-left: 3px; }
+  .spreads-table th .prov {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 3px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .spreads-table.bal-table th:nth-child(6),
+  .spreads-table th:nth-child(6) {
+    white-space: nowrap !important;
+    overflow-wrap: normal;
+  }
   .spreads-table .prov-i { width: 14px; height: 14px; font-size: 9px; line-height: 12px; }
 
   #spreads-root,
@@ -588,6 +629,68 @@
     max-width: 100%;
   }
 
+  .bal-table th:first-child,
+  .bal-table td:first-child,
+  .cftc-table thead tr:first-child th:first-child,
+  .cftc-table tbody td:first-child,
+  .cal-table th:first-child,
+  .cal-table td:first-child,
+  .seas-table th:first-child,
+  .seas-table td:first-child,
+  .summary-table thead tr:first-child th:first-child,
+  .summary-table tbody td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--bg);
+    box-shadow: 1px 0 0 var(--border);
+  }
+  .bal-table th:first-child,
+  .cftc-table thead tr:first-child th:first-child,
+  .cal-table th:first-child,
+  .seas-table th:first-child,
+  .summary-table thead tr:first-child th:first-child {
+    z-index: 3;
+    background: var(--th-bg);
+  }
+  .bal-table tr.row-alt td:first-child,
+  .cftc-table tr.row-alt td:first-child,
+  .summary-table tr.row-alt td:first-child,
+  .cal-table tr.row-alt td:first-child,
+  .seas-table tr.row-alt td:first-child {
+    background: var(--row-alt);
+  }
+  .bal-table tr.row-ending td:first-child {
+    background: var(--row-latest);
+  }
+  .bal-table tr.row-section td:first-child,
+  .cftc-table tr.cftc-row-section td:first-child,
+  .summary-table tr.cftc-row-section td:first-child,
+  .cal-table tr.cftc-row-section td:first-child,
+  .seas-table tr.seas-section-row td:first-child {
+    background: var(--section-bg);
+  }
+  .bal-table td[colspan],
+  .cftc-table td[colspan],
+  .summary-table td[colspan],
+  .cal-table td[colspan],
+  .seas-table td[colspan] {
+    position: static;
+    left: auto;
+    box-shadow: none;
+    background: var(--section-bg);
+  }
+  .phone-sec-label {
+    display: inline-block;
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--section-bg);
+    padding: 0 8px 0 0;
+    max-width: calc(100vw - 32px);
+    white-space: nowrap;
+  }
+
   .phone-num-tip {
     position: fixed;
     z-index: 80;
@@ -611,6 +714,6 @@
   #spreads-root,
   #summary-root,
   #seasonals-root {
-    padding: 8px 2px 16px !important;
+    padding: 8px 8px 16px !important;
   }
 }
