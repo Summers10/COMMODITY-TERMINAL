@@ -17,3 +17,6 @@ def test_phone_layout_files_and_branches_are_removed():
     assert "SPREADS_PHONE" not in spreads
     assert "spreadsPhoneLayout" not in spreads
     assert "data-compact" not in spreads
+    pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+    assert "phone.css" not in pages
+    assert "phone.js" not in pages
