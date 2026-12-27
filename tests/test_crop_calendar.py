@@ -1,4 +1,4 @@
-"""Crop calendar keeps P and H, marks the key window, and puts weather notes in tooltips."""
+"""Crop calendar keeps P and H, outlines the key window, and puts weather notes in tooltips."""
 from __future__ import annotations
 
 import threading
@@ -37,8 +37,12 @@ def _launch(playwright):
 
 
 def test_crop_calendar_source_keeps_markers_and_hides_legend():
-    assert "fillMark:'F'" in PAGE
-    assert "fillMark:'S'" in PAGE
+    assert "fillMark:'F'" not in PAGE
+    assert "fillMark:'S'" not in PAGE
+    assert "cal-fill" not in PAGE
+    assert "function cropCalendarKeyClasses" in PAGE
+    assert "cal-key-start" in PAGE
+    assert "cal-key-end" in PAGE
     assert "CROP_CALENDAR_WATCH" in PAGE
     assert "function cropCalendarTip" in PAGE
     assert "data-cal-tip" in PAGE
@@ -57,15 +61,35 @@ def _calendar_state(page, origin, month_index):
           const table = document.querySelector('.cal-cot table.cal-table');
           const row = [...table.querySelectorAll('tbody tr')].find(tr => tr.cells[0] && tr.cells[0].textContent.trim() === origin);
           const cell = row.cells[monthIndex];
+          const after = getComputedStyle(cell, '::after');
           return {
             text: cell.textContent.trim(),
             tip: cell.getAttribute('data-cal-tip') || '',
-            fill: cell.classList.contains('cal-fill'),
-            overlap: cell.classList.contains('cal-fill-overlap'),
-            bg: getComputedStyle(cell).backgroundColor
+            key: cell.classList.contains('cal-key'),
+            start: cell.classList.contains('cal-key-start'),
+            end: cell.classList.contains('cal-key-end'),
+            bg: getComputedStyle(cell).backgroundColor,
+            width: cell.getBoundingClientRect().width,
+            afterLeft: after.borderLeftWidth,
+            afterRight: after.borderRightWidth,
+            afterTop: after.borderTopWidth,
+            afterBottom: after.borderBottomWidth,
+            afterColor: after.borderTopColor
           };
         }""",
         [origin, month_index],
+    )
+
+
+def _origin_month_labels(page):
+    return page.evaluate(
+        """() => {
+          const table = document.querySelector('.cal-cot table.cal-table');
+          return [...table.querySelectorAll('tbody tr')].flatMap(tr => {
+            if (!tr.cells[0] || tr.classList.contains('cftc-row-section')) return [];
+            return [...tr.cells].slice(1).map(td => td.textContent.trim());
+          });
+        }"""
     )
 
 
@@ -89,33 +113,57 @@ def test_crop_calendar_markers_and_tooltips():
                       const missing = [...marked].filter(m => !(row.notes && (row.notes[m] || row.notes[String(m)])));
                       const watch = CROP_CALENDAR_WATCH[row.section+'|'+row.origin] || {};
                       const tips = [...marked].map(m => cropCalendarTip(row, m));
+                      const key = [];
+                      for (let m = 1; m <= 12; m++) key.push(cropCalendarKeyClasses(row, m).join(' '));
                       return {
-                        key: row.section+'|'+row.origin,
+                        keyName: row.section+'|'+row.origin,
                         fill: row.fill || [],
                         missing,
                         regions: watch.regions || '',
                         maxLines: Math.max(...tips.map(t => t.split('\\n').length), 0),
-                        hasFill: !!(row.fill && row.fill.length)
+                        hasFill: !!(row.fill && row.fill.length),
+                        key
                       };
                     })"""
                 )
                 assert len(coverage) == 41
                 for row in coverage:
-                    assert row["hasFill"], row["key"]
+                    assert row["hasFill"], row["keyName"]
                     assert row["missing"] == [], row
-                    assert row["regions"], row["key"]
+                    assert row["regions"], row["keyName"]
                     assert row["maxLines"] <= 4, row
+                    fill = set(row["fill"])
+                    for month in range(1, 13):
+                        classes = set(row["key"][month - 1].split()) - {""}
+                        if month not in fill:
+                            assert classes == set(), (row["keyName"], month, classes)
+                            continue
+                        assert "cal-key" in classes
+                        start = month == 1 or (month - 1) not in fill
+                        end = month == 12 or (month + 1) not in fill
+                        assert ("cal-key-start" in classes) is start, (row["keyName"], month, classes)
+                        assert ("cal-key-end" in classes) is end, (row["keyName"], month, classes)
 
                 page.locator("#comm-toggle").get_by_role("button", name="Soybeans", exact=True).click()
                 page.wait_for_selector(".cal-cot table.cal-table")
+                labels = _origin_month_labels(page)
+                assert "F" not in labels
+                assert "S" not in labels
+
                 us_fill = _calendar_state(page, "United States", 8)
-                assert us_fill["text"] == "F"
-                assert us_fill["fill"] is True
+                assert us_fill["text"] == ""
+                assert us_fill["key"] is True
+                assert us_fill["start"] is True
+                assert us_fill["end"] is True
+                assert us_fill["bg"] in ("rgba(0, 0, 0, 0)", "transparent")
+                assert us_fill["afterLeft"] != "0px"
+                assert us_fill["afterRight"] != "0px"
                 assert "Pod fill" in us_fill["tip"]
                 assert "moisture" in us_fill["tip"].lower()
                 assert "Illinois and Iowa" in us_fill["tip"]
                 us_plant = _calendar_state(page, "United States", 5)
                 assert us_plant["text"] == "P"
+                assert us_plant["key"] is False
                 us_harvest = _calendar_state(page, "United States", 10)
                 assert us_harvest["text"] == "H"
                 us_offseason = _calendar_state(page, "United States", 1)
@@ -129,16 +177,48 @@ def test_crop_calendar_markers_and_tooltips():
                 assert brazil_plant["text"] == "P"
                 assert "Mato Grosso and Parana" in brazil_plant["tip"]
                 assert "safrinha corn" in brazil_plant["tip"]
-                brazil_overlap = _calendar_state(page, "Brazil", 12)
-                assert brazil_overlap["text"] == "P"
-                assert brazil_overlap["overlap"] is True
+                brazil_dec = _calendar_state(page, "Brazil", 12)
+                assert brazil_dec["text"] == "P"
+                assert brazil_dec["key"] is True
+                assert brazil_dec["start"] is True
+                assert brazil_dec["end"] is True
+                assert brazil_dec["bg"] not in ("rgba(0, 0, 0, 0)", "transparent")
+                brazil_jan = _calendar_state(page, "Brazil", 1)
+                assert brazil_jan["text"] == "H"
+                assert brazil_jan["key"] is True
+                assert brazil_jan["start"] is True
+                assert brazil_jan["end"] is False
+                brazil_feb = _calendar_state(page, "Brazil", 2)
+                assert brazil_feb["text"] == "H"
+                assert brazil_feb["key"] is True
+                assert brazil_feb["start"] is False
+                assert brazil_feb["end"] is True
+                assert brazil_jan["afterRight"] == "0px"
+                assert brazil_feb["afterLeft"] == "0px"
+                plant_width = brazil_plant["width"]
+                assert abs(brazil_dec["width"] - plant_width) <= 1
 
                 page.locator("#comm-toggle").get_by_role("button", name="Canola", exact=True).click()
                 page.wait_for_selector(".cal-cot table.cal-table")
                 canola = _calendar_state(page, "Canada", 7)
-                assert canola["text"] == "F"
+                assert canola["text"] == ""
+                assert canola["key"] is True
+                assert canola["start"] is True
                 assert "30°C" in canola["tip"]
                 assert "Saskatchewan and Alberta" in canola["tip"]
+                canola_overlap = _calendar_state(page, "Canada", 8)
+                assert canola_overlap["text"] == "H"
+                assert canola_overlap["key"] is True
+                assert canola_overlap["end"] is True
+
+                page.locator("#comm-toggle").get_by_role("button", name="Sugar", exact=True).click()
+                page.wait_for_selector(".cal-cot table.cal-table")
+                sugar_labels = _origin_month_labels(page)
+                assert "S" not in sugar_labels
+                sugar = _calendar_state(page, "Brazil (Center-South)", 1)
+                assert sugar["text"] == ""
+                assert sugar["key"] is True
+                assert sugar["start"] is True
 
                 page.locator("#comm-toggle").get_by_role("button", name="Soybeans", exact=True).click()
                 page.wait_for_selector(".cal-cot table.cal-table")
@@ -150,13 +230,13 @@ def test_crop_calendar_markers_and_tooltips():
                 assert "Illinois and Iowa" in tip
                 assert page.locator(".cal-cot").inner_text().count("Pod fill") == 0
 
-                light_bg = fill_cell.evaluate("el => getComputedStyle(el).backgroundColor")
+                light_edge = fill_cell.evaluate("el => getComputedStyle(el, '::after').borderTopColor")
                 page.locator("button.global-theme-btn", has_text="DARK").click()
                 page.wait_for_timeout(150)
-                dark_bg = fill_cell.evaluate("el => getComputedStyle(el).backgroundColor")
-                assert light_bg != dark_bg
-                assert light_bg not in ("rgba(0, 0, 0, 0)", "transparent")
-                assert dark_bg not in ("rgba(0, 0, 0, 0)", "transparent")
+                dark_edge = fill_cell.evaluate("el => getComputedStyle(el, '::after').borderTopColor")
+                assert light_edge != dark_edge
+                assert light_edge not in ("rgba(0, 0, 0, 0)", "transparent")
+                assert dark_edge not in ("rgba(0, 0, 0, 0)", "transparent")
             finally:
                 browser.close()
     finally:
