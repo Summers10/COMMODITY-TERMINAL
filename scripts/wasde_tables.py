@@ -148,7 +148,7 @@ def _fields_from_cells(kind: str, cells):
         return None
     out = {}
     for key, raw in zip(keys, cells):
-        if key == "fd" or key == "loss" or raw is None:
+        if key == "fd" or raw is None:
             continue
         out[key] = _kt(raw)
     return out
@@ -517,7 +517,7 @@ def apply_to_psd(result: dict, parsed: dict) -> dict:
     warnings = []
 
     def put(comm, country, year, fields, vintage):
-        clean = {k: v for k, v in fields.items() if k in ("bs", "pr", "im", "ts", "dc", "ex", "es") and v is not None}
+        clean = {k: v for k, v in fields.items() if k in ("bs", "pr", "im", "ts", "dc", "ex", "es", "loss") and v is not None}
         if vintage == "sep":
             prior.setdefault(comm, {}).setdefault(country, {})[year] = clean
             return
@@ -530,7 +530,7 @@ def apply_to_psd(result: dict, parsed: dict) -> dict:
         for key, wasde in fields.items():
             # Totals are recomputed (world supply is beginning stocks + production).
             # Do not overwrite the stored total-supply field with the WASDE total.
-            if key not in ("bs", "pr", "im", "dc", "ex", "es") or wasde is None:
+            if key not in ("bs", "pr", "im", "dc", "ex", "es", "loss") or wasde is None:
                 continue
             psd = rec.get(key)
             if psd is None:
@@ -608,7 +608,7 @@ def apply_to_psd(result: dict, parsed: dict) -> dict:
 
 def _apply_regions(result, prior, regions, warnings):
     """Write every WASDE-printed country cell that is not the PSD figure."""
-    keys = ("bs", "pr", "im", "dc", "ex", "es")
+    keys = ("bs", "pr", "im", "dc", "ex", "es", "loss")
     for comm, places in regions.items():
         book = result.get(comm)
         if not isinstance(book, dict):
@@ -630,7 +630,10 @@ def _apply_regions(result, prior, regions, warnings):
                     if wasde is None:
                         continue
                     psd = slot.get(key)
-                    if psd is not None and abs(psd - wasde) <= WASDE_ROUND:
+                    # Loss is a small residual. Keep the WASDE figure whenever the
+                    # report prints it, so the cotton sheet still adds up.
+                    rounding = 0 if key == "loss" else WASDE_ROUND
+                    if psd is not None and abs(psd - wasde) <= rounding:
                         continue
                     if psd is not None and psd != wasde:
                         warnings.append(f"  {label} {key}: PSD {psd:,} vs WASDE {wasde:,}")

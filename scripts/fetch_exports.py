@@ -98,6 +98,124 @@ def fetch_xml(url):
     )
 
 
+# Rollup rows that are not destinations. UNKNOWN is a published destination and is kept
+# so country outstanding sales and total commitments add up to the summary total.
+ROLLUP_DESTINATIONS = (
+    "TOTAL KNOWN",
+    "TOTAL UNKNOWN",
+    "OPTIONAL ORIGIN",
+    "EXPORTS FOR OWN ACCT",
+)
+
+
+def destination_kept(country_name):
+    """True when this ESR country row belongs on the destination table."""
+    if not country_name:
+        return False
+    key = country_name.strip().upper()
+    if key == "TOTAL KNOWN AND UNKNOWN":
+        return False
+    return key not in ROLLUP_DESTINATIONS
+
+
+def collect_esr_commodities(details):
+    """Read ESR Details rows into commodity totals and destination records.
+
+    UNKNOWN is kept as a destination. Rollup rows stay out of the country list.
+    """
+    result = {"commodities": {}}
+    matched_commodities = set()
+    skipped_no_country = 0
+    sample_attrib = details[0].attrib if details else {}
+
+    for el in details:
+        attrib = el.attrib
+        commodity_name = get_field(attrib, FIELD_CANDIDATES["commodity_name"])
+        if not commodity_name or not any(kw in commodity_name.upper() for kw in COMMODITY_KEYWORDS):
+            continue
+        if any(excl in commodity_name.upper() for excl in EXCLUDE_COMMODITIES):
+            continue
+        # Cotton: USDA's export sales report breaks cotton into several staple-length
+        # subcategories plus Pima (ELS) cotton. Only the aggregate "All Upland Cotton"
+        # line is wanted here — drop everything else cotton-related.
+        if "COTTON" in commodity_name.upper() and "ALL UPLAND" not in commodity_name.upper():
+            continue
+
+        country_name = get_field(attrib, FIELD_CANDIDATES["country_name"])
+        if not country_name:
+            skipped_no_country += 1
+            continue
+
+        matched_commodities.add(commodity_name)
+
+        period = get_field(attrib, FIELD_CANDIDATES["period_ending"])
+        period_key = parse_period_date(period)
+        week_num = to_num(get_field(attrib, FIELD_CANDIDATES["mkt_year_week"]))
+
+        net_sales = to_qty(get_field(attrib, FIELD_CANDIDATES["net_sales"]))
+        weekly_exports = to_qty(get_field(attrib, FIELD_CANDIDATES["weekly_exports"]))
+        outstanding = to_qty(get_field(attrib, FIELD_CANDIDATES["outstanding_sales"]))
+        accum_exports = to_qty(get_field(attrib, FIELD_CANDIDATES["accumulated_exports"]))
+        total_commit = to_qty(get_field(attrib, FIELD_CANDIDATES["total_commitment"]))
+        prev_accum = to_qty(get_field(attrib, FIELD_CANDIDATES["prev_accumulated_exports"]))
+        prev_outstanding = to_qty(get_field(attrib, FIELD_CANDIDATES["prev_outstanding_sales"]))
+
+        comm = result["commodities"].setdefault(commodity_name, {
+            "code": get_field(attrib, FIELD_CANDIDATES["commodity_code"]),
+            "countries": {},
+            "total": None,
+        })
+
+        prev_total_commit = (prev_accum + prev_outstanding) if (prev_accum is not None and prev_outstanding is not None) else None
+
+        mkt_year_str = get_field(attrib, FIELD_CANDIDATES["mkt_year"])
+        sort_key = record_sort_key(mkt_year_str, period_key)
+
+        record = {
+            "period_ending": period,
+            "mkt_year": mkt_year_str,
+            "mkt_year_week": week_num,
+            "net_sales": net_sales,
+            "weekly_exports": weekly_exports,
+            "outstanding_sales": outstanding,
+            "accumulated_exports": accum_exports,
+            "total_commitment": total_commit,
+            "prev_yr_accumulated_exports": prev_accum,
+            "prev_yr_outstanding_sales": prev_outstanding,
+            "prev_yr_total_commitment": prev_total_commit,
+            "yoy_accum_exports_pct": yoy_pct(accum_exports, prev_accum),
+            "yoy_outstanding_sales_pct": yoy_pct(outstanding, prev_outstanding),
+            "yoy_total_commitment_pct": yoy_pct(total_commit, prev_total_commit),
+        }
+
+        # "Total Known and Unknown" is the authoritative commodity-wide total (all destinations).
+        # Capture it separately as the summary total; keep it out of the per-country list.
+        if country_name.strip().upper() == "TOTAL KNOWN AND UNKNOWN":
+            existing_total = comm.get("total")
+            existing_key = comm.get("_total_sort_key")
+            if existing_total is None or existing_key is None or sort_key > existing_key:
+                comm["total"] = record
+                comm["_total_sort_key"] = sort_key
+                comm["_total_raw_attrib"] = dict(attrib)  # diagnostic only, stripped before writing output
+            continue
+
+        # Skip aggregate/rollup rows so per-country data stays clean.
+        # Keep the published UNKNOWN destination: it is part of Total Known and Unknown.
+        if not destination_kept(country_name):
+            continue
+
+        existing = comm["countries"].get(country_name)
+        # Keep only the latest record per country: marketing year first, calendar date as
+        # tiebreaker within the same year (see record_sort_key for why — the file can carry
+        # both the old and new marketing year's data on the identical date at a rollover).
+        existing_key = comm.get("_country_sort_keys", {}).get(country_name)
+        if existing is None or existing_key is None or sort_key > existing_key:
+            comm["countries"][country_name] = record
+            comm.setdefault("_country_sort_keys", {})[country_name] = sort_key
+
+    return result, matched_commodities, skipped_no_country, sample_attrib
+
+
 def local_tag(elem):
     """Strip XML namespace prefix, e.g. '{ns}Details' -> 'Details'."""
     return elem.tag.split('}')[-1] if '}' in elem.tag else elem.tag
@@ -410,94 +528,7 @@ def main():
             print(f"  {k} = {v!r}", file=sys.stderr)
         sys.exit(1)
 
-    result = {"commodities": {}}
-    matched_commodities = set()
-    skipped_no_country = 0
-
-    for el in details:
-        attrib = el.attrib
-        commodity_name = get_field(attrib, FIELD_CANDIDATES["commodity_name"])
-        if not commodity_name or not any(kw in commodity_name.upper() for kw in COMMODITY_KEYWORDS):
-            continue
-        if any(excl in commodity_name.upper() for excl in EXCLUDE_COMMODITIES):
-            continue
-        # Cotton: USDA's export sales report breaks cotton into several staple-length
-        # subcategories plus Pima (ELS) cotton. Only the aggregate "All Upland Cotton"
-        # line is wanted here — drop everything else cotton-related.
-        if "COTTON" in commodity_name.upper() and "ALL UPLAND" not in commodity_name.upper():
-            continue
-
-        country_name = get_field(attrib, FIELD_CANDIDATES["country_name"])
-        if not country_name:
-            skipped_no_country += 1
-            continue
-
-        matched_commodities.add(commodity_name)
-
-        period = get_field(attrib, FIELD_CANDIDATES["period_ending"])
-        period_key = parse_period_date(period)
-        week_num = to_num(get_field(attrib, FIELD_CANDIDATES["mkt_year_week"]))
-
-        net_sales = to_qty(get_field(attrib, FIELD_CANDIDATES["net_sales"]))
-        weekly_exports = to_qty(get_field(attrib, FIELD_CANDIDATES["weekly_exports"]))
-        outstanding = to_qty(get_field(attrib, FIELD_CANDIDATES["outstanding_sales"]))
-        accum_exports = to_qty(get_field(attrib, FIELD_CANDIDATES["accumulated_exports"]))
-        total_commit = to_qty(get_field(attrib, FIELD_CANDIDATES["total_commitment"]))
-        prev_accum = to_qty(get_field(attrib, FIELD_CANDIDATES["prev_accumulated_exports"]))
-        prev_outstanding = to_qty(get_field(attrib, FIELD_CANDIDATES["prev_outstanding_sales"]))
-
-        comm = result["commodities"].setdefault(commodity_name, {
-            "code": get_field(attrib, FIELD_CANDIDATES["commodity_code"]),
-            "countries": {},
-            "total": None,
-        })
-
-        prev_total_commit = (prev_accum + prev_outstanding) if (prev_accum is not None and prev_outstanding is not None) else None
-
-        mkt_year_str = get_field(attrib, FIELD_CANDIDATES["mkt_year"])
-        sort_key = record_sort_key(mkt_year_str, period_key)
-
-        record = {
-            "period_ending": period,
-            "mkt_year": mkt_year_str,
-            "mkt_year_week": week_num,
-            "net_sales": net_sales,
-            "weekly_exports": weekly_exports,
-            "outstanding_sales": outstanding,
-            "accumulated_exports": accum_exports,
-            "total_commitment": total_commit,
-            "prev_yr_accumulated_exports": prev_accum,
-            "prev_yr_outstanding_sales": prev_outstanding,
-            "prev_yr_total_commitment": prev_total_commit,
-            "yoy_accum_exports_pct": yoy_pct(accum_exports, prev_accum),
-            "yoy_outstanding_sales_pct": yoy_pct(outstanding, prev_outstanding),
-            "yoy_total_commitment_pct": yoy_pct(total_commit, prev_total_commit),
-        }
-
-        # "Total Known and Unknown" is the authoritative commodity-wide total (all destinations).
-        # Capture it separately as the summary total; keep it out of the per-country list.
-        if country_name.strip().upper() == "TOTAL KNOWN AND UNKNOWN":
-            existing_total = comm.get("total")
-            existing_key = comm.get("_total_sort_key")
-            if existing_total is None or existing_key is None or sort_key > existing_key:
-                comm["total"] = record
-                comm["_total_sort_key"] = sort_key
-                comm["_total_raw_attrib"] = dict(attrib)  # diagnostic only, stripped before writing output
-            continue
-
-        # Skip other aggregate/rollup rows so per-country data stays clean.
-        if country_name.strip().upper() in ("TOTAL KNOWN", "TOTAL UNKNOWN",
-                                             "OPTIONAL ORIGIN", "EXPORTS FOR OWN ACCT", "UNKNOWN"):
-            continue
-
-        existing = comm["countries"].get(country_name)
-        # Keep only the latest record per country: marketing year first, calendar date as
-        # tiebreaker within the same year (see record_sort_key for why — the file can carry
-        # both the old and new marketing year's data on the identical date at a rollover).
-        existing_key = comm.get("_country_sort_keys", {}).get(country_name)
-        if existing is None or existing_key is None or sort_key > existing_key:
-            comm["countries"][country_name] = record
-            comm.setdefault("_country_sort_keys", {})[country_name] = sort_key
+    result, matched_commodities, skipped_no_country, _sample = collect_esr_commodities(details)
 
     if not matched_commodities:
         print("ERROR: No commodities matched the expected keywords (WHEAT, CORN, SOYBEAN, OATS).", file=sys.stderr)

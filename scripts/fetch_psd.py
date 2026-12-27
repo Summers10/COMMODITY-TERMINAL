@@ -27,9 +27,11 @@ ATTR_MAP = {
     "Total Dom. Consumption": "dc",
     "Domestic Use": "dc",  # confirmed: this is what Cotton actually uses (not "Domestic Consumption")
     "Human Dom. Consumption": "dc",  # confirmed: this is what Sugar actually uses
+    "Other Disappearance": "dc",  # Sugar domestic use is Human Dom. Consumption plus Other Disappearance
+    "Loss": "loss",  # Cotton WASDE/PSD loss; part of total use, not mill use
 }
  
-SUM_ATTRS = {"ah", "bs", "dc", "es", "ex", "fd", "fi", "im", "pr", "te", "ti", "td", "ts"}
+SUM_ATTRS = {"ah", "bs", "dc", "es", "ex", "fd", "fi", "im", "pr", "te", "ti", "td", "ts", "loss"}
  
 COMM_MAP = {
     "Wheat": "Wheat",
@@ -177,7 +179,7 @@ def get_wasde_meta(now_utc):
 # the column the tables compare). Non-fatal: if git history isn't available the page just shows no prior column.
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PSD_REPO_PATH = "data/psd_data.json"
-PRIOR_KEYS = ("ah", "bs", "pr", "im", "dc", "ex", "es")
+PRIOR_KEYS = ("ah", "bs", "pr", "im", "dc", "ex", "es", "loss")
  
  
 def _git(*args):
@@ -238,7 +240,7 @@ def get_prior_snapshot(result, current_release, schedule):
     return None
 
 
-WORLD_PRIOR_KEYS = ("ah", "bs", "pr", "im", "ts", "dc", "ex", "es", "yl")
+WORLD_PRIOR_KEYS = ("ah", "bs", "pr", "im", "ts", "dc", "ex", "es", "yl", "loss")
 
 
 def _load_json_url(url):
@@ -345,6 +347,14 @@ def fill_world_prior_gaps(result, merged, grain_worlds, grain_sha, wheat_use):
     return sources
  
  
+def _store_psd_value(slot, comm_name, attr, short, val):
+    """Write one PSD attribute. Sugar domestic use is the sum of the published parts."""
+    if comm_name == "Sugar" and short == "dc" and attr in ("Human Dom. Consumption", "Other Disappearance"):
+        slot[short] = slot.get(short, 0) + val
+        return
+    slot[short] = val
+
+
 def parse_csv_zip(zipdata, result, world_by_country, unmapped_attrs, official_world):
     count = 0
     unseen = set()
@@ -395,14 +405,19 @@ def parse_csv_zip(zipdata, result, world_by_country, unmapped_attrs, official_wo
  
                 if country == "World":
                     # PSD's own world aggregate, when the bulk file prints one.
-                    official_world.setdefault(comm_name, {}).setdefault(year, {})[short] = val
+                    slot = official_world.setdefault(comm_name, {}).setdefault(year, {})
+                    _store_psd_value(slot, comm_name, attr, short, val)
                 elif short in SUM_ATTRS:
                     # Every PSD country, not only the ones kept for the country tables.
-                    world_by_country.setdefault(comm_name, {}).setdefault(year, {}).setdefault(short, {})[country] = val
+                    slot = world_by_country.setdefault(comm_name, {}).setdefault(year, {}).setdefault(short, {})
+                    if comm_name == "Sugar" and short == "dc" and country in slot:
+                        slot[country] += val
+                    else:
+                        slot[country] = val
 
                 if country in COUNTRIES:
-                    result.setdefault(comm_name, {}).setdefault(country, {}).setdefault(year, {})
-                    result[comm_name][country][year][short] = val
+                    slot = result.setdefault(comm_name, {}).setdefault(country, {}).setdefault(year, {})
+                    _store_psd_value(slot, comm_name, attr, short, val)
                     fc += 1
  
         print(f"{fc} records")
