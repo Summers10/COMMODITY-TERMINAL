@@ -266,6 +266,7 @@
 
   function onTap(event){
     if(!isPhone()) return;
+    if(event.target.closest && event.target.closest('td[data-cal-tip]')) return;
     const cell = event.target.closest && event.target.closest('td[data-phone-abbr]');
     if(!cell){
       hideTip();
