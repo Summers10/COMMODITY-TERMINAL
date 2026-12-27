@@ -91,13 +91,14 @@ def test_fundamentals_spreads_toggle_mapping_limit_and_disabled():
                 _open_spreads(page, "Canola")
                 canola = _panel(page)
                 assert canola["active"] == "spreads"
-                assert canola["rows"] == ["Jan 27/Mar 27", "Mar 27/May 27"]
+                canola_expected = page.evaluate("() => SPREADS.markets.canola.spreads.filter(r => r.kind==='calendar').slice(0,2).map(r => r.id)")
+                assert canola["rows"] == canola_expected
                 assert canola["dividers"] == 0
                 assert canola["cols"] == 7
                 assert canola["headers"][:5] == ["Spread", "Value", "Day", "Week", "Full carry"]
-                canola_jan = page.evaluate("() => SPREADS.markets.canola.spreads.find(r => r.kind==='calendar' && r.id==='Jan 27/Mar 27')")
-                assert canola["full"] == page.evaluate("(v) => spreadsNum(-Math.abs(Number(v)))", canola_jan["full_carry"])
-                assert canola["pct"] == page.evaluate("(v) => spreadsNum(v,1)+'%'", canola_jan["carry_pct"])
+                canola_first = page.evaluate("() => SPREADS.markets.canola.spreads.find(r => r.kind==='calendar')")
+                assert canola["full"] == page.evaluate("(v) => spreadsNum(-Math.abs(Number(v)))", canola_first["full_carry"])
+                assert canola["pct"] == page.evaluate("(v) => spreadsNum(v,1)+'%'", canola_first["carry_pct"])
                 assert canola["curve"] is False
                 assert "Forward curve" not in page.locator('.cal-cot').inner_text()
                 assert canola["tableW"] >= canola["panelW"] - 4
@@ -107,8 +108,10 @@ def test_fundamentals_spreads_toggle_mapping_limit_and_disabled():
                 assert page.evaluate("() => document.querySelector('#cal-cot-toggle .tbtn.active').dataset.view") == "calendar"
                 _open_spreads(page, "Wheat")
                 wheat = _panel(page)
-                assert wheat["rows"] == ["Mar 27/May 27", "May 27/Jul 27"]
-                assert wheat["dividers"] == 1
+                wheat_expected = page.evaluate("() => SPREADS.markets.chicago_wheat.spreads.filter(r => r.kind==='calendar').slice(0,2).map(r => r.id)")
+                assert wheat["rows"] == wheat_expected
+                wheat_dividers = page.evaluate("() => SPREADS.markets.chicago_wheat.spreads.filter(r => r.kind==='calendar').slice(0,2).filter(r => r.old_to_new).length")
+                assert wheat["dividers"] == wheat_dividers
                 assert wheat["curve"] is False
                 chicago_first = page.evaluate("() => SPREADS.markets.chicago_wheat.spreads.find(r => r.kind==='calendar').id")
                 assert wheat["rows"][0] == chicago_first
