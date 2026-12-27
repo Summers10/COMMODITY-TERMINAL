@@ -2581,6 +2581,13 @@ details.rules summary{cursor:pointer;color:var(--amber);font-weight:800;letter-s
 .cal-table td:first-child{text-align:left;color:var(--text);font-weight:700;overflow-wrap:anywhere}
 .cal-cur-month{box-shadow:inset 0 0 0 2px var(--amber) !important}
 th.cal-cur-month{color:var(--amber) !important}
+body.light{--cal-fill:rgba(62,98,168,.26);--cal-fill-edge:rgba(62,98,168,.72)}
+body.dark{--cal-fill:rgba(132,168,230,.30);--cal-fill-edge:rgba(156,188,236,.78)}
+.cal-table td.cal-fill{background:var(--cal-fill) !important;color:var(--text);font-weight:700}
+.cal-table td.cal-fill-overlap{box-shadow:inset 0 0 0 2px var(--cal-fill-edge)}
+.cal-table td.cal-cur-month.cal-fill-overlap{box-shadow:inset 0 0 0 2px var(--amber), inset 0 0 0 4px var(--cal-fill-edge) !important}
+.cal-table td[data-cal-tip]{cursor:help}
+.cal-tip{position:fixed;z-index:80;max-width:min(320px,calc(100vw - 16px));background:var(--bg1);border:1px solid var(--border2);color:var(--text);font:12px/1.4 'Courier New',Courier,monospace;padding:6px 8px;pointer-events:none;white-space:pre-line;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 </style>
 <script>
 const CFTC_GROUPS = [
@@ -3525,49 +3532,482 @@ function buildSummaryTable(){
 // Crop calendar — standard planting/harvest windows for major origins.
 // Static reference data (not sourced from a live feed): standard agronomic windows
 // published by USDA-FAS, IGC, and general trade references.
+// fill months are the key yield-setting window. notes hold the hover weather watch.
 const CROP_CALENDAR = [
-  {section:'Wheat', origin:'United States (Winter)', plant:[9,10,11], harvest:[5,6,7]},
-  {section:'Wheat', origin:'United States (Spring)', plant:[4,5,6], harvest:[8,9]},
-  {section:'Wheat', origin:'Canada', plant:[4,5,6], harvest:[8,9,10]},
-  {section:'Wheat', origin:'European Union', plant:[9,10,11], harvest:[6,7,8]},
-  {section:'Wheat', origin:'Russia', plant:[8,9,10,4,5], harvest:[7,8,9]},
-  {section:'Wheat', origin:'Ukraine', plant:[9,10], harvest:[6,7,8]},
-  {section:'Wheat', origin:'Australia', plant:[4,5,6], harvest:[11,12,1]},
-  {section:'Wheat', origin:'Argentina', plant:[5,6,7], harvest:[11,12,1]},
-  {section:'Corn', origin:'United States', plant:[4,5,6], harvest:[9,10,11]},
-  {section:'Corn', origin:'Brazil (1st crop)', plant:[9,10,11], harvest:[2,3,4]},
-  {section:'Corn', origin:'Brazil (Safrinha)', plant:[1,2,3], harvest:[6,7,8]},
-  {section:'Corn', origin:'Argentina', plant:[9,10,11,12], harvest:[3,4,5,6]},
-  {section:'Corn', origin:'Ukraine', plant:[4,5], harvest:[9,10,11]},
-  {section:'Corn', origin:'European Union', plant:[4,5], harvest:[9,10]},
-  {section:'Soybeans', origin:'United States', plant:[4,5,6], harvest:[9,10,11]},
-  {section:'Soybeans', origin:'Brazil', plant:[9,10,11,12], harvest:[1,2,3,4]},
-  {section:'Soybeans', origin:'Argentina', plant:[10,11,12], harvest:[3,4,5]},
-  {section:'Soybeans', origin:'Paraguay', plant:[9,10,11], harvest:[2,3,4]},
-  {section:'Canola', origin:'Canada', plant:[4,5,6], harvest:[8,9,10]},
-  {section:'Canola', origin:'Australia', plant:[4,5,6], harvest:[10,11,12]},
-  {section:'Canola', origin:'European Union', plant:[8,9], harvest:[6,7]},
-  {section:'Canola', origin:'Ukraine', plant:[8,9], harvest:[6,7]},
-  {section:'Cotton', origin:'United States', plant:[4,5,6], harvest:[9,10,11]},
-  {section:'Cotton', origin:'India', plant:[5,6,7], harvest:[11,12,1]},
-  {section:'Cotton', origin:'China', plant:[4,5], harvest:[9,10]},
-  {section:'Cotton', origin:'Brazil', plant:[12,1,2], harvest:[6,7,8]},
-  {section:'Cotton', origin:'Pakistan', plant:[4,5,6], harvest:[10,11,12]},
-  {section:'Cotton', origin:'Australia', plant:[10,11,12], harvest:[3,4,5]},
-  {section:'Cocoa', origin:"Cote d'Ivoire (Main Crop)", plant:[], harvest:[10,11,12,1]},
-  {section:'Cocoa', origin:"Cote d'Ivoire (Mid Crop)", plant:[], harvest:[4,5,6,7]},
-  {section:'Cocoa', origin:'Ghana (Main Crop)', plant:[], harvest:[10,11,12,1]},
-  {section:'Cocoa', origin:'Ecuador', plant:[], harvest:[3,4,5,10,11,12]},
-  {section:'Coffee', origin:'Brazil (Arabica)', plant:[], harvest:[5,6,7,8,9]},
-  {section:'Coffee', origin:'Vietnam (Robusta)', plant:[], harvest:[10,11,12,1]},
-  {section:'Coffee', origin:'Colombia (Main)', plant:[], harvest:[10,11,12]},
-  {section:'Coffee', origin:'Colombia (Mitaca)', plant:[], harvest:[4,5,6]},
-  {section:'Coffee', origin:'Ethiopia', plant:[], harvest:[10,11,12,1]},
-  {section:'Sugar', origin:'Brazil (Center-South)', plant:[], harvest:[4,5,6,7,8,9,10,11]},
-  {section:'Sugar', origin:'India', plant:[], harvest:[10,11,12,1,2,3,4]},
-  {section:'Sugar', origin:'Thailand', plant:[], harvest:[11,12,1,2,3,4]},
-  {section:'Sugar', origin:'Australia', plant:[], harvest:[6,7,8,9,10,11,12]},
+  {section:'Wheat', origin:'United States (Winter)', plant:[9,10,11], harvest:[5,6,7], fill:[5,6], fillMark:'F', notes:{
+    9:'Planting. Need soil moisture for germination; a dry seedbed delays the stand.',
+    10:'Planting. Moisture still matters for emergence before the crop goes dormant.',
+    11:'Planting. Late seedings need enough warmth and moisture to establish before winter.',
+    12:'Winter dormancy. Thin snow cover and a sudden hard freeze raise winterkill risk.',
+    1:'Winter dormancy. Watch for winterkill if cold hits with little snow cover.',
+    2:'Winter dormancy. Freeze-thaw without snow can heave plants and thin the stand.',
+    3:'Spring green-up. A late freeze after jointing can burn leaves and tillers.',
+    4:'Heading. Freeze at boot or heading can sterilise florets and cut yield.',
+    5:'Grain fill and early harvest. Heat or drought during fill shrinks kernels; rain at harvest hurts quality.',
+    6:'Grain fill and harvest. Dry weather helps combining; rain raises sprout and quality loss.',
+    7:'Harvest. Dry weather protects test weight and limits sprout damage.'
+  }},
+  {section:'Wheat', origin:'United States (Spring)', plant:[4,5,6], harvest:[8,9], fill:[7,8], fillMark:'F', notes:{
+    4:'Planting. Need moisture for emergence; a cold, wet seedbed slows the stand.',
+    5:'Planting. Dry soils delay emergence and tillering.',
+    6:'Planting and early growth. Heat this early can shorten the season.',
+    7:'Grain fill. Heat and drought during fill cut kernel weight.',
+    8:'Grain fill and harvest. Drought still cuts fill; rain at harvest hurts quality.',
+    9:'Harvest. Dry weather helps combining and test weight.'
+  }},
+  {section:'Wheat', origin:'Canada', plant:[4,5,6], harvest:[8,9,10], fill:[7,8], fillMark:'F', notes:{
+    4:'Planting. Need moisture for emergence on the Prairies.',
+    5:'Planting. A dry seedbed delays the stand.',
+    6:'Planting and tillering. Heat can shorten tillering.',
+    7:'Grain fill. Heat and drought during fill cut kernel weight.',
+    8:'Grain fill and harvest. Early frost can still hit late fill; rain delays harvest.',
+    9:'Harvest. Frost and rain both threaten grade and combining.',
+    10:'Harvest. Wet or snowy weather stalls the remaining Prairie harvest.'
+  }},
+  {section:'Wheat', origin:'European Union', plant:[9,10,11], harvest:[6,7,8], fill:[5,6], fillMark:'F', notes:{
+    9:'Planting. Need moisture for establishment after the summer crop.',
+    10:'Planting. Dry soils slow emergence of winter wheat.',
+    11:'Planting. Late seedings need to establish before winter.',
+    12:'Winter dormancy. A hard freeze with little snow can cause winterkill in the east.',
+    1:'Winter dormancy. Watch winterkill after a mild spell followed by hard frost.',
+    2:'Winter dormancy. Freeze-thaw can heave plants.',
+    3:'Spring growth. Late frost can burn leaves as the crop joints.',
+    4:'Stem elongation. A sharp April freeze can damage developing stems.',
+    5:'Grain fill. Rain supports fill; heat shortens the fill period.',
+    6:'Grain fill and harvest. Heat or drought during fill shrinks kernels; rain at harvest hurts quality.',
+    7:'Harvest. Dry weather helps combining and Hagberg quality.',
+    8:'Harvest. Rain delays the later northern harvest and can sprout grain.'
+  }},
+  {section:'Wheat', origin:'Russia', plant:[8,9,10,4,5], harvest:[7,8,9], fill:[6,7,8], fillMark:'F', notes:{
+    8:'Planting and harvest. Need moisture for winter wheat; rain delays combining.',
+    9:'Planting and harvest. Dry soils delay winter wheat; rain delays harvest.',
+    10:'Winter wheat planting. The crop needs to establish before freeze-up.',
+    12:'Winter dormancy. Thin snow and severe cold raise winterkill risk.',
+    1:'Winter dormancy. Watch winterkill if snow cover is poor.',
+    2:'Winter dormancy. Freeze-thaw without snow can thin stands.',
+    4:'Spring wheat planting. Need moisture for emergence.',
+    5:'Spring wheat planting. Dry soils delay the spring crop.',
+    6:'Grain fill. Winter wheat is filling; heat and drought cut kernel weight.',
+    7:'Grain fill and harvest. Fill still needs moisture; rain at harvest hurts quality.'
+  }},
+  {section:'Wheat', origin:'Ukraine', plant:[9,10], harvest:[6,7,8], fill:[5,6], fillMark:'F', notes:{
+    9:'Planting. Need moisture for winter wheat establishment.',
+    10:'Planting. Dry soils delay emergence before winter.',
+    12:'Winter dormancy. Thin snow and hard frost raise winterkill risk.',
+    1:'Winter dormancy. Watch winterkill if snow cover is thin.',
+    2:'Winter dormancy. Freeze-thaw can heave plants.',
+    4:'Spring growth. Late frost after jointing can burn the crop.',
+    5:'Grain fill. Heat or drought during fill shrinks kernels.',
+    6:'Grain fill and harvest. Fill still needs moisture; rain at harvest hurts quality.',
+    7:'Harvest. Dry weather helps combining.',
+    8:'Harvest. Rain delays the remaining harvest and can sprout grain.'
+  }},
+  {section:'Wheat', origin:'Australia', plant:[4,5,6], harvest:[11,12,1], fill:[9,10], fillMark:'F', notes:{
+    4:'Planting. Need opening rains for germination.',
+    5:'Planting. A dry start delays sowing and establishment.',
+    6:'Planting. Late sowing shortens the season into spring heat.',
+    8:'Stem elongation. Frost can start to threaten early crops.',
+    9:'Flowering and grain fill. Frost at flowering and a dry finish cut yield.',
+    10:'Grain fill. Heat and drought during fill shrink kernels.',
+    11:'Harvest. Rain at harvest stains grain and delays headers.',
+    12:'Harvest. Wet weather hurts quality in the remaining crop.',
+    1:'Harvest. Rain can still interrupt the late southern harvest.'
+  }},
+  {section:'Wheat', origin:'Argentina', plant:[5,6,7], harvest:[11,12,1], fill:[10,11], fillMark:'F', notes:{
+    5:'Planting. Need moisture for germination.',
+    6:'Planting. Dry soils delay the stand.',
+    7:'Planting. Late sowing runs into spring heat.',
+    9:'Heading. Frost can start to threaten early wheat.',
+    10:'Flowering and grain fill. Frost and drought are the main yield risks.',
+    11:'Grain fill and harvest. Heat or drought cuts fill; rain delays harvest.',
+    12:'Harvest. Rain at harvest hurts quality and fieldwork.',
+    1:'Harvest. Wet weather can still stall the remaining harvest.'
+  }},
+  {section:'Corn', origin:'United States', plant:[4,5,6], harvest:[9,10,11], fill:[7,8], fillMark:'F', notes:{
+    4:'Planting. Need a warm, moist seedbed; cold wet soils slow emergence.',
+    5:'Planting. Excess rain delays planting; dryness hurts emergence.',
+    6:'Planting. Late planting raises the risk of frost before maturity.',
+    7:'Pollination. Heat and drought around silking cut kernel set.',
+    8:'Grain fill. Corn needs moisture; heat speeds fill and can cut kernel weight.',
+    9:'Harvest. Early frost before maturity cuts yield; wet fields delay combining.',
+    10:'Harvest. Rain delays harvest and raises mould risk.',
+    11:'Harvest. Wet or frozen fields stall the remaining harvest.'
+  }},
+  {section:'Corn', origin:'Brazil (1st crop)', plant:[9,10,11], harvest:[2,3,4], fill:[12,1], fillMark:'F', notes:{
+    9:'Planting. Need the onset of spring rains for germination.',
+    10:'Planting. A delayed rainy season delays sowing.',
+    11:'Planting. Dry spells after sowing hurt establishment.',
+    12:'Pollination and grain fill. Dry spells in the rainy season cut yield.',
+    1:'Grain fill and harvest. Fill still needs rain; harvest wants drier weather.',
+    2:'Harvest. Rain delays harvest and can hurt grain quality.',
+    3:'Harvest. Wet weather slows fieldwork.',
+    4:'Harvest. Rain can still interrupt the remaining first-crop harvest.'
+  }},
+  {section:'Corn', origin:'Brazil (Safrinha)', plant:[1,2,3], harvest:[6,7,8], fill:[4,5], fillMark:'F', notes:{
+    1:'Planting. Safrinha follows soybean harvest; late soybeans delay corn sowing.',
+    2:'Planting. The crop needs to be in before the rains fade.',
+    3:'Planting. Late planting runs into the dry season.',
+    4:'Grain fill. The crop needs rain through April; a short rainy season cuts yield.',
+    5:'Grain fill. Dry-season drought and southern frost are the main risks.',
+    6:'Harvest. Dry weather helps combining.',
+    7:'Harvest. Rain delays harvest.',
+    8:'Harvest. Wet weather can still stall the remaining safrinha harvest.'
+  }},
+  {section:'Corn', origin:'Argentina', plant:[9,10,11,12], harvest:[3,4,5,6], fill:[1,2], fillMark:'F', notes:{
+    9:'Planting. Early corn needs moisture for germination.',
+    10:'Planting. Dry soils delay the stand.',
+    11:'Planting. Heat and dryness hurt emergence.',
+    12:'Planting. Late corn is still going in; December heat matters for early fields.',
+    1:'Pollination and grain fill. December-January heat and drought are the classic yield risk.',
+    2:'Grain fill. Drought during fill cuts kernel weight.',
+    3:'Harvest. Rain delays harvest.',
+    4:'Harvest. Wet weather slows fieldwork.',
+    5:'Harvest. Rain delays the remaining harvest.',
+    6:'Harvest. Wet weather can stall late harvest.'
+  }},
+  {section:'Corn', origin:'Ukraine', plant:[4,5], harvest:[9,10,11], fill:[7,8], fillMark:'F', notes:{
+    4:'Planting. Need a warm, moist seedbed.',
+    5:'Planting. Dry soils delay emergence.',
+    7:'Pollination. Heat and drought around silking cut kernel set.',
+    8:'Grain fill. Corn needs moisture; heat can cut kernel weight.',
+    9:'Harvest. Early frost and rain both threaten the start of harvest.',
+    10:'Harvest. Rain delays combining.',
+    11:'Harvest. Wet fields stall the remaining harvest.'
+  }},
+  {section:'Corn', origin:'European Union', plant:[4,5], harvest:[9,10], fill:[7,8], fillMark:'F', notes:{
+    4:'Planting. Need a warm, moist seedbed.',
+    5:'Planting. Cold wet soils slow emergence.',
+    7:'Pollination. Heat and drought around silking cut kernel set.',
+    8:'Grain fill. Corn needs moisture; heat can cut kernel weight.',
+    9:'Harvest. Rain delays harvest and raises moisture.',
+    10:'Harvest. Wet weather stalls the remaining harvest.'
+  }},
+  {section:'Soybeans', origin:'United States', plant:[4,5,6], harvest:[9,10,11], fill:[8], fillMark:'F', notes:{
+    4:'Planting. Need soil moisture for even emergence.',
+    5:'Planting. A dry or crusted seedbed causes uneven stands.',
+    6:'Planting. Late planting shortens the fill period.',
+    7:'Bloom and pod set. Heat and dryness can abort flowers and young pods.',
+    8:'Pod fill. Soybeans need moisture; drought from full pod through seed fill cuts yield.',
+    9:'Harvest and late fill. Dry weather helps dry-down; rain raises mould and harvest delay.',
+    10:'Harvest. Rain delays harvest and hurts quality.',
+    11:'Harvest. Wet fields stall the remaining harvest.'
+  }},
+  {section:'Soybeans', origin:'Brazil', plant:[9,10,11,12], harvest:[1,2,3,4], fill:[12,1,2], fillMark:'F', notes:{
+    9:'Planting. Need the onset of spring rains.',
+    10:'Planting. A delayed rainy season delays sowing and later safrinha corn.',
+    11:'Planting. Dry spells after sowing hurt establishment.',
+    12:'Planting and pod fill. Late sowing continues; early fields are filling and need rain.',
+    1:'Pod fill and harvest. Fill needs moisture; harvest wants drier weather to limit mould.',
+    2:'Pod fill and harvest. Rain during harvest delays combining and hurts quality.',
+    3:'Harvest. Wet weather slows fieldwork.',
+    4:'Harvest. Rain can still interrupt the remaining harvest.'
+  }},
+  {section:'Soybeans', origin:'Argentina', plant:[10,11,12], harvest:[3,4,5], fill:[2,3], fillMark:'F', notes:{
+    10:'Planting. Need moisture for germination.',
+    11:'Planting. Dry soils delay the stand.',
+    12:'Planting. Heat and dryness hurt late-planted soybeans.',
+    1:'Bloom and pod set. Heat and drought can abort flowers and pods.',
+    2:'Pod fill. Soybeans need moisture; drought during fill cuts seed size.',
+    3:'Pod fill and harvest. Fill still needs moisture; harvest wants dry weather.',
+    4:'Harvest. Rain delays harvest and raises quality loss.',
+    5:'Harvest. Wet weather stalls the remaining harvest.'
+  }},
+  {section:'Soybeans', origin:'Paraguay', plant:[9,10,11], harvest:[2,3,4], fill:[12,1], fillMark:'F', notes:{
+    9:'Planting. Need moisture for germination.',
+    10:'Planting. Dry soils delay the stand.',
+    11:'Planting. Heat and dryness hurt emergence.',
+    12:'Pod fill. Soybeans need moisture; drought during fill cuts yield.',
+    1:'Pod fill. Fill still needs rain; a dry January cuts seed size.',
+    2:'Harvest. Dry weather helps combining; rain raises mould.',
+    3:'Harvest. Rain delays harvest.',
+    4:'Harvest. Wet weather stalls the remaining harvest.'
+  }},
+  {section:'Canola', origin:'Canada', plant:[4,5,6], harvest:[8,9,10], fill:[7,8], fillMark:'F', notes:{
+    4:'Planting. Need moisture for emergence; frost can nip seedlings.',
+    5:'Planting. A dry seedbed delays the stand.',
+    6:'Planting and bolting. Heat starts to matter as the crop approaches flower.',
+    7:'Flowering. Heat and drought abort flowers and pods.',
+    8:'Seed fill and harvest. Moisture still matters for seed size; rain delays swathing.',
+    9:'Harvest. Frost and rain both threaten grade and combining.',
+    10:'Harvest. Wet or snowy weather stalls the remaining harvest.'
+  }},
+  {section:'Canola', origin:'Australia', plant:[4,5,6], harvest:[10,11,12], fill:[9,10], fillMark:'F', notes:{
+    4:'Planting. Need opening rains for germination.',
+    5:'Planting. A dry start delays sowing.',
+    6:'Planting. Late sowing runs into spring heat.',
+    8:'Flowering. Frost and heat can both cut pod set.',
+    9:'Flowering and seed fill. Frost and a dry finish cut yield.',
+    10:'Seed fill and harvest. Heat during fill shrinks seed; rain delays harvest.',
+    11:'Harvest. Rain at harvest stains seed and delays headers.',
+    12:'Harvest. Wet weather can still interrupt the remaining harvest.'
+  }},
+  {section:'Canola', origin:'European Union', plant:[8,9], harvest:[6,7], fill:[5,6], fillMark:'F', notes:{
+    8:'Planting. Need moisture for rapeseed establishment.',
+    9:'Planting. Dry soils delay emergence.',
+    12:'Winter. Hard frost with little snow can thin stands.',
+    1:'Winter. Watch winterkill after a mild spell and hard frost.',
+    4:'Flowering. A sharp freeze during flower can cut pod set.',
+    5:'Seed fill. Rain supports fill; heat shortens it.',
+    6:'Seed fill and harvest. Fill still needs moisture; rain at harvest hurts quality.',
+    7:'Harvest. Dry weather helps combining.'
+  }},
+  {section:'Canola', origin:'Ukraine', plant:[8,9], harvest:[6,7], fill:[5,6], fillMark:'F', notes:{
+    8:'Planting. Need moisture for rapeseed establishment.',
+    9:'Planting. Dry soils delay emergence.',
+    12:'Winter. Hard frost with little snow can thin stands.',
+    1:'Winter. Watch winterkill if snow cover is poor.',
+    4:'Flowering. A sharp freeze during flower can cut pod set.',
+    5:'Seed fill. Rain supports fill; heat shortens it.',
+    6:'Seed fill and harvest. Fill still needs moisture; rain at harvest hurts quality.',
+    7:'Harvest. Dry weather helps combining.'
+  }},
+  {section:'Cotton', origin:'United States', plant:[4,5,6], harvest:[9,10,11], fill:[8], fillMark:'F', notes:{
+    4:'Planting. Need a warm seedbed; cold soils slow emergence.',
+    5:'Planting. Excess rain delays planting.',
+    6:'Planting. Late planting raises the risk of a short season.',
+    7:'Bloom. Heat can shed squares; the crop still needs moisture.',
+    8:'Boll fill. Heat and drought cause boll shed; cotton still needs moisture.',
+    9:'Harvest. Rain on open bolls stains lint and delays picking.',
+    10:'Harvest. Wet weather hurts lint quality.',
+    11:'Harvest. Rain can still interrupt the remaining harvest.'
+  }},
+  {section:'Cotton', origin:'India', plant:[5,6,7], harvest:[11,12,1], fill:[9,10], fillMark:'F', notes:{
+    5:'Planting. Irrigated north India starts sowing; need moisture.',
+    6:'Planting. Monsoon onset drives rainfed sowing; a weak start delays the crop.',
+    7:'Planting. Late sowing raises pest and boll-development risk.',
+    8:'Square and bloom. Dry spells or waterlogging both cut fruiting.',
+    9:'Boll fill. The crop needs moisture; dry spells cause boll shed.',
+    10:'Boll fill. Late monsoon rain on opening bolls hurts lint quality.',
+    11:'Harvest. Dry sunny weather helps picking and lint quality.',
+    12:'Harvest. Rain on open cotton stains lint.',
+    1:'Harvest. Wet weather can still interrupt the remaining pickings.'
+  }},
+  {section:'Cotton', origin:'China', plant:[4,5], harvest:[9,10], fill:[7,8], fillMark:'F', notes:{
+    4:'Planting. Xinjiang sowing needs soil warmth under plastic mulch.',
+    5:'Planting. Cold or dry soils slow emergence.',
+    6:'Square. Heat and irrigation supply start to set the fruit load.',
+    7:'Boll fill. Heat and water stress cause boll shed.',
+    8:'Boll fill. Fill still needs water; extreme heat cuts boll set.',
+    9:'Harvest. Dry weather helps boll opening and machine picking.',
+    10:'Harvest. Rain or early frost hurts lint quality and picking.'
+  }},
+  {section:'Cotton', origin:'Brazil', plant:[12,1,2], harvest:[6,7,8], fill:[4,5], fillMark:'F', notes:{
+    12:'Planting. Need moisture for germination in Mato Grosso and Bahia.',
+    1:'Planting. Excess rain can delay sowing.',
+    2:'Planting. Late sowing runs into the dry season.',
+    3:'Square and bloom. The crop needs rain as fruiting starts.',
+    4:'Boll fill. Dry spells during fill cause boll shed.',
+    5:'Boll fill. Fill still needs moisture before the dry harvest season.',
+    6:'Harvest. Dry weather helps picking and lint quality.',
+    7:'Harvest. Rain on open bolls stains lint.',
+    8:'Harvest. Wet weather can still interrupt the remaining harvest.'
+  }},
+  {section:'Cotton', origin:'Pakistan', plant:[4,5,6], harvest:[10,11,12], fill:[8,9], fillMark:'F', notes:{
+    4:'Planting. Need a warm, moist seedbed.',
+    5:'Planting. Heat and canal supply matter for emergence.',
+    6:'Planting. Late sowing raises pest pressure.',
+    7:'Bloom. Monsoon rain and heat both affect fruiting.',
+    8:'Boll fill. The crop needs moisture; waterlogging or drought causes boll shed.',
+    9:'Boll fill. Late monsoon rain on opening bolls hurts lint quality.',
+    10:'Harvest. Dry weather helps picking.',
+    11:'Harvest. Rain stains lint.',
+    12:'Harvest. Wet weather can still interrupt the remaining pickings.'
+  }},
+  {section:'Cotton', origin:'Australia', plant:[10,11,12], harvest:[3,4,5], fill:[1,2], fillMark:'F', notes:{
+    10:'Planting. Need soil moisture or irrigation for germination.',
+    11:'Planting. Heat and water supply matter for the stand.',
+    12:'Planting. Late sowing shortens the season.',
+    1:'Boll fill. Heat and water stress cause boll shed.',
+    2:'Boll fill. Fill still needs water; extreme heat cuts yield.',
+    3:'Harvest. Dry weather helps picking and lint quality.',
+    4:'Harvest. Rain on open bolls stains lint.',
+    5:'Harvest. Wet weather can still interrupt the remaining harvest.'
+  }},
+  {section:'Cocoa', origin:"Cote d'Ivoire (Main Crop)", plant:[], harvest:[10,11,12,1], fill:[7,8,9], fillMark:'F', notes:{
+    7:'Pod fill. Steady rain supports main-crop pods; a dry spell raises cherelle wilt.',
+    8:'Pod fill. Pods need moisture; drought shrinks bean size.',
+    9:'Pod fill. Fill still needs rain ahead of the main harvest.',
+    10:'Harvest. Heavy rain spreads black pod and slows drying.',
+    11:'Harvest. Wet weather hurts fermentation and drying.',
+    12:'Harvest. Harmattan dryness helps drying but can stress trees.',
+    1:'Harvest. Dry harmattan weather helps drying; prolonged drought stresses trees.'
+  }},
+  {section:'Cocoa', origin:"Cote d'Ivoire (Mid Crop)", plant:[], harvest:[4,5,6,7], fill:[1,2,3], fillMark:'F', notes:{
+    1:'Pod fill. Mid-crop pods are filling; drought raises cherelle wilt.',
+    2:'Pod fill. Pods need moisture after the dry season.',
+    3:'Pod fill. The first rains support fill ahead of the mid-crop harvest.',
+    4:'Harvest. Heavy rain spreads black pod and slows drying.',
+    5:'Harvest. Wet weather hurts fermentation and drying.',
+    6:'Harvest. Rain delays drying.',
+    7:'Harvest. Wet weather can still interrupt the remaining mid-crop.'
+  }},
+  {section:'Cocoa', origin:'Ghana (Main Crop)', plant:[], harvest:[10,11,12,1], fill:[7,8,9], fillMark:'F', notes:{
+    7:'Pod fill. Steady rain supports main-crop pods; a dry spell raises cherelle wilt.',
+    8:'Pod fill. Pods need moisture; drought shrinks bean size.',
+    9:'Pod fill. Fill still needs rain ahead of the main harvest.',
+    10:'Harvest. Heavy rain spreads black pod and slows drying.',
+    11:'Harvest. Wet weather hurts fermentation and drying.',
+    12:'Harvest. Harmattan dryness helps drying but can stress trees.',
+    1:'Harvest. Dry harmattan weather helps drying; prolonged drought stresses trees.'
+  }},
+  {section:'Cocoa', origin:'Ecuador', plant:[], harvest:[3,4,5,10,11,12], fill:[1,2,8,9], fillMark:'F', notes:{
+    1:'Pod fill. Pods for the March-May harvest need moisture.',
+    2:'Pod fill. Fill still needs rain; drought shrinks beans.',
+    3:'Harvest. Heavy rain spreads disease and slows drying.',
+    4:'Harvest. Wet weather hurts fermentation and drying.',
+    5:'Harvest. Rain delays drying.',
+    8:'Pod fill. Pods for the October-December harvest need moisture.',
+    9:'Pod fill. Fill still needs rain ahead of the later harvest.',
+    10:'Harvest. Heavy rain spreads disease and slows drying.',
+    11:'Harvest. Wet weather hurts fermentation and drying.',
+    12:'Harvest. Rain delays drying of the remaining crop.'
+  }},
+  {section:'Coffee', origin:'Brazil (Arabica)', plant:[], harvest:[5,6,7,8,9], fill:[1,2,3], fillMark:'F', notes:{
+    1:'Cherry fill. Dry spells during bean filling mean smaller beans and lighter yield.',
+    2:'Cherry fill. Fill needs rain; a dry February cuts screen size.',
+    3:'Cherry fill. Moisture still matters as cherries finish filling.',
+    5:'Harvest. Rain during picking and drying hurts cup quality.',
+    6:'Harvest. Frost can damage trees and the following crop; rain hurts drying.',
+    7:'Harvest. Frost is the main tree risk; dry weather helps drying.',
+    8:'Harvest. Frost can still hit southern arabica; rain hurts quality.',
+    9:'Harvest and flowering. Rain hurts late drying; the first rains trigger bloom for next year.',
+    10:'Flowering. A poor bloom from drought or heat limits next year\'s crop.',
+    11:'Flowering and fruit set. Heat and dry gaps after bloom abort pinheads.'
+  }},
+  {section:'Coffee', origin:'Vietnam (Robusta)', plant:[], harvest:[10,11,12,1], fill:[6,7,8], fillMark:'F', notes:{
+    1:'Harvest and flowering. Rain can interrupt the remaining harvest; dry-season irrigation or the first showers trigger bloom.',
+    2:'Flowering. Water stress now, or heavy rain on open flowers, cuts fruit set.',
+    3:'Flowering and fruit set. Irrigation matters until the rains arrive.',
+    4:'Fruit set. Dry weather after bloom limits cherry set.',
+    6:'Cherry fill. Low rainfall during bean formation cuts yield.',
+    7:'Cherry fill. Cherries need moisture; drought shrinks beans.',
+    8:'Cherry fill. Fill still needs rain.',
+    9:'Maturation. Rain can start to interfere with ripening.',
+    10:'Harvest. Dry weather helps picking and drying.',
+    11:'Harvest. Rain delays drying and hurts quality.',
+    12:'Harvest. Wet weather stalls drying.'
+  }},
+  {section:'Coffee', origin:'Colombia (Main)', plant:[], harvest:[10,11,12], fill:[7,8,9], fillMark:'F', notes:{
+    7:'Cherry fill. Cherries need moisture; a dry spell cuts bean size.',
+    8:'Cherry fill. Fill still needs rain.',
+    9:'Cherry fill. Moisture matters as cherries finish filling.',
+    10:'Harvest. Heavy rain delays picking and drying and raises defects.',
+    11:'Harvest. Wet weather hurts drying and quality.',
+    12:'Harvest. Rain can still interrupt the remaining main harvest.'
+  }},
+  {section:'Coffee', origin:'Colombia (Mitaca)', plant:[], harvest:[4,5,6], fill:[1,2,3], fillMark:'F', notes:{
+    1:'Cherry fill. Mitaca cherries need moisture during fill.',
+    2:'Cherry fill. A dry spell cuts bean size.',
+    3:'Cherry fill. Fill still needs rain ahead of harvest.',
+    4:'Harvest. Heavy rain delays picking and drying.',
+    5:'Harvest. Wet weather hurts drying and quality.',
+    6:'Harvest. Rain can still interrupt the remaining mitaca harvest.'
+  }},
+  {section:'Coffee', origin:'Ethiopia', plant:[], harvest:[10,11,12,1], fill:[6,7,8], fillMark:'F', notes:{
+    2:'Flowering. Belg rains trigger bloom; a failed belg cuts fruit set.',
+    3:'Flowering. Rainfall timing matters for bloom and fruit set.',
+    4:'Fruit set. Dry gaps after bloom abort young cherries.',
+    6:'Cherry fill. Cherries need moisture during the main rains.',
+    7:'Cherry fill. Fill still needs rain; drought shrinks beans.',
+    8:'Cherry fill. Moisture matters as cherries finish filling.',
+    10:'Harvest. Dry weather helps picking and drying.',
+    11:'Harvest. Rain delays drying and hurts quality.',
+    12:'Harvest. Wet weather stalls drying.',
+    1:'Harvest. Rain can still interrupt the remaining harvest.'
+  }},
+  {section:'Sugar', origin:'Brazil (Center-South)', plant:[], harvest:[4,5,6,7,8,9,10,11], fill:[1,2,3], fillMark:'S', notes:{
+    1:'Grand growth. Cane needs rain to build tonnage in the wet season.',
+    2:'Grand growth. Drought now cuts cane yield.',
+    3:'Grand growth. Moisture still drives stalk growth before harvest.',
+    4:'Harvest. Rain delays crush and can dilute sucrose.',
+    5:'Harvest. Wet weather cuts ATR and mill days.',
+    6:'Harvest. Dry cooler weather helps sucrose; rain delays crush.',
+    7:'Harvest. Rain delays crush and lowers sugar content.',
+    8:'Harvest. Wet weather cuts ATR.',
+    9:'Harvest. Rain delays fieldwork.',
+    10:'Harvest. Wet weather can leave cane standing.',
+    11:'Harvest. Rain at the end of crush delays the remaining cane.'
+  }},
+  {section:'Sugar', origin:'India', plant:[], harvest:[10,11,12,1,2,3,4], fill:[7,8,9], fillMark:'S', notes:{
+    7:'Grand growth. Monsoon rain drives cane growth; a weak monsoon cuts yield.',
+    8:'Grand growth. Cane needs moisture; waterlogging also hurts.',
+    9:'Grand growth. Late monsoon rain still supports tonnage.',
+    10:'Harvest. Rain delays crushing and lowers recovery.',
+    11:'Harvest. Wet weather stalls mills.',
+    12:'Harvest. Dry cooler weather helps recovery.',
+    1:'Harvest. Rain can delay crushing.',
+    2:'Harvest. Dry weather helps recovery.',
+    3:'Harvest. Heat can start to dry cane if irrigation is short.',
+    4:'Harvest. Heat and dryness at the end of crush can cut recovery.'
+  }},
+  {section:'Sugar', origin:'Thailand', plant:[], harvest:[11,12,1,2,3,4], fill:[7,8,9], fillMark:'S', notes:{
+    7:'Grand growth. Rainy-season moisture drives cane growth.',
+    8:'Grand growth. Drought now cuts cane yield.',
+    9:'Grand growth. Moisture still supports tonnage before the dry harvest.',
+    11:'Harvest. Rain delays crushing and lowers CCS.',
+    12:'Harvest. Dry weather helps recovery.',
+    1:'Harvest. Rain can delay crushing.',
+    2:'Harvest. Dry weather helps recovery.',
+    3:'Harvest. Heat can dry cane if rain is short.',
+    4:'Harvest. Late rain or heat can still affect the remaining crush.'
+  }},
+  {section:'Sugar', origin:'Australia', plant:[], harvest:[6,7,8,9,10,11,12], fill:[1,2,3], fillMark:'S', notes:{
+    1:'Grand growth. Wet-season rain drives cane growth.',
+    2:'Grand growth. Cyclones and flooding can lodge cane; drought cuts yield.',
+    3:'Grand growth. Moisture still supports tonnage before harvest.',
+    6:'Harvest. Rain delays crushing and lowers CCS.',
+    7:'Harvest. Wet weather stalls mills.',
+    8:'Harvest. Rain delays crush.',
+    9:'Harvest. Dry weather helps recovery.',
+    10:'Harvest. Rain can delay crushing.',
+    11:'Harvest. Wet weather at the end of crush hurts CCS.',
+    12:'Harvest. Rain can still interrupt the remaining crush.'
+  }},
 ];
+// Extra hover lines only: top regions, established thresholds, and crop-to-crop delays.
+const CROP_CALENDAR_WATCH = {
+  'Wheat|United States (Winter)': {regions:'Kansas and Oklahoma', heat:{months:[5,6], text:'Heat above about 30°C during fill cuts kernel weight.'}, extra:{months:[12,1,2], text:'Winterkill risk rises if crown soil falls near -13°C with little snow.'}},
+  'Wheat|United States (Spring)': {regions:'North Dakota and Montana', heat:{months:[7,8], text:'Heat above about 30°C during fill cuts kernel weight.'}},
+  'Wheat|Canada': {regions:'Saskatchewan and Alberta', heat:{months:[7,8], text:'Heat above about 30°C during fill cuts kernel weight.'}},
+  'Wheat|European Union': {regions:'France and Germany', heat:{months:[5,6], text:'Heat above about 30°C during fill cuts kernel weight.'}},
+  'Wheat|Russia': {regions:'southern Russia and the Volga', heat:{months:[6,7,8], text:'Heat above about 30°C during fill cuts kernel weight.'}},
+  'Wheat|Ukraine': {regions:'southern and central Ukraine', heat:{months:[5,6], text:'Heat above about 30°C during fill cuts kernel weight.'}},
+  'Wheat|Australia': {regions:'Western Australia and New South Wales', heat:{months:[9,10], text:'Heat above about 30°C during fill cuts kernel weight.'}},
+  'Wheat|Argentina': {regions:'Buenos Aires and Cordoba', heat:{months:[10,11], text:'Heat above about 30°C during fill cuts kernel weight.'}, delay:{months:[11,12,1], text:'A late wheat harvest delays soybean planting.'}},
+  'Corn|United States': {regions:'Iowa and Illinois', heat:{months:[7], text:'Heat above about 35°C at pollination can hurt kernel set, especially if dry.'}},
+  'Corn|Brazil (1st crop)': {regions:'Rio Grande do Sul and Minas Gerais', heat:{months:[12], text:'Heat above about 35°C at pollination can hurt kernel set, especially if dry.'}},
+  'Corn|Brazil (Safrinha)': {regions:'Mato Grosso and Parana', delay:{months:[1,2,3], text:'Late soybean harvest delays safrinha sowing into the dry season.'}},
+  'Corn|Argentina': {regions:'Cordoba and Buenos Aires', heat:{months:[1], text:'Heat above about 35°C at pollination can hurt kernel set, especially if dry.'}},
+  'Corn|Ukraine': {regions:'central Ukraine', heat:{months:[7], text:'Heat above about 35°C at pollination can hurt kernel set, especially if dry.'}},
+  'Corn|European Union': {regions:'France and Romania', heat:{months:[7], text:'Heat above about 35°C at pollination can hurt kernel set, especially if dry.'}},
+  'Soybeans|United States': {regions:'Illinois and Iowa', heat:{months:[7], text:'Heat above about 35°C can cut pod set.'}},
+  'Soybeans|Brazil': {regions:'Mato Grosso and Parana', delay:{months:[9,10,11,12,1,2], text:'Late soybean planting or harvest delays safrinha corn.'}},
+  'Soybeans|Argentina': {regions:'Buenos Aires and Cordoba'},
+  'Soybeans|Paraguay': {regions:'Alto Parana and Itapua'},
+  'Canola|Canada': {regions:'Saskatchewan and Alberta', heat:{months:[7], text:'Heat above about 30°C during flowering cuts pod set.'}},
+  'Canola|Australia': {regions:'Western Australia and New South Wales', heat:{months:[8,9], text:'Heat above about 30°C during flowering cuts pod set.'}},
+  'Canola|European Union': {regions:'France and Germany', heat:{months:[4,5], text:'Heat above about 30°C during flowering cuts pod set.'}},
+  'Canola|Ukraine': {regions:'central Ukraine', heat:{months:[4,5], text:'Heat above about 30°C during flowering cuts pod set.'}},
+  'Cotton|United States': {regions:'Texas and Georgia', heat:{months:[7,8], text:'Heat above about 35°C during bloom and boll fill raises boll shed.'}},
+  'Cotton|India': {regions:'Gujarat and Maharashtra', heat:{months:[8,9], text:'Heat above about 35°C during bloom and boll fill raises boll shed.'}},
+  'Cotton|China': {regions:'Xinjiang', heat:{months:[7,8], text:'Heat above about 35°C during bloom and boll fill raises boll shed.'}},
+  'Cotton|Brazil': {regions:'Mato Grosso and Bahia', heat:{months:[3,4,5], text:'Heat above about 35°C during bloom and boll fill raises boll shed.'}},
+  'Cotton|Pakistan': {regions:'Punjab and Sindh', heat:{months:[7,8,9], text:'Heat above about 35°C during bloom and boll fill raises boll shed.'}},
+  'Cotton|Australia': {regions:'New South Wales and Queensland', heat:{months:[1,2], text:'Heat above about 35°C during bloom and boll fill raises boll shed.'}},
+  'Cocoa|Cote d\'Ivoire (Main Crop)': {regions:'western and southern Cote d\'Ivoire'},
+  'Cocoa|Cote d\'Ivoire (Mid Crop)': {regions:'western and southern Cote d\'Ivoire'},
+  'Cocoa|Ghana (Main Crop)': {regions:'Western and Ashanti'},
+  'Cocoa|Ecuador': {regions:'Los Rios and Guayas'},
+  'Coffee|Brazil (Arabica)': {regions:'Minas Gerais and Sao Paulo', extra:{months:[6,7,8], text:'Frost near 0°C can damage trees and the following crop.'}},
+  'Coffee|Vietnam (Robusta)': {regions:'Dak Lak and Lam Dong'},
+  'Coffee|Colombia (Main)': {regions:'Huila and Antioquia'},
+  'Coffee|Colombia (Mitaca)': {regions:'Huila and Antioquia'},
+  'Coffee|Ethiopia': {regions:'Oromia and Sidama'},
+  'Sugar|Brazil (Center-South)': {regions:'Sao Paulo and Goias'},
+  'Sugar|India': {regions:'Uttar Pradesh and Maharashtra'},
+  'Sugar|Thailand': {regions:'the Northeast and Kanchanaburi'},
+  'Sugar|Australia': {regions:'Queensland'}
+};
 const CAL_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
 function escHtml(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -3791,15 +4231,7 @@ function buildCropCalendarTable(onlySection, products){
       }
       html += `<tr><td>${row.origin}</td>`;
       for(let m=1; m<=12; m++){
-        const isPlant = row.plant.includes(m);
-        const isHarvest = row.harvest.includes(m);
-        const isCur = m===curMonth;
-        let bg = 'transparent', label = '';
-        if(isPlant && isHarvest){ bg = 'linear-gradient(135deg, rgba(46,143,82,.35) 50%, rgba(230,180,20,.4) 50%)'; label = 'P/H'; }
-        else if(isPlant){ bg = 'rgba(46,143,82,.30)'; label = 'P'; }
-        else if(isHarvest){ bg = 'rgba(230,180,20,.40)'; label = 'H'; }
-        const curCls = isCur ? ' cal-cur-month' : '';
-        html += `<td class="${curCls}" style="background:${bg};color:var(--text);font-weight:700">${label}</td>`;
+        html += cropCalendarCellHtml(row, m, curMonth);
       }
       html += `</tr>`;
     });
@@ -3809,6 +4241,109 @@ function buildCropCalendarTable(onlySection, products){
   html += `</tbody></table>`;
   return html;
 }
+function cropCalendarWatch(row){
+  return CROP_CALENDAR_WATCH[row.section+'|'+row.origin] || {};
+}
+function cropCalendarNote(row, month){
+  if(!row || !row.notes) return '';
+  return row.notes[month] || row.notes[String(month)] || '';
+}
+function cropCalendarTip(row, month){
+  const note = cropCalendarNote(row, month);
+  if(!note) return '';
+  const lines = [note];
+  const watch = cropCalendarWatch(row);
+  if(watch.regions) lines.push('Watch '+watch.regions+'.');
+  ['heat','extra','delay'].forEach(key=>{
+    const item = watch[key];
+    if(item && (item.months||[]).includes(month) && item.text) lines.push(item.text);
+  });
+  return lines.join('\n');
+}
+function cropCalendarCellHtml(row, month, curMonth){
+  const isPlant = (row.plant||[]).includes(month);
+  const isHarvest = (row.harvest||[]).includes(month);
+  const isFill = (row.fill||[]).includes(month);
+  const isCur = month===curMonth;
+  let bg = 'transparent', label = '';
+  if(isPlant && isHarvest){ bg = 'linear-gradient(135deg, rgba(46,143,82,.35) 50%, rgba(230,180,20,.4) 50%)'; label = 'P/H'; }
+  else if(isPlant){ bg = 'rgba(46,143,82,.30)'; label = 'P'; }
+  else if(isHarvest){ bg = 'rgba(230,180,20,.40)'; label = 'H'; }
+  else if(isFill){ label = row.fillMark || 'F'; }
+  const classes = [];
+  if(isCur) classes.push('cal-cur-month');
+  if(isFill && !isPlant && !isHarvest) classes.push('cal-fill');
+  if(isFill && (isPlant || isHarvest)) classes.push('cal-fill-overlap');
+  const tip = cropCalendarTip(row, month);
+  const tipAttr = tip ? ` data-cal-tip="${escAttr(tip)}" tabindex="0"` : '';
+  const style = (isFill && !isPlant && !isHarvest)
+    ? 'color:var(--text);font-weight:700'
+    : `background:${bg};color:var(--text);font-weight:700`;
+  return `<td class="${classes.join(' ')}" style="${style}"${tipAttr}>${label}</td>`;
+}
+let calTipEl = null;
+let calTipCell = null;
+let calTipFromTap = false;
+function hideCalTip(){
+  if(calTipEl){ calTipEl.remove(); calTipEl = null; }
+  calTipCell = null;
+  calTipFromTap = false;
+}
+function showCalTip(cell){
+  const text = cell && cell.getAttribute('data-cal-tip');
+  if(!text){ hideCalTip(); return; }
+  if(calTipCell===cell && calTipEl) return;
+  hideCalTip();
+  calTipEl = document.createElement('div');
+  calTipEl.className = 'cal-tip';
+  calTipEl.setAttribute('role', 'tooltip');
+  calTipEl.textContent = text;
+  document.body.appendChild(calTipEl);
+  const box = cell.getBoundingClientRect();
+  const tip = calTipEl.getBoundingClientRect();
+  let left = Math.min(Math.max(8, box.left), window.innerWidth - tip.width - 8);
+  let top = box.bottom + 6;
+  if(top + tip.height > window.innerHeight - 8) top = Math.max(8, box.top - tip.height - 6);
+  calTipEl.style.left = left + 'px';
+  calTipEl.style.top = top + 'px';
+  calTipCell = cell;
+}
+function showCalTipFromTap(cell){
+  showCalTip(cell);
+  calTipFromTap = true;
+}
+function wireCropCalendarTips(){
+  if(wireCropCalendarTips.done) return;
+  wireCropCalendarTips.done = true;
+  document.addEventListener('mouseover', event=>{
+    const cell = event.target.closest && event.target.closest('td[data-cal-tip]');
+    if(cell) showCalTip(cell);
+  });
+  document.addEventListener('mouseout', event=>{
+    const cell = event.target.closest && event.target.closest('td[data-cal-tip]');
+    if(!cell) return;
+    const next = event.relatedTarget && event.relatedTarget.closest && event.relatedTarget.closest('td[data-cal-tip]');
+    if(next===cell) return;
+    hideCalTip();
+  });
+  document.addEventListener('focusin', event=>{
+    const cell = event.target.closest && event.target.closest('td[data-cal-tip]');
+    if(cell) showCalTip(cell);
+  });
+  document.addEventListener('focusout', event=>{
+    const cell = event.target.closest && event.target.closest('td[data-cal-tip]');
+    if(cell) hideCalTip();
+  });
+  document.addEventListener('click', event=>{
+    const cell = event.target.closest && event.target.closest('td[data-cal-tip]');
+    if(!cell){ hideCalTip(); return; }
+    if(calTipFromTap && calTipCell===cell && calTipEl) hideCalTip();
+    else showCalTipFromTap(cell);
+  });
+  document.addEventListener('scroll', hideCalTip, true);
+  window.addEventListener('resize', hideCalTip);
+}
+wireCropCalendarTips();
 
 function renderSummary(){
   const root = document.getElementById('summary-root');
