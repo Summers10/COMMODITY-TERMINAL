@@ -703,62 +703,6 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert page.locator("#spreads-print").count() == 0
             assert page.locator("#spreads-page .print-toggle").count() == 0
             assert "print view" not in page.locator("#spreads-page").inner_text().lower()
-            page.set_viewport_size({"width": 390, "height": 844})
-            page.wait_for_timeout(400)
-            phone_headers = page.locator("#spreads-root table.spreads-table thead th").evaluate_all("""els => els.map(el => {
-              const clone = el.cloneNode(true);
-              clone.querySelectorAll('.prov-card, .prov-i').forEach(node => node.remove());
-              return clone.textContent.trim();
-            })""")
-            assert phone_headers == ["Spread", "Value", "Day", "Week", "Full carry", "% carry", "Per month"]
-            assert page.evaluate("() => document.documentElement.scrollWidth") <= 391
-            phone_chips = page.evaluate("""() => {
-              const bar = document.getElementById('spreads-toggle');
-              const buttons = [...bar.querySelectorAll('.tbtn')];
-              const top = buttons[0].getBoundingClientRect().top;
-              return {
-                count: buttons.length,
-                wrap: getComputedStyle(bar).flexWrap,
-                rows: buttons.some(btn => Math.abs(btn.getBoundingClientRect().top - top) > 2),
-                scroll: bar.scrollWidth > bar.clientWidth + 2
-              };
-            }""")
-            assert phone_chips["count"] == 20
-            assert phone_chips["wrap"] == "wrap"
-            assert phone_chips["rows"] is True
-            assert phone_chips["scroll"] is False
-            page.wait_for_timeout(700)
-            label_h = page.locator("#spreads-root .curve-y").first.bounding_box()["height"]
-            axis_w = page.locator("#spreads-root .curve-axis").bounding_box()["width"]
-            assert 10 <= label_h <= 12.5
-            assert 10 <= axis_w <= 12.5
-            x_boxes = page.locator("#spreads-root .curve-x").evaluate_all("els => els.map(el => { const r = el.getBoundingClientRect(); return {left: r.left, right: r.right}; })")
-            assert all(x_boxes[i]["left"] >= x_boxes[i-1]["right"] - 1 for i in range(1, len(x_boxes)))
-            assert page.locator("#spreads-root .spreads-curve svg").get_attribute("data-compact") == "1"
-            assert page.locator("#spreads-root .spreads-curve svg").get_attribute("viewBox") == "0 0 390 280"
-            phone_curve = page.locator("#spreads-root .spreads-curve").bounding_box()
-            assert 255 <= phone_curve["height"] <= 280
-            assert page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").count() == 7
-            phone_table = page.locator("#spreads-root table.spreads-table").bounding_box()
-            phone_curve_box = page.locator("#spreads-root .spreads-curve").bounding_box()
-            assert phone_curve_box["y"] > phone_table["y"] + phone_table["height"] - 2
-            assert phone_curve_box["width"] <= 390
-            assert page.locator("#spreads-root .phone-scroll").count() == 0
-            assert page.locator("#spreads-root table.spreads-table").evaluate("el => !el.classList.contains('phone-wide')")
-            last = page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").last.bounding_box()
-            assert last["x"] + last["width"] <= 391
-            page.locator('#spreads-toggle .tbtn[data-m="sugar"]').click()
-            page.wait_for_timeout(300)
-            phone_sugar = page.locator("#spreads-root table.spreads-table thead th").evaluate_all("""els => els.map(el => {
-              const clone = el.cloneNode(true);
-              clone.querySelectorAll('.prov-card, .prov-i').forEach(node => node.remove());
-              return clone.textContent.trim();
-            })""")
-            assert phone_sugar == ["Spread", "Value", "Day", "Week", "Per month"]
-            assert page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").count() == 5
-            assert page.evaluate("() => document.documentElement.scrollWidth") <= 391
-            page.set_viewport_size({"width": 1280, "height": 900})
-            page.wait_for_timeout(400)
             heights = {}
             for market_id in ("canola", "oats", "corn", "soybeans", "chicago_wheat", "kc_wheat", "minneapolis_wheat", "soybean_meal", "soybean_oil", "sugar", "cotton", "coffee", "cocoa", "wti", "natural_gas", "rbob", "ulsd", "live_cattle", "lean_hogs", "feeder_cattle"):
                 page.locator(f'#spreads-toggle .tbtn[data-m="{market_id}"]').click()

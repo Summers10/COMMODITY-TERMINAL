@@ -225,21 +225,6 @@ def test_fundamentals_spreads_toggle_mapping_limit_and_disabled():
                 hog_rows = _panel(page)["rows"]
                 expected_hogs = page.evaluate("() => SPREADS.markets.lean_hogs.spreads.filter(r => r.kind==='calendar').slice(0,2).map(r => r.id)")
                 assert hog_rows == expected_hogs
-
-                page.set_viewport_size({"width": 390, "height": 844})
-                _open_spreads(page, "Canola")
-                page.wait_for_timeout(400)
-                phone = _panel(page)
-                assert phone["cols"] == 7
-                assert phone["scroll"] <= 391
-                assert phone["headers"] == ["Spread", "Value", "Day", "Week", "Full carry", "% carry", "Per month"]
-                table = page.locator('.cal-cot-view[data-view="spreads"] table.spreads-table')
-                assert table.evaluate("el => !el.classList.contains('phone-wide')")
-                assert page.locator('.cal-cot-view[data-view="spreads"] .phone-scroll').count() == 0
-                first = table.locator("thead th").first.bounding_box()
-                assert first["x"] >= 0
-                last = page.locator('.cal-cot-view[data-view="spreads"] tr.spreads-row').first.locator("td").last.bounding_box()
-                assert last["x"] + last["width"] <= 391
             finally:
                 browser.close()
     finally:

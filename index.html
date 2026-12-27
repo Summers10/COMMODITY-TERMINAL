@@ -3001,7 +3001,6 @@ function renderCftcChart(target){
 
   // Print view draws this 1300-wide SVG at 820px, so 11px labels land near 7px. Scale them by 1300/820
   // and match the 13px print table, with darker heavier type and wider side margins so they are not clipped.
-  const printPhone = printPlain && window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
   const W = 1300, H = chartH;
   const M = printPlain ? {l:96, r:214, t:18, b:44} : {l:64, r:118, t:12, b:32};
   const axisFs = printPlain ? 21 : 11;
@@ -3045,7 +3044,7 @@ function renderCftcChart(target){
   // net position line
   svg += `<polyline fill="none" points="${pts.map((p, i)=>cx(i).toFixed(1) + ',' + y(p[kN]).toFixed(1)).join(' ')}" style="stroke:var(--amber);stroke-width:2;stroke-linejoin:round"/>`;
   // x axis: a label every few months
-  const every = printPhone ? 3 : (chartYears <= 1 ? 1 : chartYears <= 2 ? 3 : chartYears <= 5 ? 6 : 12);
+  const every = chartYears <= 1 ? 1 : chartYears <= 2 ? 3 : chartYears <= 5 ? 6 : 12;
   let lastMi = -1;
   pts.forEach((p, i)=>{
     const d = new Date(p.date + 'T00:00:00Z'), mi = d.getUTCFullYear() * 12 + d.getUTCMonth();
@@ -3098,7 +3097,6 @@ function renderCftcChangeChart(box, headerHtml, full, cutIso, idx, list, chartYe
   let mx = 0; pts.forEach(p=>{ mx = Math.max(mx, Math.abs(p.chg)); });
   mx = (mx || 1) * 1.1;
   const printPlain = cftcPrint && !box._cot;
-  const printPhone = printPlain && window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
   const W = 1300, H = chartH || 420;
   const M = printPlain ? {l:96, r:16, t:18, b:44} : {l:64, r:16, t:12, b:32};
   const axisStyle = printPlain ? 'fill:var(--text);font-size:21px;font-weight:700' : 'fill:var(--text3);font-size:11px';
@@ -3115,7 +3113,7 @@ function renderCftcChangeChart(box, headerHtml, full, cutIso, idx, list, chartYe
     svg += `<rect x="${(cx(i) - bw / 2).toFixed(2)}" y="${top.toFixed(2)}" width="${bw.toFixed(2)}" height="${h.toFixed(2)}" fill="${p.chg >= 0 ? '#2e8f52' : '#c0392b'}" fill-opacity=".62"/>`;
   });
   svg += `<line x1="${M.l}" x2="${M.l + plotW}" y1="${y(0)}" y2="${y(0)}" style="stroke:var(--text3);stroke-width:1"/>`;
-  const every = printPhone ? 3 : ((chartYears||cftcChartYears) <= 1 ? 1 : (chartYears||cftcChartYears) <= 2 ? 3 : (chartYears||cftcChartYears) <= 5 ? 6 : 12);
+  const every = (chartYears||cftcChartYears) <= 1 ? 1 : (chartYears||cftcChartYears) <= 2 ? 3 : (chartYears||cftcChartYears) <= 5 ? 6 : 12;
   let lastMi = -1;
   pts.forEach((p, i)=>{
     const d = new Date(p.date + 'T00:00:00Z'), mi = d.getUTCFullYear() * 12 + d.getUTCMonth();
@@ -4297,11 +4295,9 @@ function cropCalendarCellHtml(row, month, curMonth){
 }
 let calTipEl = null;
 let calTipCell = null;
-let calTipFromTap = false;
 function hideCalTip(){
   if(calTipEl){ calTipEl.remove(); calTipEl = null; }
   calTipCell = null;
-  calTipFromTap = false;
 }
 function showCalTip(cell){
   const text = cell && cell.getAttribute('data-cal-tip');
@@ -4321,10 +4317,6 @@ function showCalTip(cell){
   calTipEl.style.left = left + 'px';
   calTipEl.style.top = top + 'px';
   calTipCell = cell;
-}
-function showCalTipFromTap(cell){
-  showCalTip(cell);
-  calTipFromTap = true;
 }
 function wireCropCalendarTips(){
   if(wireCropCalendarTips.done) return;
@@ -4347,12 +4339,6 @@ function wireCropCalendarTips(){
   document.addEventListener('focusout', event=>{
     const cell = event.target.closest && event.target.closest('td[data-cal-tip]');
     if(cell) hideCalTip();
-  });
-  document.addEventListener('click', event=>{
-    const cell = event.target.closest && event.target.closest('td[data-cal-tip]');
-    if(!cell){ hideCalTip(); return; }
-    if(calTipFromTap && calTipCell===cell && calTipEl) hideCalTip();
-    else showCalTipFromTap(cell);
   });
   document.addEventListener('scroll', hideCalTip, true);
   window.addEventListener('resize', hideCalTip);
@@ -5052,7 +5038,6 @@ function renderMealInto(root){
 <script src="js/energy.js"></script>
 <script src="js/cattle.js"></script>
 <script src="js/spreads.js"></script>
-<script src="phone.js"></script>
 <script>
 function openPage(page, comm){
   if(page==='exports') page = 'usda';
@@ -5115,6 +5100,5 @@ tr.xsub td{font-weight:500;color:var(--text2)}
 tr.xsub td:first-child{padding-left:16px;font-weight:500}
 #origin-toggle{margin:8px 0 10px}
 </style>
-<link rel="stylesheet" href="phone.css">
 </body>
 </html>

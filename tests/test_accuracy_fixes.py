@@ -341,7 +341,7 @@ def test_world_ex_china_sheet_prints_open_economy_totals():
         httpd.shutdown()
 
 
-def test_cftc_chg_header_on_desktop_phone_and_print():
+def test_cftc_chg_header_on_desktop_and_print():
     pytest.importorskip("playwright")
     from playwright.sync_api import sync_playwright
 
@@ -350,18 +350,16 @@ def test_cftc_chg_header_on_desktop_phone_and_print():
         with sync_playwright() as playwright:
             browser = _launch(playwright)
             try:
-                for width in (1280, 390):
-                    page = browser.new_page(viewport={"width": width, "height": 900})
-                    page.add_init_script("sessionStorage.setItem('pw-ok','1')")
-                    page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
-                    page.locator("button.page-tab[data-page=cftc]").click()
-                    page.wait_for_selector("#cftc-root table.cftc-table")
-                    headers = page.evaluate(
-                        """() => [...document.querySelectorAll('#cftc-root table.cftc-table thead th')].map(th => th.textContent.trim())"""
-                    )
-                    assert "Chg" in headers
-                    assert "Wk" not in headers
-                    page.close()
+                page = browser.new_page(viewport={"width": 1280, "height": 900})
+                page.add_init_script("sessionStorage.setItem('pw-ok','1')")
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
+                page.locator("button.page-tab[data-page=cftc]").click()
+                page.wait_for_selector("#cftc-root table.cftc-table")
+                headers = page.evaluate(
+                    """() => [...document.querySelectorAll('#cftc-root table.cftc-table thead th')].map(th => th.textContent.trim())"""
+                )
+                assert "Chg" in headers
+                assert "Wk" not in headers
                 page = browser.new_page(viewport={"width": 1280, "height": 900})
                 page.add_init_script("sessionStorage.setItem('pw-ok','1')")
                 page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
