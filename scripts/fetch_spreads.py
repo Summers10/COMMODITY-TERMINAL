@@ -42,6 +42,7 @@ from spreads_lib import (  # noqa: E402
     spread_id,
     round_or_none,
     spread_value,
+    snapshot_is_session,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -157,9 +158,10 @@ def build_spreads(market, contracts, field, history, history_source, storage, in
     pairs = [("calendar", near, far) for near, far in consecutive_pairs(priced)]
     pairs += [("main", near, far) for near, far in main_pairs(priced, market["new_crop_month"])]
     dates = sorted({day for series in history.values() for day in series})
-    latest_hist = dates[-1] if dates else None
-    day_ago = prior_session(dates, latest_hist, 1) if latest_hist else None
-    week_ago = prior_session(dates, latest_hist, 7) if latest_hist else None
+    session_dates = [day for day in dates if snapshot_is_session(market["id"], day)]
+    latest_hist = session_dates[-1] if session_dates else None
+    day_ago = prior_session(session_dates, latest_hist, 1) if latest_hist else None
+    week_ago = prior_session(session_dates, latest_hist, 7) if latest_hist else None
     rows = []
     for kind, near, far in pairs:
         near_px = near.get("price")
@@ -192,6 +194,10 @@ def build_spreads(market, contracts, field, history, history_source, storage, in
             "value": round_or_none(value),
             "day_change": round_or_none(day_chg),
             "week_change": round_or_none(week_chg),
+            "day_change_from": day_ago if day_chg is not None else None,
+            "day_change_to": latest_hist if day_chg is not None else None,
+            "week_change_from": week_ago if week_chg is not None else None,
+            "week_change_to": latest_hist if week_chg is not None else None,
             "change_source": change_source,
             "days": days,
             "start_date": start.isoformat() if start else None,

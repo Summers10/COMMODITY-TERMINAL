@@ -35,6 +35,17 @@ MARKET_CALENDAR = {
     "soybean_meal": CBOT,
     "soybean_oil": CBOT,
     "oats": CBOT,
+    "sugar": CBOT,
+    "cotton": CBOT,
+    "coffee": CBOT,
+    "cocoa": CBOT,
+    "wti": CBOT,
+    "natural_gas": CBOT,
+    "rbob": CBOT,
+    "ulsd": CBOT,
+    "live_cattle": CBOT,
+    "lean_hogs": CBOT,
+    "feeder_cattle": CBOT,
 }
 
 # Canola closures copied from the ICE Futures U.S. holiday notices.
@@ -242,6 +253,18 @@ def is_business_day(day, calendar):
     if day.weekday() >= 5:
         return False
     return day not in holidays_for(calendar, day.year)
+
+
+def snapshot_is_session(market_id, day):
+    """True when the snapshot date is a trading day for that market."""
+    if isinstance(day, str):
+        day = date.fromisoformat(day)
+    if day.weekday() >= 5:
+        return False
+    calendar = MARKET_CALENDAR.get(market_id)
+    if not calendar:
+        return True
+    return is_business_day(day, calendar)
 
 
 def first_delivery_day(market_id, year, month):

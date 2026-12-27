@@ -62,6 +62,14 @@ function spreadsChgClass(v){
   if(v===null || v===undefined || isNaN(v) || Number(v)===0) return '';
   return Number(v)>0 ? 'up' : 'dn';
 }
+function spreadsChangeTip(row, kind){
+  const value = kind==='week' ? row.week_change : row.day_change;
+  if(value===null || value===undefined || isNaN(value)) return 'Not available';
+  const start = kind==='week' ? row.week_change_from : row.day_change_from;
+  const end = kind==='week' ? row.week_change_to : row.day_change_to;
+  if(start && end) return 'Change from '+spreadsDay(start)+' to '+spreadsDay(end)+'.';
+  return row.change_source || 'Not available';
+}
 function carryMeasure(row){
   if(row && row.carry_pct!=null && !isNaN(row.carry_pct)) return Number(row.carry_pct);
   if(row && row.pct_carry!=null && !isNaN(row.pct_carry)) return -Number(row.pct_carry);
@@ -176,8 +184,8 @@ function spreadTable(market, kind, title, limit){
       html += `<td>${spreadLabel}</td>`;
       html += `<td class="latest">${valueLabel}</td>`;
     }
-    html += `<td title="${escAttr(row.day_change==null?'Not available':(row.change_source||''))}">${spreadsChg(row.day_change, digits)}</td>`;
-    html += `<td title="${escAttr(row.week_change==null?'Not available':(row.change_source||''))}">${spreadsChg(row.week_change, digits)}</td>`;
+    html += `<td title="${escAttr(spreadsChangeTip(row, 'day'))}">${spreadsChg(row.day_change, digits)}</td>`;
+    html += `<td title="${escAttr(spreadsChangeTip(row, 'week'))}">${spreadsChg(row.week_change, digits)}</td>`;
     if(carry){
       html += `<td>${row.full_carry==null?na():spreadsNum(-Math.abs(Number(row.full_carry)))}</td>`;
       const carryPct = carryMeasure(row);
