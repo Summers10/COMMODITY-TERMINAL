@@ -44,12 +44,48 @@ def test_export_sales_trusts_the_digicert_intermediate():
     assert "DigiCert Global G2 TLS RSA SHA256 2020 CA1" in str(export_ssl_context().get_ca_certs())
 
 
+def _pages_stage_commands():
+    text = (WF / "pages.yml").read_text()
+    stage = text.split("name: Stage site", 1)[1].split("\n      - ", 1)[0]
+    return [line.strip() for line in stage.splitlines() if line.strip().startswith(("cp ", "mkdir "))]
+
+
+def _pages_copy_sources(command):
+    parts = command.split()
+    args = [part for part in parts[1:] if not part.startswith("-")]
+    sources = []
+    for src in args[:-1]:
+        if src.endswith("/."):
+            src = src[:-2]
+        sources.append(src)
+    return sources
+
+
 def test_market_fetch_is_split_by_source():
     assert not (WF / "fetch-markets.yml").exists()
     assert {p.name for p in WF.glob("fetch-*.yml")} == set(EXPECTED)
     pages = (WF / "pages.yml").read_text()
     assert "workflow_dispatch" in pages
     assert "deploy-pages" in pages
+
+
+def test_pages_staging_copies_existing_files():
+    """A missing staged path fails the GitHub Pages deploy, as phone.css and phone.js did."""
+    commands = _pages_stage_commands()
+    copies = [command for command in commands if command.startswith("cp ")]
+    assert copies
+    missing = []
+    for command in copies:
+        for src in _pages_copy_sources(command):
+            path = ROOT / src
+            if not path.exists():
+                missing.append(src)
+            elif path.is_dir() and not any(path.iterdir()):
+                missing.append(src)
+    assert not missing, missing
+    pages = (WF / "pages.yml").read_text()
+    assert "phone.css" not in pages
+    assert "phone.js" not in pages
 
 
 def test_a_failed_fetch_or_sanity_check_fails_the_run():
