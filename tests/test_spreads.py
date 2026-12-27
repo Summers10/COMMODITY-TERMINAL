@@ -28,6 +28,16 @@ from scripts.check_spreads_storage import parse_canola, parse_cap
 
 ROOT = Path(__file__).resolve().parents[1]
 
+
+def _spreads_doc():
+    return json.loads((ROOT / "data" / "spreads.json").read_text(encoding="utf-8"))
+
+
+def _spreads_day(iso):
+    year, month, day = str(iso)[:10].split("-")
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    return f"{int(day)} {months[int(month) - 1]} {year}"
+
 ADM_CANOLA = """
 <span>Delayed Futures Snapshot on 12/24/2026</span>
 <table id="ctl00_cphCustomerContent_gvFutrList">
@@ -143,6 +153,8 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "spreads-carry-box" in js
     assert "carry>=80" in js
     assert "carry<=20" in js
+    assert "if(carry>=80) return 'spreads-carry-box spreads-carry-high';" in js
+    assert "if(carry<=20) return 'spreads-carry-box spreads-carry-low';" in js
     assert "spreads-carry-high" in js
     assert "spreads-carry-low" in js
     assert "Green is 20% of full carry or lower, including inverted. Red is 80% or higher." in js
@@ -512,65 +524,87 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert abs(curve_hdr.bounding_box()["height"] - 36) <= 1
             assert calendar_hdr.bounding_box()["height"] < 40
             assert calendar_hdr.locator(".spreads-rates").count() == 0
+            book = _spreads_doc()
+            canola = book["markets"]["canola"]
+            boc = book["interest"]["boc_prime"]
             rates = page.locator("#spreads-root .sec-hdr .spreads-rates").inner_text()
-            expected_rates = page.evaluate("() => spreadsRateLine(SPREADS.markets.canola)")
-            assert rates == expected_rates
+            assert rates == f"Storage {canola['storage']['rate']} CAD/t/day · Interest {boc['rate']}%"
             carry_cells = page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").evaluate_all("""rows => rows.map(row => {
               const cells = row.querySelectorAll('td');
-              return {spread: cells[0].innerText.trim(), full: cells[4].innerText.trim(), pct: cells[5].innerText.trim(), per: cells[6].innerText.trim()};
+              const pct = cells[5];
+              return {spread: cells[0].innerText.trim(), full: cells[4].innerText.trim(), pct: pct.innerText.trim(), per: cells[6].innerText.trim(), cls: pct.className, bg: getComputedStyle(pct).backgroundColor, color: getComputedStyle(pct).color, shadow: getComputedStyle(pct).boxShadow};
             })""")
-            by_spread = {row["spread"]: row for row in carry_cells}
-            canola_rows = page.evaluate("() => SPREADS.markets.canola.spreads.filter(r => r.kind==='calendar')")
-            first = canola_rows[0]
-            first_label = first["near"] + "−" + first["far"]
-            assert by_spread[first_label]["full"] == f"-{abs(first['full_carry']):.2f}"
-            assert by_spread[first_label]["pct"] == f"{first['carry_pct']:.1f}%"
-            assert by_spread[first_label]["per"] == f"{first['carry_per_month']:.2f}"
-            marked = next((row for row in canola_rows if row["old_to_new"]), None)
-            if marked:
-                marked_label = marked["near"] + "−" + marked["far"]
-                assert by_spread[marked_label]["pct"] == f"{marked['carry_pct']:.1f}%"
-            assert all(row["full"].startswith("-") for row in carry_cells)
-            tight_rows = [row for row in canola_rows if row["carry_pct"] is not None and row["carry_pct"] <= 20]
-            if tight_rows:
-                tight = next(row for row in carry_cells if float(row["pct"].replace("%", "").replace("+", "")) <= 20)
-                assert float(tight["pct"].replace("%", "").replace("+", "")) <= 20
-            assert table_box["x"] <= 30
-            low = page.locator("#spreads-root td.spreads-carry-low").first
-            if tight_rows:
-                assert low.count() == 1
-                assert float(low.inner_text().replace("%", "").replace("+", "")) <= 20
-            if tight_rows:
-                styles = low.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, shadow: s.boxShadow, color: s.color}; }")
-                assert styles["bg"] == "rgb(8, 92, 43)"
-                assert styles["shadow"] in ("none", "")
-                assert styles["color"] == "rgb(255, 255, 255)"
-                page.locator('.global-theme-btn[data-t="dark"]').click()
-                dark = low.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, color: s.color}; }")
-                assert dark["bg"] == "rgb(61, 190, 106)"
-                assert dark["color"] == "rgb(17, 20, 24)"
-                page.locator('.global-theme-btn[data-t="light"]').click()
-            high_market = page.evaluate("""() => {
-              for (const id of ['canola','corn','soybeans','chicago_wheat','kc_wheat','minneapolis_wheat','soybean_meal','soybean_oil','oats']) {
-                const rows = (SPREADS.markets[id].spreads || []).filter(r => r.kind==='calendar' && r.carry_pct != null && r.carry_pct >= 80);
-                if (rows.length) return id;
-              }
-              return null;
+            expected = page.evaluate("""() => {
+              const market = SPREADS.markets.canola;
+              return market.spreads.filter(row => row.kind === 'calendar').map(row => {
+                const pct = row.carry_pct != null ? Number(row.carry_pct) : (row.pct_carry != null ? -Number(row.pct_carry) : null);
+                return {
+                  spread: row.near + '−' + row.far,
+                  full: (-Math.abs(Number(row.full_carry))).toFixed(2),
+                  pct: pct == null ? null : pct.toFixed(1) + '%',
+                  per: Number(row.carry_per_month).toFixed(2)
+                };
+              });
             }""")
-            if high_market:
-                page.locator(f'#spreads-toggle .tbtn[data-m="{high_market}"]').click()
-                page.wait_for_timeout(200)
-                high = page.locator("#spreads-root td.spreads-carry-high").first
-                assert high.count() == 1
-                assert float(high.inner_text().replace("%", "").replace("+", "")) >= 80
-                high_styles = high.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, color: s.color}; }")
-                assert high_styles["bg"] == "rgb(155, 31, 28)"
-                assert high_styles["color"] == "rgb(255, 255, 255)"
-                page.locator('.global-theme-btn[data-t="dark"]').click()
-                high_dark = high.evaluate("el => { const s = getComputedStyle(el); return {bg: s.backgroundColor, color: s.color}; }")
-                assert high_dark["bg"] == "rgb(255, 138, 132)"
-                assert high_dark["color"] == "rgb(17, 20, 24)"
-                page.locator('.global-theme-btn[data-t="light"]').click()
+            by_expected = {row["spread"]: row for row in expected}
+            for cell in carry_cells:
+                row = by_expected[cell["spread"]]
+                assert cell["full"] == row["full"]
+                assert cell["pct"] == row["pct"]
+                assert cell["per"] == row["per"]
+            assert all(row["full"].startswith("-") for row in carry_cells)
+            assert table_box["x"] <= 30
+
+            def assert_carry_colours(theme):
+                cells = page.locator("#spreads-root table.spreads-table tbody tr.spreads-row td:nth-child(6)").evaluate_all("""els => els.map(el => {
+                  const s = getComputedStyle(el);
+                  return {text: el.innerText.trim(), cls: el.className, bg: s.backgroundColor, color: s.color, shadow: s.boxShadow};
+                })""")
+                saw_low = saw_high = False
+                for cell in cells:
+                    if not cell["text"].endswith("%"):
+                        continue
+                    pct = float(cell["text"].replace("%", "").replace("+", ""))
+                    if pct <= 20:
+                        saw_low = True
+                        assert "spreads-carry-low" in cell["cls"]
+                        assert "spreads-carry-high" not in cell["cls"]
+                        assert cell["shadow"] in ("none", "")
+                        if theme == "light":
+                            assert cell["bg"] == "rgb(8, 92, 43)"
+                            assert cell["color"] == "rgb(255, 255, 255)"
+                        else:
+                            assert cell["bg"] == "rgb(61, 190, 106)"
+                            assert cell["color"] == "rgb(17, 20, 24)"
+                    elif pct >= 80:
+                        saw_high = True
+                        assert "spreads-carry-high" in cell["cls"]
+                        assert "spreads-carry-low" not in cell["cls"]
+                        if theme == "light":
+                            assert cell["bg"] == "rgb(155, 31, 28)"
+                            assert cell["color"] == "rgb(255, 255, 255)"
+                        else:
+                            assert cell["bg"] == "rgb(255, 138, 132)"
+                            assert cell["color"] == "rgb(17, 20, 24)"
+                    else:
+                        assert "spreads-carry-low" not in cell["cls"]
+                        assert "spreads-carry-high" not in cell["cls"]
+                return saw_low, saw_high
+
+            saw_low, saw_high = assert_carry_colours("light")
+            page.locator('.global-theme-btn[data-t="dark"]').click()
+            dark_low, dark_high = assert_carry_colours("dark")
+            assert dark_low == saw_low and dark_high == saw_high
+            page.locator('.global-theme-btn[data-t="light"]').click()
+            page.locator('#spreads-toggle .tbtn[data-m="soybean_oil"]').click()
+            page.wait_for_timeout(200)
+            oil_low, oil_high = assert_carry_colours("light")
+            page.locator('.global-theme-btn[data-t="dark"]').click()
+            oil_dark_low, oil_dark_high = assert_carry_colours("dark")
+            assert (oil_dark_low, oil_dark_high) == (oil_low, oil_high)
+            assert saw_low or oil_low
+            assert saw_high or oil_high
+            page.locator('.global-theme-btn[data-t="light"]').click()
             page.locator('#spreads-toggle .tbtn[data-m="canola"]').click()
             page.wait_for_timeout(200)
             page.locator("#spreads-root .spreads-table th .prov-i").click()
@@ -580,9 +614,8 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             tip = page.locator("#spreads-root .sec-hdr .prov-card")
             assert tip.is_visible()
             tip_text = tip.inner_text()
-            canola_tip = page.evaluate("() => spreadsProv(SPREADS.markets.canola)")
-            for line in canola_tip:
-                assert line in tip_text
+            assert f"Storage {canola['storage']['rate']} CAD/t/day (ICE delivery fee schedule)." in tip_text
+            assert f"Interest {boc['rate']}% (Bank of Canada prime), as of {_spreads_day(boc['as_of'])}." in tip_text
             assert "Full carry = storage per day × days + nearby price × interest × days / 365." in tip_text
             assert "Days run from the first delivery day of the nearby contract to the first delivery day of the deferred contract." in tip_text
             assert "Spread is nearby minus deferred." in tip_text
@@ -634,11 +667,13 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert "cbot corn" in corn
             assert "main spreads" not in corn
             assert "contracts" not in corn
-            assert page.locator("#spreads-root .sec-hdr .spreads-rates").inner_text() == page.evaluate("() => spreadsRateLine(SPREADS.markets.corn)")
+            corn_market = book["markets"]["corn"]
+            sofr = book["interest"]["sofr"]
+            assert page.locator("#spreads-root .sec-hdr .spreads-rates").inner_text() == f"Storage {corn_market['storage']['rate']} ¢/bu/day · Interest {sofr['rate']}%"
             page.locator("#spreads-root .sec-hdr .prov-i").click()
             corn_tip = page.locator("#spreads-root .sec-hdr .prov-card").inner_text()
-            for line in page.evaluate("() => spreadsProv(SPREADS.markets.corn)"):
-                assert line in corn_tip
+            assert f"Storage {corn_market['storage']['rate']} ¢/bu/day (CBOT rule 10108)." in corn_tip
+            assert f"Interest {sofr['rate']}% (SOFR), as of {_spreads_day(sofr['as_of'])}." in corn_tip
             corn_labels = page.evaluate("() => SPREADS.markets.corn.contracts.map(c => c.label)")
             corn_table = page.locator("#spreads-root table.spreads-table").inner_text()
             assert corn_labels[-1] in corn_table
