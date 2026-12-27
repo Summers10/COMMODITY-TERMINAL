@@ -1,12 +1,12 @@
 {
   "snapshot_date": "2026-12-27",
-  "saved_at": "2026-12-27T13:19:07Z",
+  "saved_at": "2026-12-27T13:30:45Z",
   "markets": {
     "canola": {
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:01Z",
+      "grabbed_at": "2026-12-27T13:30:38Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -103,7 +103,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:01Z",
+      "grabbed_at": "2026-12-27T13:30:38Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -248,7 +248,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:01Z",
+      "grabbed_at": "2026-12-27T13:30:39Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -441,7 +441,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:02Z",
+      "grabbed_at": "2026-12-27T13:30:39Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -554,7 +554,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:02Z",
+      "grabbed_at": "2026-12-27T13:30:39Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -667,7 +667,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:02Z",
+      "grabbed_at": "2026-12-27T13:30:40Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -796,7 +796,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:03Z",
+      "grabbed_at": "2026-12-27T13:30:40Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -997,7 +997,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:03Z",
+      "grabbed_at": "2026-12-27T13:30:40Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -1198,7 +1198,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:03Z",
+      "grabbed_at": "2026-12-27T13:30:41Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -1263,7 +1263,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:04Z",
+      "grabbed_at": "2026-12-27T13:30:41Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -1368,7 +1368,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:04Z",
+      "grabbed_at": "2026-12-27T13:30:41Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -1489,7 +1489,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:04Z",
+      "grabbed_at": "2026-12-27T13:30:42Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -1546,7 +1546,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:05Z",
+      "grabbed_at": "2026-12-27T13:30:42Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -1627,7 +1627,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:05Z",
+      "grabbed_at": "2026-12-27T13:30:42Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -1732,7 +1732,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:06Z",
+      "grabbed_at": "2026-12-27T13:30:43Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -1933,7 +1933,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:06Z",
+      "grabbed_at": "2026-12-27T13:30:43Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -2334,7 +2334,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:06Z",
+      "grabbed_at": "2026-12-27T13:30:44Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -2735,7 +2735,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:07Z",
+      "grabbed_at": "2026-12-27T13:30:44Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -2824,7 +2824,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:07Z",
+      "grabbed_at": "2026-12-27T13:30:45Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -2929,7 +2929,7 @@
       "snapshot_date": "2026-12-27",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2026-12-27T13:19:07Z",
+      "grabbed_at": "2026-12-27T13:30:45Z",
       "price_field": "LAST",
       "contracts": [
         {
