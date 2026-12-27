@@ -1,14 +1,12 @@
-/* Phone uses the desktop structure. Large table figures are abbreviated, with the full number on hover and tap. */
+/* Phone uses the desktop layout. Large table figures are abbreviated, with the full number on tap. */
 (function(){
   const PHONE = '(max-width: 767px), (max-width: 950px) and (max-height: 500px)';
   const NUM_RE = /^([+-]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?$/;
-  const scrolled = new WeakMap();
   let tipEl = null;
   let tipShownAt = 0;
   let applying = false;
   let queued = false;
   let timer = 0;
-  let scrollEpoch = 0;
 
   function isPhone(){
     return window.matchMedia(PHONE).matches;
@@ -67,11 +65,14 @@
     const abs = Math.abs(parsed.value);
     const unit = abs >= 1000000 ? 1000000 : 1000;
     const suffix = abs >= 1000000 ? 'm' : 'k';
-    const scaled = abs / unit;
-    const body = scaled.toFixed(1) + suffix;
+    const body = scaledText(abs / unit) + suffix;
     if(parsed.value < 0) return '-' + body;
     if(parsed.sign === '+') return '+' + body;
     return body;
+  }
+
+  function scaledText(scaled){
+    return scaled.toFixed(1);
   }
 
   function figureNode(cell){
@@ -100,104 +101,26 @@
     cell.removeAttribute('data-phone-tip');
   }
 
+  function ensureScrollHost(table){
+    if(table.closest('.tbl-wrap') || table.closest('.phone-table-scroll')) return;
+    const host = document.createElement('div');
+    host.className = 'phone-table-scroll';
+    table.parentElement.insertBefore(host, table);
+    host.appendChild(table);
+  }
+
+  function releaseScrollHosts(){
+    document.querySelectorAll('.phone-table-scroll').forEach(host=>{
+      const table = host.querySelector('table');
+      if(table) host.parentElement.insertBefore(table, host);
+      host.remove();
+    });
+  }
+
   function restoreAll(){
     document.querySelectorAll('[data-phone-abbr]').forEach(restoreCell);
-    document.querySelectorAll('.phone-sec-label').forEach(label=>{
-      const cell = label.parentElement;
-      if(!cell) return;
-      while(label.firstChild) cell.appendChild(label.firstChild);
-      label.remove();
-    });
-    document.querySelectorAll('[data-phone-spread]').forEach(cell=>{
-      cell.innerHTML = cell.getAttribute('data-phone-spread');
-      cell.removeAttribute('data-phone-spread');
-    });
-    document.querySelectorAll('table.bal-table').forEach(table=>{
-      table.style.marginRight = '';
-    });
+    releaseScrollHosts();
     hideTip();
-  }
-
-  function scrollHost(table){
-    return table.closest('.tbl-wrap') || table.parentElement;
-  }
-
-  function stickSectionLabels(table){
-    table.querySelectorAll('tbody td[colspan]').forEach(cell=>{
-      if((cell.colSpan || 1) < 2) return;
-      if(cell.querySelector('.phone-sec-label')) return;
-      if(!cell.textContent.trim()) return;
-      const label = document.createElement('span');
-      label.className = 'phone-sec-label';
-      while(cell.firstChild) label.appendChild(cell.firstChild);
-      cell.appendChild(label);
-    });
-  }
-
-  function formatSpreadNames(table){
-    if(!table.classList.contains('spreads-table')) return;
-    table.querySelectorAll('tbody td:first-child').forEach(cell=>{
-      if(cell.hasAttribute('data-phone-spread')) return;
-      const host = cell.querySelector('.spreads-daytip') || cell;
-      const textNode = [...host.childNodes].find(n => n.nodeType === 3 && /[−-]/.test(n.textContent));
-      if(!textNode) return;
-      const raw = textNode.textContent;
-      const match = raw.match(/^(.*?)([−-])(.+)$/);
-      if(!match) return;
-      cell.setAttribute('data-phone-spread', cell.innerHTML);
-      textNode.textContent = match[1] + match[2];
-      const rest = document.createTextNode(match[3]);
-      const br = document.createElement('br');
-      host.insertBefore(br, textNode.nextSibling);
-      host.insertBefore(rest, br.nextSibling);
-    });
-  }
-
-  function balanceKey(table){
-    const headers = table.tHead ? [...table.tHead.rows].map(tr=>tr.textContent.trim()).join('|') : '';
-    const first = table.tBodies[0] && table.tBodies[0].rows[0] ? table.tBodies[0].rows[0].textContent.trim() : '';
-    return scrollEpoch + '::' + headers + '::' + first;
-  }
-
-  function openBalanceOnLatest(table){
-    if(!table.classList.contains('bal-table')) return;
-    if(table.classList.contains('spreads-table') || table.classList.contains('livestock-table')) return;
-    const host = scrollHost(table);
-    if(!host || host.scrollWidth <= host.clientWidth + 2) return;
-    const key = balanceKey(table);
-    if(scrolled.get(table) === key) return;
-    const latest = table.querySelector('thead th.latest') || table.querySelector('thead th:nth-last-child(3)');
-    const first = table.querySelector('thead th:first-child');
-    const chg = table.querySelector('thead th:last-child');
-    if(!latest || !first || !chg) return;
-    const prior = table.querySelector('thead th:nth-last-child(2)');
-    const headers = [...table.querySelectorAll('thead th')].slice(1);
-    if(!headers.length) return;
-    table.style.marginRight = '';
-    host.scrollLeft = 0;
-    const labelW = first.getBoundingClientRect().width;
-    const hostW = host.clientWidth;
-    let used = 0;
-    let start = headers.length - 1;
-    for(let i = headers.length - 1; i >= 0; i--){
-      const width = headers[i].getBoundingClientRect().width;
-      if(used + width + labelW > hostW + 1) break;
-      used += width;
-      start = i;
-    }
-    const minStart = Math.max(0, headers.length - 3);
-    if(start > minStart) start = minStart;
-    const startHeader = headers[start];
-    let desired = Math.max(0, host.scrollLeft + (startHeader.getBoundingClientRect().left - first.getBoundingClientRect().right));
-    const maxScroll = host.scrollWidth - host.clientWidth;
-    if(desired > maxScroll) table.style.marginRight = (desired - maxScroll + 1) + 'px';
-    host.scrollLeft = desired;
-    const hostBox = host.getBoundingClientRect();
-    const firstRight = first.getBoundingClientRect().right;
-    const fullyVisible = box => box.left >= firstRight - 1 && box.right <= hostBox.right + 1;
-    if(fullyVisible(latest.getBoundingClientRect()) && fullyVisible(chg.getBoundingClientRect()) && (!prior || fullyVisible(prior.getBoundingClientRect()))){
-      scrolled.set(table, key);
-    }
   }
 
   function applyCell(cell){
@@ -237,14 +160,12 @@
       }
       document.querySelectorAll('table').forEach(table=>{
         if(!table.getClientRects().length) return;
-        stickSectionLabels(table);
-        formatSpreadNames(table);
+        ensureScrollHost(table);
         if(skipTable(table)){
           table.querySelectorAll('[data-phone-abbr]').forEach(restoreCell);
         } else {
           table.querySelectorAll('tbody td').forEach(applyCell);
         }
-        openBalanceOnLatest(table);
       });
     } finally {
       observer.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['class','style','hidden']});
@@ -276,8 +197,8 @@
   }
 
   function start(){
-    window.addEventListener('resize', ()=>{ scrollEpoch += 1; schedule(); });
-    window.matchMedia(PHONE).addEventListener('change', ()=>{ scrollEpoch += 1; schedule(); });
+    window.addEventListener('resize', schedule);
+    window.matchMedia(PHONE).addEventListener('change', schedule);
     document.addEventListener('click', onTap, true);
     document.addEventListener('scroll', ()=>{
       if(Date.now() - tipShownAt < 300) return;

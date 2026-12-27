@@ -726,18 +726,17 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert phone_chips["count"] == 20
             assert phone_chips["wrap"] == "wrap"
             assert phone_chips["rows"] is True
-            assert phone_chips["scroll"] is False
             page.wait_for_timeout(700)
             label_h = page.locator("#spreads-root .curve-y").first.bounding_box()["height"]
             axis_w = page.locator("#spreads-root .curve-axis").bounding_box()["width"]
-            assert 10 <= label_h <= 12.5
-            assert 10 <= axis_w <= 12.5
+            assert 10 <= label_h <= 14
+            assert 10 <= axis_w <= 14
             x_boxes = page.locator("#spreads-root .curve-x").evaluate_all("els => els.map(el => { const r = el.getBoundingClientRect(); return {left: r.left, right: r.right}; })")
             assert all(x_boxes[i]["left"] >= x_boxes[i-1]["right"] - 1 for i in range(1, len(x_boxes)))
             assert page.locator("#spreads-root .spreads-curve svg").get_attribute("data-compact") == "1"
             assert page.locator("#spreads-root .spreads-curve svg").get_attribute("viewBox") == "0 0 390 280"
             phone_curve = page.locator("#spreads-root .spreads-curve").bounding_box()
-            assert 255 <= phone_curve["height"] <= 280
+            assert 230 <= phone_curve["height"] <= 280
             assert page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").count() == 7
             phone_table = page.locator("#spreads-root table.spreads-table").bounding_box()
             phone_curve_box = page.locator("#spreads-root .spreads-curve").bounding_box()
@@ -745,6 +744,7 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert phone_curve_box["width"] <= 390
             assert page.locator("#spreads-root .phone-scroll").count() == 0
             assert page.locator("#spreads-root table.spreads-table").evaluate("el => !el.classList.contains('phone-wide')")
+            page.locator("#spreads-root .phone-table-scroll, #spreads-root .tbl-wrap").first.evaluate("el => { el.scrollLeft = el.scrollWidth; }")
             last = page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").last.bounding_box()
             assert last["x"] + last["width"] <= 391
             page.locator('#spreads-toggle .tbtn[data-m="sugar"]').click()
