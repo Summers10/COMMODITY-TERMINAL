@@ -33,6 +33,7 @@ from spreads_lib import (  # noqa: E402
     parse_adm_html,
     through_next_crop_year,
     visible_contracts,
+    within_horizon,
     carry_measure,
     carry_per_month,
     crop_year,
@@ -41,6 +42,7 @@ from spreads_lib import (  # noqa: E402
     spread_id,
     round_or_none,
     spread_value,
+    snapshot_is_session,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -156,9 +158,10 @@ def build_spreads(market, contracts, field, history, history_source, storage, in
     pairs = [("calendar", near, far) for near, far in consecutive_pairs(priced)]
     pairs += [("main", near, far) for near, far in main_pairs(priced, market["new_crop_month"])]
     dates = sorted({day for series in history.values() for day in series})
-    latest_hist = dates[-1] if dates else None
-    day_ago = prior_session(dates, latest_hist, 1) if latest_hist else None
-    week_ago = prior_session(dates, latest_hist, 7) if latest_hist else None
+    session_dates = [day for day in dates if snapshot_is_session(market["id"], day)]
+    latest_hist = session_dates[-1] if session_dates else None
+    day_ago = prior_session(session_dates, latest_hist, 1) if latest_hist else None
+    week_ago = prior_session(session_dates, latest_hist, 7) if latest_hist else None
     rows = []
     for kind, near, far in pairs:
         near_px = near.get("price")
@@ -166,7 +169,7 @@ def build_spreads(market, contracts, field, history, history_source, storage, in
         value = spread_value(near_px, far_px)
         start, end, days = delivery_window(market["id"], near, far)
         months = months_apart(near, far)
-        carry = full_carry(near_px, storage, interest, days)
+        carry = full_carry(near_px, storage, interest, days) if market.get("carry", True) else None
         day_chg = None
         week_chg = None
         change_source = None
@@ -191,19 +194,27 @@ def build_spreads(market, contracts, field, history, history_source, storage, in
             "value": round_or_none(value),
             "day_change": round_or_none(day_chg),
             "week_change": round_or_none(week_chg),
+            "day_change_from": day_ago if day_chg is not None else None,
+            "day_change_to": latest_hist if day_chg is not None else None,
+            "week_change_from": week_ago if week_chg is not None else None,
+            "week_change_to": latest_hist if week_chg is not None else None,
             "change_source": change_source,
             "days": days,
-            "start_date": start.isoformat(),
-            "end_date": end.isoformat(),
+            "start_date": start.isoformat() if start else None,
+            "end_date": end.isoformat() if end else None,
             "months": months,
             "carry_per_month": round_or_none(carry_per_month(value, months)),
             "full_carry": round_or_none(carry),
-            "pct_carry": round_or_none(pct_of_carry(near_px, far_px, carry), 2),
-            "carry_pct": round_or_none(carry_measure(near_px, far_px, carry), 2),
+            "pct_carry": round_or_none(pct_of_carry(near_px, far_px, carry), 2) if market.get("carry", True) else None,
+            "carry_pct": round_or_none(carry_measure(near_px, far_px, carry), 2) if market.get("carry", True) else None,
             "old_to_new": (
-                main_crosses_crop_year(near, far, priced[0], market["new_crop_month"])
-                if kind == "main"
-                else crosses_old_to_new(near, far, market["new_crop_month"])
+                False
+                if not market.get("carry", True)
+                else (
+                    main_crosses_crop_year(near, far, priced[0], market["new_crop_month"])
+                    if kind == "main"
+                    else crosses_old_to_new(near, far, market["new_crop_month"])
+                )
             ),
         })
     series = {}
@@ -335,10 +346,13 @@ def main():
         parsed["contracts"] = visible_contracts(parsed["contracts"], spec.get("skip_months"))
         if spec.get("through_next_crop_year"):
             parsed["contracts"] = through_next_crop_year(parsed["contracts"], spec["new_crop_month"])
+        if spec.get("horizon_months"):
+            parsed["contracts"] = within_horizon(parsed["contracts"], parsed["snapshot_date"], spec["horizon_months"])
         field = choose_price_field(parsed["contracts"])
         grabbed_at = utc_now()
-        store = storage_cfg.get(spec["id"]) or {}
-        rate = interest[spec["interest"]]
+        carry = spec.get("carry", True)
+        store = (storage_cfg.get(spec["id"]) or {}) if carry else {}
+        rate = interest[spec["interest"]] if carry else {}
         snap_hist = snapshot_history(spec["id"])
         history = merge_history({}, snap_hist)
         if parsed["snapshot_date"]:
@@ -366,6 +380,9 @@ def main():
             "id": spec["id"],
             "label": spec["label"],
             "unit": spec["unit"],
+            "decimals": spec.get("decimals", 2),
+            "carry": carry,
+            "adm": spec["adm"],
             "adm_url": url,
             "snapshot_date": parsed["snapshot_date"],
             "snapshot_time": parsed.get("snapshot_time"),
@@ -373,7 +390,7 @@ def main():
             "grabbed_at": grabbed_at,
             "price_field": field,
             "storage": store,
-            "interest_key": spec["interest"],
+            "interest_key": spec["interest"] if carry else None,
             "contracts": [
                 {
                     "label": c["label"],

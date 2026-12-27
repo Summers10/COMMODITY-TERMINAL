@@ -1,4 +1,4 @@
-"""Phone layout stays readable, and desktop layout stays unchanged."""
+"""Phone uses the desktop layout, with abbreviated figures and unchanged desktop formatting."""
 from __future__ import annotations
 
 import threading
@@ -35,79 +35,67 @@ def _launch(playwright):
     pytest.skip(f"Chromium is not installed for phone layout tests: {last}")
 
 
-PHONE_AUDIT = """() => {
-  const issues = [];
-  const pageScroll = document.documentElement.scrollWidth;
-  if (pageScroll > window.innerWidth + 1) issues.push('page overflow ' + pageScroll);
-
-  const tabs = [...document.querySelectorAll('.page-tab')].map(el => getComputedStyle(el).textTransform);
-  if (tabs.some(value => value !== 'uppercase')) issues.push('nav not uppercase');
-
-  const chips = document.querySelector('#comm-toggle, #spreads-toggle, #cftc-root .toggle');
-  if (chips) {
-    const style = getComputedStyle(chips);
-    if (style.flexWrap !== 'nowrap') issues.push('chip bar wraps');
-    const buttons = [...chips.querySelectorAll('.tbtn')];
-    if (buttons.length > 1) {
-      const top = buttons[0].getBoundingClientRect().top;
-      if (buttons.some(btn => Math.abs(btn.getBoundingClientRect().top - top) > 2)) issues.push('chip bar multi-row');
-    }
-  }
-
-  document.querySelectorAll('table').forEach(table => {
-    if (!table.getClientRects().length) return;
-    const host = table.closest('.phone-scroll') || table.parentElement;
-    const cells = [...table.querySelectorAll('th, td')];
-    cells.forEach(cell => {
-      if ((cell.colSpan || 1) > 1) return;
-      if (!cell.getClientRects().length || cell.clientWidth < 2) return;
-      const text = cell.textContent.trim();
-      if (!text) return;
-      const style = getComputedStyle(cell);
-      if (style.whiteSpace === 'nowrap' && cell.scrollWidth > cell.clientWidth + 2) {
-        issues.push('clipped ' + text.slice(0, 24));
-      }
-      if (cell.cellIndex === 0 && /[A-Za-z]{5,}/.test(text)) {
-        const words = text.split(/\\s+/);
-        words.forEach(word => {
-          if (word.length < 8) return;
-          const range = document.createRange();
-          const node = [...cell.childNodes].find(n => n.nodeType === 3 && n.textContent.includes(word));
-          if (!node) return;
-          const start = node.textContent.indexOf(word);
-          range.setStart(node, start);
-          range.setEnd(node, start + word.length);
-          const rects = [...range.getClientRects()];
-          if (rects.length > 1) issues.push('midword ' + word);
-        });
-      }
-    });
-    if (table.classList.contains('phone-wide')) {
-      const first = table.querySelector('tbody td:first-child, thead th:first-child');
-      if (first && getComputedStyle(first).position !== 'sticky') issues.push('first column not sticky');
-      if (host && host.scrollWidth > host.clientWidth + 2 && !host.classList.contains('phone-scroll')) {
-        issues.push('wide table missing scroll host');
-      }
-    }
-  });
-  return issues;
-}"""
-
-
-def test_phone_css_and_js_abandon_the_nine_column_squeeze():
+def test_phone_css_and_js_drop_the_phone_only_redesign():
     css = (ROOT / "phone.css").read_text(encoding="utf-8")
     js = (ROOT / "phone.js").read_text(encoding="utf-8")
-    assert "phone-bal-7" not in css
-    assert "font-size: 7px" not in css
-    assert "grid-template-columns: repeat(4" not in css
-    assert "compactNumbers" not in js
-    assert "shortenHeaders" not in js
-    assert "fitBalance" not in js
-    assert "autoScrollBalance" in js
-    assert "text-transform: uppercase" in css
+    assert "phone-wide" not in css
+    assert "phone-scroll" not in css
+    assert "border-radius: 999px" not in css
+    assert "autoScrollBalance" not in js
+    assert "phone-wide" not in js
+    assert "stickSectionLabels" in js
+    assert "openBalanceOnLatest" in js
+    assert "formatSpreadNames" in js
+    assert "phoneAbbrevNumber" in js
+    assert "data-phone-abbr" in js
+    assert "position: static" in css
+    assert "position: sticky" in css
 
 
-def test_phone_tables_are_readable_and_balance_sheets_open_on_the_latest_year():
+def test_phone_abbreviation_rules():
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    httpd = _server()
+    try:
+        with sync_playwright() as playwright:
+            browser = _launch(playwright)
+            try:
+                page = browser.new_page(viewport={"width": 390, "height": 844})
+                page.add_init_script("sessionStorage.setItem('pw-ok','1')")
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
+                page.wait_for_function("() => typeof phoneAbbrevNumber === 'function'")
+                rules = page.evaluate(
+                    """() => ({
+                      k: phoneAbbrevNumber('2,100'),
+                      m: phoneAbbrevNumber('2,000,000'),
+                      signed: phoneAbbrevNumber('-2,100'),
+                      plus: phoneAbbrevNumber('+2,100'),
+                      small: phoneAbbrevNumber('999'),
+                      price: phoneAbbrevNumber('612.50'),
+                      pct: phoneAbbrevNumber('12.5%'),
+                      year: phoneAbbrevNumber('2026'),
+                      date: phoneAbbrevNumber('27 Dec 2026'),
+                      spread: phoneAbbrevNumber('-14.31')
+                    })"""
+                )
+                assert rules["k"] == "2.1k"
+                assert rules["m"] == "2.0m"
+                assert rules["signed"] == "-2.1k"
+                assert rules["plus"] == "+2.1k"
+                assert rules["small"] == "999"
+                assert rules["price"] == "612.50"
+                assert rules["pct"] == "12.5%"
+                assert rules["year"] == "2026"
+                assert rules["date"] == "27 Dec 2026"
+                assert rules["spread"] == "-14.31"
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
+
+
+def test_phone_uses_desktop_structure_and_abbreviates_large_figures():
     pytest.importorskip("playwright")
     from playwright.sync_api import sync_playwright
 
@@ -122,190 +110,373 @@ def test_phone_tables_are_readable_and_balance_sheets_open_on_the_latest_year():
                 page.wait_for_selector("#balance-sheet table.bal-table")
                 page.wait_for_timeout(700)
 
-                chips = page.evaluate(
+                layout = page.evaluate(
                     """() => {
                       const bar = document.getElementById('comm-toggle');
-                      const buttons = [...bar.querySelectorAll('.tbtn')];
-                      const top = buttons[0].getBoundingClientRect().top;
+                      const table = document.querySelector('#balance-sheet table.bal-table');
+                      const first = [...table.querySelectorAll('tbody td:first-child')].find(td => (td.colSpan || 1) === 1);
+                      const headers = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
+                      const radius = getComputedStyle(bar.querySelector('.tbtn')).borderRadius;
                       return {
                         wrap: getComputedStyle(bar).flexWrap,
-                        rows: buttons.some(btn => Math.abs(btn.getBoundingClientRect().top - top) > 2),
-                        scroll: bar.scrollWidth > bar.clientWidth + 2
-                      };
-                    }"""
-                )
-                assert chips["wrap"] == "nowrap"
-                assert chips["rows"] is False
-                assert chips["scroll"] is True
-
-                chip_fit = page.evaluate(
-                    """() => {
-                      const center = btn => {
-                        const box = btn.getBoundingClientRect();
-                        const range = document.createRange();
-                        range.selectNodeContents(btn);
-                        const text = range.getBoundingClientRect();
-                        const mid = (text.top + text.bottom) / 2;
-                        const chipMid = (box.top + box.bottom) / 2;
-                        return {
-                          height: Math.round(box.height),
-                          centered: Math.abs(mid - chipMid) <= 1.5,
-                          display: getComputedStyle(btn).display
-                        };
-                      };
-                      const comm = center(document.querySelector('#comm-toggle .tbtn'));
-                      const country = center(document.querySelector('#balance-toggle .tbtn'));
-                      return {comm, country};
-                    }"""
-                )
-                assert chip_fit["comm"]["centered"] is True
-                assert chip_fit["comm"]["display"] == "flex" or chip_fit["comm"]["display"] == "inline-flex"
-                assert chip_fit["comm"]["height"] == chip_fit["country"]["height"]
-
-                nav = page.locator(".page-tab").evaluate_all(
-                    "els => els.map(el => getComputedStyle(el).textTransform)"
-                )
-                assert nav == ["uppercase", "uppercase", "uppercase", "uppercase"]
-
-                sheet = page.evaluate(
-                    """() => {
-                      const table = document.querySelector('#balance-sheet table.bal-table');
-                      const host = table.closest('.phone-scroll');
-                      const headers = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
-                      const latest = [...table.querySelectorAll('thead th')].find(th => th.classList.contains('latest'));
-                      const prior = [...table.querySelectorAll('thead th')].find(th => /Prior|10-yr avg/.test(th.textContent));
-                      const chg = [...table.querySelectorAll('thead th')].at(-1);
-                      const hostBox = host.getBoundingClientRect();
-                      const visible = el => {
-                        const box = el.getBoundingClientRect();
-                        return box.left >= hostBox.left - 1 && box.right <= hostBox.right + 1;
-                      };
-                      const first = table.querySelector('tbody td:first-child');
-                      return {
+                        radius,
                         cols: headers.length,
                         headers,
                         sticky: getComputedStyle(first).position,
-                        hostScroll: host.scrollLeft,
-                        hostMax: host.scrollWidth - host.clientWidth,
-                        latestVisible: latest ? visible(latest) : false,
-                        priorVisible: prior ? visible(prior) : false,
-                        chgVisible: chg ? visible(chg) : false,
-                        font: parseFloat(getComputedStyle(table.querySelector('tbody td:nth-child(2)')).fontSize)
+                        phoneWide: table.classList.contains('phone-wide'),
+                        phoneScroll: !!table.closest('.phone-scroll'),
+                        hostScroll: (table.closest('.tbl-wrap') || table.parentElement).scrollLeft,
+                        font: parseFloat(getComputedStyle(table.querySelector('tbody td:nth-child(2)')).fontSize),
+                        page: document.documentElement.scrollWidth,
+                        topbar: getComputedStyle(document.getElementById('topbar')).position,
+                        rootPad: getComputedStyle(document.getElementById('root')).paddingLeft
                       };
                     }"""
                 )
-                assert sheet["cols"] == 9
-                assert sheet["sticky"] == "sticky"
-                assert sheet["hostScroll"] > 0
-                assert sheet["latestVisible"] is True
-                assert sheet["priorVisible"] is True
-                assert sheet["chgVisible"] is True
-                assert sheet["font"] >= 12
+                assert layout["wrap"] == "wrap"
+                assert layout["radius"] in ("0px", "")
+                assert layout["cols"] == 9
+                assert layout["sticky"] == "sticky"
+                assert layout["phoneWide"] is False
+                assert layout["phoneScroll"] is False
+                assert layout["hostScroll"] > 0
+                assert layout["font"] >= 12
+                assert layout["page"] <= 391
+                assert layout["topbar"] == "static"
+                assert float(layout["rootPad"].replace("px", "")) >= 6
 
-                page.locator("#balance-toggle").get_by_role("button", name="Canada", exact=True).click()
-                page.wait_for_timeout(500)
-                switched = page.evaluate(
+                abbreviated = page.evaluate(
                     """() => {
-                      const table = document.querySelector('#balance-sheet table.bal-table');
-                      const host = table.closest('.phone-scroll');
-                      const latest = [...table.querySelectorAll('thead th')].find(th => th.classList.contains('latest'));
-                      const hostBox = host.getBoundingClientRect();
-                      const box = latest.getBoundingClientRect();
-                      return host.scrollLeft > 0 && box.right <= hostBox.right + 1;
+                      const cells = [...document.querySelectorAll('#balance-sheet td[data-phone-abbr]')];
+                      return cells.slice(0, 8).map(td => ({
+                        text: td.textContent.trim(),
+                        full: td.getAttribute('data-phone-full'),
+                        title: td.getAttribute('title') || ''
+                      }));
                     }"""
                 )
-                assert switched is True
+                assert abbreviated
+                for cell in abbreviated:
+                    assert cell["text"].endswith(("k", "m"))
+                    assert "," in cell["full"] or abs(int(cell["full"].replace(",", "").replace("+", ""))) >= 1000
+                    assert cell["full"] in cell["title"]
+                    assert cell["text"] != cell["full"]
 
-                sections = page.evaluate(
-                    """() => {
-                      const table = document.querySelector('#balance-sheet table.bal-table');
-                      const host = table.closest('.phone-scroll');
-                      const hostBox = host.getBoundingClientRect();
-                      return [...table.querySelectorAll('tr.row-section')].map(tr => {
-                        const label = tr.querySelector('.phone-sec-label') || tr.cells[0];
-                        const box = label.getBoundingClientRect();
-                        return {
-                          text: label.textContent.trim(),
-                          visible: box.width > 8 && box.left >= hostBox.left - 1 && box.right <= hostBox.right + 1 && box.left < hostBox.left + 28
-                        };
-                      });
-                    }"""
+                page.locator("#balance-sheet").scroll_into_view_if_needed()
+                page.wait_for_timeout(200)
+                target = page.locator("#balance-sheet td[data-phone-abbr]").first
+                full = target.get_attribute("data-phone-full")
+                target.click()
+                page.wait_for_selector(".phone-num-tip")
+                assert full in page.locator(".phone-num-tip").inner_text()
+
+                missing = page.evaluate(
+                    """() => [...document.querySelectorAll('#balance-sheet .na')].slice(0, 3).map(el => ({
+                      title: el.getAttribute('title'),
+                      text: el.textContent.trim()
+                    }))"""
                 )
-                assert sections
-                assert all(item["visible"] for item in sections), sections
-                assert any(item["text"].upper() == "SUPPLY" for item in sections)
-
-                issues = page.evaluate(PHONE_AUDIT)
-                assert issues == [], issues
-
-                page.locator('#cal-cot-toggle [data-view="spreads"]').click()
-                page.wait_for_selector('.cal-cot-view[data-view="spreads"] table.spreads-table')
-                page.wait_for_timeout(500)
-                headers = page.locator('.cal-cot-view[data-view="spreads"] table.spreads-table thead th').evaluate_all(
-                    """els => els.map(el => {
-                      const clone = el.cloneNode(true);
-                      clone.querySelectorAll('.prov-card, .prov-i').forEach(node => node.remove());
-                      return clone.textContent.trim();
-                    })"""
-                )
-                assert headers == ["Spread", "Value", "Day", "Week", "Full carry", "% carry", "Per month"]
-                issues = page.evaluate(PHONE_AUDIT)
-                assert issues == [], issues
+                for item in missing:
+                    assert item["title"] == "Not available"
+                    assert item["text"] == "—"
 
                 page.locator("button.page-tab[data-page=spreads]").click()
-                page.wait_for_timeout(600)
-                market = page.evaluate(
+                page.wait_for_selector("#spreads-root .spreads-curve")
+                page.wait_for_timeout(500)
+                spreads = page.evaluate(
                     """() => {
-                      const btn = document.querySelector('#spreads-toggle .tbtn');
-                      const box = btn.getBoundingClientRect();
-                      const range = document.createRange();
-                      range.selectNodeContents(btn);
-                      const text = range.getBoundingClientRect();
-                      const mid = (text.top + text.bottom) / 2;
-                      const chipMid = (box.top + box.bottom) / 2;
-                      return {height: Math.round(box.height), centered: Math.abs(mid - chipMid) <= 1.5};
+                      const table = document.querySelector('#spreads-root table.spreads-table');
+                      const curve = document.querySelector('#spreads-root .spreads-curve');
+                      const toggle = document.getElementById('spreads-toggle');
+                      const tableBox = table.getBoundingClientRect();
+                      const curveBox = curve.getBoundingClientRect();
+                      const price = table.querySelector('tbody tr.spreads-row td:nth-child(2)');
+                      return {
+                        wrap: getComputedStyle(toggle).flexWrap,
+                        radius: getComputedStyle(toggle.querySelector('.tbtn')).borderRadius,
+                        stacked: curveBox.top >= tableBox.bottom - 2,
+                        curveW: curveBox.width,
+                        curveH: curveBox.height,
+                        price: price ? price.textContent.trim() : '',
+                        priceAbbr: price ? price.hasAttribute('data-phone-abbr') : false,
+                        phoneWide: table.classList.contains('phone-wide'),
+                        page: document.documentElement.scrollWidth
+                      };
                     }"""
                 )
-                assert market["centered"] is True
-                assert market["height"] == chip_fit["country"]["height"]
+                assert spreads["wrap"] == "wrap"
+                assert spreads["radius"] in ("0px", "")
+                assert spreads["stacked"] is True
+                assert spreads["curveW"] <= 390
+                assert spreads["curveH"] >= 240
+                assert spreads["priceAbbr"] is False
+                assert "k" not in spreads["price"] and "m" not in spreads["price"]
+                assert spreads["phoneWide"] is False
+                assert spreads["page"] <= 391
 
                 page.locator("button.page-tab[data-page=cftc]").click()
-                page.wait_for_timeout(700)
-                page.locator("#cftc-root .phone-scroll").first.evaluate("el => { el.scrollLeft = el.scrollWidth; }")
-                cftc_sections = page.evaluate(
+                page.wait_for_selector("#cftc-root table.cftc-table")
+                page.wait_for_timeout(600)
+                cftc = page.evaluate(
                     """() => {
-                      const table = document.querySelector('#cftc-root table.phone-wide');
-                      const host = table.closest('.phone-scroll');
-                      const hostBox = host.getBoundingClientRect();
-                      return [...table.querySelectorAll('tr.cftc-row-section')].map(tr => {
-                        const label = tr.querySelector('.phone-sec-label') || tr.cells[0];
-                        const box = label.getBoundingClientRect();
-                        return {
-                          text: label.textContent.trim(),
-                          scroll: host.scrollLeft,
-                          visible: box.width > 8 && box.left >= hostBox.left - 1 && box.left < hostBox.left + 28 && box.right <= hostBox.right + 1
-                        };
-                      });
+                      const table = document.querySelector('#cftc-root table.cftc-table');
+                      const first = [...table.querySelectorAll('tbody td:first-child')].find(td => (td.colSpan || 1) === 1);
+                      const sample = [...table.querySelectorAll('td[data-phone-abbr]')].slice(0, 4).map(td => ({
+                        text: td.textContent.trim(),
+                        full: td.getAttribute('data-phone-full'),
+                        title: td.getAttribute('title') || ''
+                      }));
+                      return {
+                        cols: table.querySelectorAll('thead tr:last-child th').length + 1,
+                        sticky: getComputedStyle(first).position,
+                        phoneWide: table.classList.contains('phone-wide'),
+                        font: parseFloat(getComputedStyle(table.querySelector('tbody td:nth-child(2)')).fontSize),
+                        sample
+                      };
                     }"""
                 )
-                assert cftc_sections
-                assert all(item["scroll"] > 0 for item in cftc_sections)
-                assert all(item["visible"] for item in cftc_sections), cftc_sections
-                assert any(item["text"].upper().startswith("GRAINS") for item in cftc_sections)
+                assert cftc["cols"] == 13
+                assert cftc["sticky"] == "sticky"
+                assert cftc["phoneWide"] is False
+                assert cftc["font"] >= 12
+                assert cftc["sample"]
+                for cell in cftc["sample"]:
+                    assert cell["full"] in cell["title"]
+                    if cell["full"].startswith("-"):
+                        assert cell["text"].startswith("-")
 
-                for tab in ("cftc", "spreads", "summary"):
-                    page.locator(f"button.page-tab[data-page={tab}]").click()
-                    page.wait_for_timeout(600)
-                    issues = page.evaluate(PHONE_AUDIT)
-                    assert issues == [], (tab, issues)
-                    assert page.evaluate("() => document.documentElement.scrollWidth") <= 391
+                page.set_viewport_size({"width": 430, "height": 932})
+                page.wait_for_timeout(400)
+                assert page.evaluate("() => document.documentElement.scrollWidth") <= 431
+                page.set_viewport_size({"width": 844, "height": 390})
+                page.wait_for_timeout(400)
+                land = page.evaluate(
+                    """() => ({
+                      page: document.documentElement.scrollWidth,
+                      wrap: getComputedStyle(document.getElementById('spreads-toggle') || document.getElementById('comm-toggle')).flexWrap,
+                      phoneWide: !!document.querySelector('table.phone-wide')
+                    })"""
+                )
+                assert land["page"] <= 845
+                assert land["phoneWide"] is False
             finally:
                 browser.close()
     finally:
         httpd.shutdown()
 
 
-def test_desktop_spreads_layout_stays_side_by_side():
+def _header_visibility(page, selector):
+    return page.evaluate(
+        """selector => {
+          const table = document.querySelector(selector);
+          const host = table.closest('.tbl-wrap') || table.parentElement;
+          const first = table.querySelector('thead th:first-child');
+          const edge = first.getBoundingClientRect().right;
+          const box = host.getBoundingClientRect();
+          return [...table.querySelectorAll('thead th')].map(th => {
+            const rect = th.getBoundingClientRect();
+            return {
+              text: th.textContent.trim(),
+              visible: rect.left >= edge - 1 && rect.right <= box.right + 1,
+              overlap: rect.left < edge - 1 && rect.right > edge + 1
+            };
+          });
+        }""",
+        selector,
+    )
+
+
+def test_phone_followup_layout_fixes():
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+
+    httpd = _server()
+    try:
+        with sync_playwright() as playwright:
+            browser = _launch(playwright)
+            try:
+                page = browser.new_page(viewport={"width": 390, "height": 844})
+                page.add_init_script("sessionStorage.setItem('pw-ok','1')")
+                page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
+                page.wait_for_selector("#balance-sheet table.bal-table")
+                page.wait_for_timeout(800)
+
+                us = _header_visibility(page, "#balance-sheet table.bal-table")
+                us_map = {item["text"]: item for item in us}
+                assert us_map["2026"]["visible"] is True
+                assert us_map["Prior"]["visible"] is True
+                assert us_map["Chg"]["visible"] is True
+                assert all(item["overlap"] is False for item in us)
+
+                page.locator("#balance-toggle .tbtn", has_text="WORLD").click()
+                page.wait_for_timeout(800)
+                world = _header_visibility(page, "#balance-sheet table.bal-table")
+                world_map = {item["text"]: item for item in world}
+                assert world_map["2026"]["visible"] is True
+                assert world_map["Prior"]["visible"] is True
+                assert world_map["Chg"]["visible"] is True
+                assert all(item["overlap"] is False for item in world)
+
+                page.locator("button.page-tab[data-page=cftc]").click()
+                page.wait_for_selector("#cftc-root table.cftc-table")
+                page.wait_for_timeout(700)
+                cftc = page.evaluate(
+                    """() => {
+                      const table = document.querySelector('#cftc-root table.cftc-table');
+                      const host = table.closest('.tbl-wrap') || table.parentElement;
+                      host.scrollLeft = 220;
+                      const product = table.querySelector('thead tr:first-child th:first-child');
+                      const net = table.querySelector('thead tr:nth-child(2) th:first-child');
+                      const corn = [...table.querySelectorAll('tbody td:first-child')].find(td => td.textContent.trim() === 'Corn');
+                      const grains = [...table.querySelectorAll('.phone-sec-label')].find(label => /grains/i.test(label.textContent));
+                      const hostBox = host.getBoundingClientRect();
+                      return {
+                        productSticky: getComputedStyle(product).position,
+                        productLeft: product.getBoundingClientRect().left,
+                        netSticky: getComputedStyle(net).position,
+                        cornSticky: getComputedStyle(corn).position,
+                        cornLeft: corn.getBoundingClientRect().left,
+                        cornBg: getComputedStyle(corn).backgroundColor,
+                        grainsSticky: grains ? getComputedStyle(grains).position : '',
+                        grainsLeft: grains ? grains.getBoundingClientRect().left : 0,
+                        grainsBg: grains ? getComputedStyle(grains).backgroundColor : '',
+                        hostLeft: hostBox.left,
+                        topbar: getComputedStyle(document.getElementById('cftc-topbar')).position
+                      };
+                    }"""
+                )
+                assert cftc["productSticky"] == "sticky"
+                assert cftc["cornSticky"] == "sticky"
+                assert cftc["netSticky"] != "sticky"
+                assert abs(cftc["cornLeft"] - cftc["hostLeft"]) <= 2
+                assert cftc["grainsSticky"] == "sticky"
+                assert abs(cftc["grainsLeft"] - cftc["hostLeft"]) <= 2
+                assert cftc["cornBg"] not in ("rgba(0, 0, 0, 0)", "transparent")
+                assert cftc["grainsBg"] not in ("rgba(0, 0, 0, 0)", "transparent")
+                assert cftc["topbar"] == "static"
+
+                page.locator("button.global-theme-btn", has_text="DARK").click()
+                page.wait_for_timeout(250)
+                dark = page.evaluate(
+                    """() => {
+                      const table = document.querySelector('#cftc-root table.cftc-table');
+                      const corn = [...table.querySelectorAll('tbody td:first-child')].find(td => td.textContent.trim() === 'Corn');
+                      const grains = [...table.querySelectorAll('.phone-sec-label')].find(label => /grains/i.test(label.textContent));
+                      return {
+                        cornBg: getComputedStyle(corn).backgroundColor,
+                        grainsBg: grains ? getComputedStyle(grains).backgroundColor : '',
+                        bodyBg: getComputedStyle(document.body).backgroundColor
+                      };
+                    }"""
+                )
+                assert dark["cornBg"] == dark["bodyBg"]
+                assert dark["grainsBg"] not in ("rgba(0, 0, 0, 0)", "transparent")
+                page.locator("button.global-theme-btn", has_text="LIGHT").click()
+
+                page.locator("button.page-tab[data-page=usda]").click()
+                page.wait_for_selector(".cal-cot table.cal-table")
+                page.wait_for_timeout(600)
+                calendar = page.evaluate(
+                    """() => {
+                      const table = document.querySelector('.cal-cot table.cal-table');
+                      const host = table.parentElement;
+                      host.scrollLeft = host.scrollWidth;
+                      const origin = [...table.querySelectorAll('tbody td:first-child')].find(td => /United States/.test(td.textContent));
+                      const wheat = [...table.querySelectorAll('.phone-sec-label')].find(label => /wheat/i.test(label.textContent));
+                      return {
+                        originSticky: getComputedStyle(origin).position,
+                        originLeft: origin.getBoundingClientRect().left,
+                        originBg: getComputedStyle(origin).backgroundColor,
+                        wheatSticky: wheat ? getComputedStyle(wheat).position : '',
+                        wheatLeft: wheat ? wheat.getBoundingClientRect().left : 0,
+                        hostLeft: host.getBoundingClientRect().left,
+                        topbar: getComputedStyle(document.getElementById('topbar')).position
+                      };
+                    }"""
+                )
+                assert calendar["originSticky"] == "sticky"
+                assert abs(calendar["originLeft"] - calendar["hostLeft"]) <= 2
+                assert calendar["originBg"] not in ("rgba(0, 0, 0, 0)", "transparent")
+                assert calendar["wheatSticky"] == "sticky"
+                assert abs(calendar["wheatLeft"] - calendar["hostLeft"]) <= 2
+                assert calendar["topbar"] == "static"
+
+                page.locator("button.page-tab[data-page=summary]").click()
+                page.wait_for_selector("#summary-root table.summary-table")
+                page.wait_for_timeout(700)
+                data = page.evaluate(
+                    """() => {
+                      const table = document.querySelector('#seasonals-root table.seas-table') || document.querySelector('#summary-root table.summary-table');
+                      const host = table.closest('.tbl-wrap') || table.parentElement;
+                      host.scrollLeft = Math.min(180, Math.max(0, host.scrollWidth - host.clientWidth));
+                      const first = [...table.querySelectorAll('tbody td:first-child')].find(td => (td.colSpan || 1) === 1);
+                      return {
+                        sticky: getComputedStyle(first).position,
+                        left: first.getBoundingClientRect().left,
+                        hostLeft: host.getBoundingClientRect().left,
+                        bg: getComputedStyle(first).backgroundColor,
+                        scrolled: host.scrollWidth > host.clientWidth + 2
+                      };
+                    }"""
+                )
+                assert data["sticky"] == "sticky"
+                if data["scrolled"]:
+                    assert abs(data["left"] - data["hostLeft"]) <= 2
+                assert data["bg"] not in ("rgba(0, 0, 0, 0)", "transparent")
+
+                page.locator("button.page-tab[data-page=spreads]").click()
+                page.wait_for_selector("#spreads-root table.spreads-table")
+                page.wait_for_timeout(800)
+                spreads = page.evaluate(
+                    """() => {
+                      const table = document.querySelector('#spreads-root table.spreads-table');
+                      const name = table.querySelector('tbody tr.spreads-row td:first-child');
+                      const th = table.querySelector('thead th:nth-child(6)');
+                      const icon = th.querySelector('.prov-i');
+                      const labelNode = [...th.childNodes].find(node => node.nodeType === 3 && node.textContent.trim());
+                      const labelRange = document.createRange();
+                      labelRange.selectNodeContents(labelNode);
+                      const labelBox = labelRange.getBoundingClientRect();
+                      const iconBox = icon.getBoundingClientRect();
+                      return {
+                        name: name.innerText,
+                        topbar: getComputedStyle(document.getElementById('spreads-topbar')).position,
+                        iconTop: iconBox.top,
+                        labelTop: labelBox.top,
+                        iconBottom: iconBox.bottom,
+                        labelBottom: labelBox.bottom,
+                        tableLeft: table.getBoundingClientRect().left,
+                        page: document.documentElement.scrollWidth
+                      };
+                    }"""
+                )
+                assert "\n" in spreads["name"]
+                first_line, second_line = spreads["name"].split("\n", 1)
+                assert first_line.endswith(("−", "-"))
+                assert second_line.strip()
+                assert spreads["topbar"] == "static"
+                assert spreads["iconTop"] < spreads["labelBottom"] + 2
+                assert spreads["labelTop"] < spreads["iconBottom"] + 2
+                assert spreads["tableLeft"] >= 6
+                assert spreads["page"] <= 391
+
+                page.evaluate("() => window.scrollTo(0, 640)")
+                page.wait_for_timeout(150)
+                scrolled = page.evaluate(
+                    """() => {
+                      const bar = document.getElementById('spreads-topbar');
+                      return {top: bar.getBoundingClientRect().bottom, y: window.scrollY};
+                    }"""
+                )
+                assert scrolled["y"] > 200
+                assert scrolled["top"] < 0
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
+
+
+def test_desktop_formatting_and_spreads_layout_stay_unchanged():
     pytest.importorskip("playwright")
     from playwright.sync_api import sync_playwright
 
@@ -317,6 +488,27 @@ def test_desktop_spreads_layout_stays_side_by_side():
                 page = browser.new_page(viewport={"width": 1280, "height": 900})
                 page.add_init_script("sessionStorage.setItem('pw-ok','1')")
                 page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
+                page.wait_for_selector("#balance-sheet table.bal-table")
+                page.wait_for_timeout(500)
+                desk = page.evaluate(
+                    """() => {
+                      const table = document.querySelector('#balance-sheet table.bal-table');
+                      const figures = [...table.querySelectorAll('tbody td')].map(td => td.textContent.trim()).filter(text => /\\d/.test(text));
+                      return {
+                        abbreviated: figures.some(text => /\\d\\.\\d[km]$/.test(text)),
+                        comma: figures.some(text => /\\d,\\d{3}/.test(text)),
+                        marked: document.querySelectorAll('[data-phone-abbr]').length,
+                        wrap: getComputedStyle(document.getElementById('comm-toggle')).flexWrap,
+                        scroll: document.documentElement.scrollWidth
+                      };
+                    }"""
+                )
+                assert desk["abbreviated"] is False
+                assert desk["comma"] is True
+                assert desk["marked"] == 0
+                assert desk["wrap"] == "nowrap"
+                assert desk["scroll"] <= 1280
+
                 page.locator("button.page-tab[data-page=spreads]").click()
                 page.wait_for_selector("#spreads-root .spreads-curve")
                 page.wait_for_timeout(400)
@@ -334,17 +526,16 @@ def test_desktop_spreads_layout_stays_side_by_side():
                         curveW: Math.round(curveBox.width),
                         curveH: Math.round(curveBox.height),
                         phoneWide: table.classList.contains('phone-wide'),
-                        nav: getComputedStyle(document.querySelector('.page-tab[data-page=cftc]')).textTransform,
+                        marked: document.querySelectorAll('[data-phone-abbr]').length,
                         scroll: document.documentElement.scrollWidth
                       };
                     }"""
                 )
-                assert layout["display"] != "block" or layout["curveLeft"] >= layout["tableRight"] - 2
                 assert layout["curveLeft"] >= layout["tableRight"] - 2
                 assert layout["curveW"] == 580
                 assert layout["curveH"] == 345
                 assert layout["phoneWide"] is False
-                assert layout["nav"] != "uppercase" or page.locator('.page-tab[data-page=cftc]').inner_text() == "Positioning"
+                assert layout["marked"] == 0
                 assert layout["scroll"] <= 1280
             finally:
                 browser.close()
