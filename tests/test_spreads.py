@@ -724,9 +724,9 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
               };
             }""")
             assert phone_chips["count"] == 20
-            assert phone_chips["wrap"] == "nowrap"
-            assert phone_chips["rows"] is False
-            assert phone_chips["scroll"] is True
+            assert phone_chips["wrap"] == "wrap"
+            assert phone_chips["rows"] is True
+            assert phone_chips["scroll"] is False
             page.wait_for_timeout(700)
             label_h = page.locator("#spreads-root .curve-y").first.bounding_box()["height"]
             axis_w = page.locator("#spreads-root .curve-axis").bounding_box()["width"]
@@ -743,12 +743,8 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             phone_curve_box = page.locator("#spreads-root .spreads-curve").bounding_box()
             assert phone_curve_box["y"] > phone_table["y"] + phone_table["height"] - 2
             assert phone_curve_box["width"] <= 390
-            host = page.locator("#spreads-root .phone-scroll").first
-            assert host.count() == 1
-            assert host.evaluate("el => el.scrollWidth >= el.clientWidth")
-            page.locator("#spreads-root .phone-scroll").first.evaluate("el => { el.scrollLeft = el.scrollWidth; }")
-            page.wait_for_timeout(200)
-            page.locator("#spreads-root .phone-scroll").first.evaluate("el => { el.scrollLeft = el.scrollWidth; }")
+            assert page.locator("#spreads-root .phone-scroll").count() == 0
+            assert page.locator("#spreads-root table.spreads-table").evaluate("el => !el.classList.contains('phone-wide')")
             last = page.locator("#spreads-root table.spreads-table tbody tr.spreads-row").first.locator("td").last.bounding_box()
             assert last["x"] + last["width"] <= 391
             page.locator('#spreads-toggle .tbtn[data-m="sugar"]').click()
