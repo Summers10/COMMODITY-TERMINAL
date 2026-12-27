@@ -2502,8 +2502,11 @@ body.dark .spreads-table td.spreads-carry-low,
 body.dark .spreads-table tr.row-alt td.spreads-carry-low,
 body.dark .spreads-table tr.spreads-sel td.spreads-carry-low{background:#3dbe6a !important;color:#111418 !important}
 #spreads-root{display:flex;flex-direction:column;align-items:center}
-#spreads-topbar #spreads-toggle{flex:0 0 auto}
-#spreads-topbar #spreads-toggle .tbtn{padding:0 7px;height:34px;line-height:32px;font-size:13px}
+#spreads-topbar.page-topbar{height:auto;min-height:48px;max-height:none;flex-wrap:wrap;overflow:visible;align-items:center;padding-top:7px;padding-bottom:7px;row-gap:6px}
+#spreads-topbar #spreads-toggle{flex:1 1 auto;flex-wrap:wrap;max-width:100%;overflow:visible;height:auto}
+#spreads-topbar #spreads-toggle .tbtn{padding:0 6px;height:34px;line-height:32px;font-size:12px;letter-spacing:.03em}
+#spreads-page .panel,#spreads-page .sec-hdr{scroll-margin-top:96px}
+.cal-cot #fund-spreads-market{margin:0 0 10px;flex-wrap:wrap}
 #spreads-root .sec-hdr,
 #spreads-root .panel{width:var(--spreads-block, max-content);max-width:100%;box-sizing:border-box}
 #spreads-root .spreads-table.bal-table{width:100%}
@@ -3682,10 +3685,13 @@ function calCotPanelHtml(comm){
     'Managed Money net position, week change, and open interest for this commodity.',
     'The arrows step through this commodity’s contracts. The full CFTC table is on the CFTC tab.'
   ], null, cotWhen) : '';
-  const spreadsNote = hasSpreads ? provMark([
+  const spreadsCarry = !!(spreadMarket && spreadMarket.storage && spreadMarket.storage.rate!=null);
+  const spreadsNote = hasSpreads ? provMark(spreadsCarry ? [
     'Calendar spreads for this commodity, nearby minus deferred.',
     'Full carry is shown as a negative number. A carry spread shows a positive percent of full carry.',
     'Green is 20% of full carry or lower, including inverted. Red is 80% or higher.'
+  ] : [
+    'Calendar spreads for this commodity, nearby minus deferred.'
   ], null, typeof spreadsWhen==='function' ? spreadsWhen(spreadMarket) : '') : '';
   const calDis = hasCal ? '' : ` disabled title="Not available"`;
   const cotDis = hasCot ? '' : ` disabled title="Not available"`;
@@ -3727,12 +3733,16 @@ function refreshCalCotSpreads(){
     else btn.setAttribute('title', 'Not available');
   }
   if(view && typeof fundamentalsSpreadsHtml==='function') view.innerHTML = fundamentalsSpreadsHtml(comm);
+  if(typeof wireFundamentalsSpreads==='function') wireFundamentalsSpreads(comm);
   const meta = box.querySelector('.cal-cot-meta[data-view="spreads"]');
   if(meta){
-    meta.innerHTML = market && typeof provMark==='function' ? provMark([
+    const carry = !!(market && market.storage && market.storage.rate!=null);
+    meta.innerHTML = market && typeof provMark==='function' ? provMark(carry ? [
       'Calendar spreads for this commodity, nearby minus deferred.',
       'Full carry is shown as a negative number. A carry spread shows a positive percent of full carry.',
       'Green is 20% of full carry or lower, including inverted. Red is 80% or higher.'
+    ] : [
+      'Calendar spreads for this commodity, nearby minus deferred.'
     ], null, typeof spreadsWhen==='function' ? spreadsWhen(market) : '') : '';
   }
   if(!market && btn && btn.classList.contains('active')){
@@ -3748,6 +3758,7 @@ function appendCalCot(root, comm){
   if(!html) return;
   root.insertAdjacentHTML('beforeend', html);
   wireCalCot(root, comm);
+  if(typeof wireFundamentalsSpreads==='function') wireFundamentalsSpreads(comm);
   renderCotEmbed();
   if(typeof loadSpreadsData==='function'){
     loadSpreadsData(()=>{
