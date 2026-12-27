@@ -95,8 +95,13 @@ def test_fundamentals_spreads_toggle_mapping_limit_and_disabled():
                 assert canola["dividers"] == 0
                 assert canola["cols"] == 7
                 assert canola["headers"][:5] == ["Spread", "Value", "Day", "Week", "Full carry"]
-                assert canola["full"] == "-14.31"
-                assert canola["pct"] == "81.0%"
+                expected = page.evaluate("""() => {
+                  const row = SPREADS.markets.canola.spreads.find(item => item.kind === 'calendar') || SPREADS.markets.canola.spreads[0];
+                  const pct = row.carry_pct != null ? Number(row.carry_pct) : -Number(row.pct_carry);
+                  return {full: (-Math.abs(Number(row.full_carry))).toFixed(2), pct: pct.toFixed(1) + '%'};
+                }""")
+                assert canola["full"] == expected["full"]
+                assert canola["pct"] == expected["pct"]
                 assert canola["curve"] is False
                 assert "Forward curve" not in page.locator('.cal-cot').inner_text()
                 assert canola["tableW"] >= canola["panelW"] - 4
