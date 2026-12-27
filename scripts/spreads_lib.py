@@ -14,9 +14,9 @@ from datetime import date, datetime, timedelta
 from calendar import monthrange
 
 try:
-    from spreads_calendar import first_delivery_day, MARKET_CALENDAR
+    from spreads_calendar import first_delivery_day, MARKET_CALENDAR, snapshot_is_session
 except ImportError:
-    from scripts.spreads_calendar import first_delivery_day, MARKET_CALENDAR
+    from scripts.spreads_calendar import first_delivery_day, MARKET_CALENDAR, snapshot_is_session
 
 MONTHS = {
     "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,

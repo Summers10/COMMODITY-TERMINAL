@@ -21,7 +21,9 @@ from scripts.spreads_lib import (
     main_crosses_crop_year,
     through_next_crop_year,
     crop_year,
+    snapshot_is_session,
 )
+from scripts.fetch_spreads import build_spreads
 from scripts.check_spreads_storage import parse_canola, parse_cap
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -128,6 +130,8 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "-Math.abs(Number(row.full_carry))" in js
     assert "labelled" not in js or True
     assert "Not available" in js
+    assert "spreadsChangeTip" in js
+    assert "Change from " in js
     assumptions = json.loads((ROOT / "config" / "spreads_assumptions.json").read_text())
     assert assumptions["storage"]["canola"]["rate"] == 0.15
     assert assumptions["storage"]["corn"]["rate"] == 0.265
@@ -203,6 +207,61 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "rule 15108" in assumptions["storage"]["oats"]["source"]
     assert "UTC" in js
     assert "grabbed_at" in js
+
+
+def _session_contracts():
+    return [
+        {"label": "Jan 27", "key": "2027-01", "month": 1, "year": 2027, "last": 100.0, "settle": 100.0},
+        {"label": "Mar 27", "key": "2027-03", "month": 3, "year": 2027, "last": 110.0, "settle": 110.0},
+    ]
+
+
+def test_day_and_week_change_ignore_non_session_snapshots_and_keep_a_real_zero():
+    assert snapshot_is_session("canola", "2026-12-24")
+    assert not snapshot_is_session("canola", "2026-12-27")
+    assert not snapshot_is_session("corn", "2026-12-25")
+    market = {"id": "canola", "new_crop_month": 11, "carry": True}
+    contracts = _session_contracts()
+    sunday_history = {
+        "2027-01": {"2026-12-24": 100.0, "2026-12-27": 100.0},
+        "2027-03": {"2026-12-24": 110.0, "2026-12-27": 110.0},
+    }
+    _, sunday_rows, _ = build_spreads(market, contracts, "LAST", sunday_history, "saved daily ADM snapshots", 0.15, 4.95, "2026-12-27")
+    assert sunday_rows
+    assert all(row["day_change"] is None for row in sunday_rows)
+    assert all(row["week_change"] is None for row in sunday_rows)
+
+    unchanged_history = {
+        "2027-01": {"2026-12-23": 100.0, "2026-12-24": 100.0},
+        "2027-03": {"2026-12-23": 110.0, "2026-12-24": 110.0},
+    }
+    _, unchanged_rows, _ = build_spreads(market, contracts, "LAST", unchanged_history, "saved daily ADM snapshots", 0.15, 4.95, "2026-12-24")
+    assert all(row["day_change"] == 0 for row in unchanged_rows)
+    assert all(row["day_change_from"] == "2026-12-23" for row in unchanged_rows)
+    assert all(row["day_change_to"] == "2026-12-24" for row in unchanged_rows)
+
+    moved_history = {
+        "2027-01": {"2026-12-23": 100.0, "2026-12-24": 101.5},
+        "2027-03": {"2026-12-23": 110.0, "2026-12-24": 110.0},
+    }
+    _, moved_rows, _ = build_spreads(market, contracts, "LAST", moved_history, "saved daily ADM snapshots", 0.15, 4.95, "2026-12-24")
+    calendar = next(row for row in moved_rows if row["kind"] == "calendar")
+    assert calendar["day_change"] == 1.5
+    assert calendar["day_change_from"] == "2026-12-23"
+    assert calendar["day_change_to"] == "2026-12-24"
+
+    week_history = {
+        "2027-01": {"2026-12-17": 98.0, "2026-12-24": 100.0, "2026-12-27": 100.0},
+        "2027-03": {"2026-12-17": 110.0, "2026-12-24": 110.0, "2026-12-27": 110.0},
+    }
+    _, week_rows, _ = build_spreads(market, contracts, "LAST", week_history, "saved daily ADM snapshots", 0.15, 4.95, "2026-12-27")
+    week_calendar = next(row for row in week_rows if row["kind"] == "calendar")
+    assert week_calendar["day_change"] == 2.0
+    assert week_calendar["day_change_from"] == "2026-12-17"
+    assert week_calendar["day_change_to"] == "2026-12-24"
+    assert week_calendar["week_change"] == 2.0
+    assert week_calendar["week_change_from"] == "2026-12-17"
+    assert week_calendar["week_change_to"] == "2026-12-24"
 
 
 def test_oats_keep_contracts_through_the_next_crop_year():
@@ -282,6 +341,28 @@ def test_saved_spreads_file_has_twenty_markets_and_no_invented_canola_history():
         if points < 2:
             assert all(row["day_change"] is None for row in market["spreads"])
             assert all(row["week_change"] is None for row in market["spreads"])
+        session_dates = []
+        for snap_path in sorted((ROOT / "data" / "spreads").glob("*.json")):
+            snap = json.loads(snap_path.read_text())
+            day = snap.get("snapshot_date") or snap_path.stem
+            if snapshot_is_session(market["id"], day):
+                session_dates.append(day)
+        if market.get("snapshot_date") and not snapshot_is_session(market["id"], market["snapshot_date"]) and len(session_dates) < 2:
+            assert all(row["day_change"] is None for row in market["spreads"])
+            assert all(row["week_change"] is None for row in market["spreads"])
+        for row in market["spreads"]:
+            if row["day_change"] is None:
+                assert row.get("day_change_from") is None
+                assert row.get("day_change_to") is None
+            else:
+                assert snapshot_is_session(market["id"], row["day_change_from"])
+                assert snapshot_is_session(market["id"], row["day_change_to"])
+            if row["week_change"] is None:
+                assert row.get("week_change_from") is None
+                assert row.get("week_change_to") is None
+            else:
+                assert snapshot_is_session(market["id"], row["week_change_from"])
+                assert snapshot_is_session(market["id"], row["week_change_to"])
         curves = market.get("curves") or {}
         assert curves.get("today")
         if not curves.get("week"):
