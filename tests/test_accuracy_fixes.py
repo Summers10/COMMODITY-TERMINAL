@@ -160,11 +160,114 @@ def test_live_sugar_sheets_balance_to_usda_domestic_use():
             keys = ("bs", "pr", "im", "dc", "ex", "es")
             if any(rec.get(key) is None for key in keys):
                 continue
-            assert rec["bs"] + rec["pr"] + rec["im"] == rec["dc"] + rec["ex"] + rec["es"], (country, year)
+            supply = rec["bs"] + rec["pr"] + rec["im"]
+            use = rec["dc"] + rec["ex"] + rec["es"]
+            # U.S. sugar is the WASDE short-ton line converted cell by cell.
+            # Independent rounding can leave supply and use one thousand MT apart.
+            gap = 1 if country == "United States" else 0
+            assert abs(supply - use) <= gap, (country, year, supply, use)
             checked += 1
     assert checked > 20
-    us = sugar["United States"]["2026"]
-    assert us["dc"] > 11155
+    us = sugar["United States"]
+    latest = str(max(int(year) for year in us if str(year).isdigit()))
+    row = us[latest]
+    assert all(row.get(key) is not None for key in ("bs", "pr", "im", "ts", "dc", "ex", "es"))
+    assert row["bs"] == us[str(int(latest) - 1)]["es"]
+
+
+def test_us_sugar_follows_the_later_wasde_not_the_previous_psd_month():
+    """A later WASDE revision must replace the previous U.S. sugar rows."""
+    from scripts.wasde_tables import apply_to_psd, parse_us_sugar, sugar_mt
+
+    text = """
+U.S. Sugar Supply and Use 1/
+2024/25 2025/26 Est. 2026/27 Proj. 2026/27 Proj.
+Nov Dec
+Filler Filler Filler Filler Filler
+1,000 Short Tons, Raw Value
+Beginning Stocks 2,141 2,376 2,199 2,224
+Production 2/ 9,397 9,351 8,520 8,570
+Beet Sugar 5,370 5,076 4,552 4,552
+Cane Sugar 4,027 4,275 3,968 4,018
+Florida 1,932 1,960 1,757 1,757
+Louisiana 2,095 2,316 2,211 2,261
+Texas 0 0 0 0
+Imports 3,393 3,062 3,430 3,310
+TRQ 3/ 1,534 1,299 1,391 1,391
+Other Program 4/ 373 399 300 300
+Non-program 1,485 1,364 1,739 1,619
+Mexico 504 247 1,188 940
+High-tier tariff/other 980 1,117 551 679
+Total Supply 14,931 14,789 14,149 14,104
+Exports 111 27 25 25
+Deliveries 12,485 12,395 12,401 12,401
+Food 12,375 12,296 12,296 12,296
+Other 5/ 111 99 105 105
+Miscellaneous -41 144 0 0
+Total Use 12,555 12,565 12,426 12,426
+Ending Stocks 2,376 2,224 1,723 1,678
+Stocks to Use Ratio 18.9 17.7 13.9 13.5
+Mexico Sugar Supply and Use and High Fructose Corn Syrup Consumption 1/
+"""
+    parsed = parse_us_sugar(text)
+    year_2024 = {
+        "bs": sugar_mt(2141), "pr": sugar_mt(9397), "im": sugar_mt(3393),
+        "ts": sugar_mt(14931), "ex": sugar_mt(111), "dc": sugar_mt(12485 - 41),
+        "es": sugar_mt(2376),
+    }
+    year_2025 = {
+        "bs": sugar_mt(2376), "pr": sugar_mt(9351), "im": sugar_mt(3062),
+        "ts": sugar_mt(14789), "ex": sugar_mt(27), "dc": sugar_mt(12395 + 144),
+        "es": sugar_mt(2224),
+    }
+    november = {
+        "bs": sugar_mt(2199), "pr": sugar_mt(8520), "im": sugar_mt(3430),
+        "ts": sugar_mt(14149), "ex": sugar_mt(25), "dc": sugar_mt(12401 + 0),
+        "es": sugar_mt(1723),
+    }
+    december = {
+        "bs": sugar_mt(2224), "pr": sugar_mt(8570), "im": sugar_mt(3310),
+        "ts": sugar_mt(14104), "ex": sugar_mt(25), "dc": sugar_mt(12401 + 0),
+        "es": sugar_mt(1678),
+    }
+    assert year_2024["dc"] == sugar_mt(12444)
+    assert year_2024["dc"] != sugar_mt(12485)
+    assert parsed["2024"] == year_2024
+    assert parsed["2025"] == year_2025
+    assert parsed["sep"] == november
+    assert parsed["oct"] == december
+    assert parsed["2024"]["es"] == parsed["2025"]["bs"]
+    assert parsed["2025"]["es"] == parsed["oct"]["bs"]
+
+    stale = {
+        "Sugar": {
+            "United States": {
+                "2024": {"bs": 1942, "pr": 8525, "im": 3078, "ts": 13545, "dc": 11288, "ex": 101, "es": 2156},
+                "2025": {"bs": 2156, "pr": 8457, "im": 2778, "ts": 13391, "dc": 11372, "ex": 24, "es": 1995},
+                "2026": dict(november),
+            },
+            "Mexico": {"2026": {"bs": 1273, "pr": 5610, "im": 30, "ts": 6913, "dc": 4530, "ex": 1160, "es": 1223}},
+            "World": {"2026": {"bs": 45042, "pr": 178083, "im": 55219, "ts": 278344, "dc": 177066, "ex": 61489, "es": 39789}},
+        }
+    }
+    prior = apply_to_psd(stale, {
+        "wheat_world": {"2024": {}, "2025": {}, "current": {}, "prior": {}},
+        "wheat_us": {"2024": {}, "2025": {}, "oct": {}, "sep": {}},
+        "corn": {"2024": {}, "2025": {}, "oct": {}, "sep": {}, "us_oct": {}, "us_sep": {}},
+        "soy": {"2024": {}, "2025": {}, "oct": {}, "sep": {}, "us_oct": {}, "us_sep": {}},
+        "soyoil": {"oct": {}, "sep": {}, "us_oct": {}, "us_sep": {}},
+        "soymeal": None,
+        "cotton": {"world": {"2024": {}, "2025": {}, "oct": {}, "sep": {}},
+                   "us": {"2024": {}, "2025": {}, "oct": {}, "sep": {}}},
+        "sugar_us": parsed,
+        "regions": {},
+    })
+    assert stale["Sugar"]["United States"]["2024"] == year_2024
+    assert stale["Sugar"]["United States"]["2025"] == year_2025
+    assert stale["Sugar"]["United States"]["2026"] == december
+    assert prior["Sugar"]["United States"]["2026"] == november
+    assert stale["Sugar"]["Mexico"]["2026"]["pr"] == 5610
+    assert stale["Sugar"]["World"]["2026"]["pr"] == 178083
 
 
 def test_cotton_wasde_and_psd_keep_loss():
