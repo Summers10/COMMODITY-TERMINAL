@@ -160,11 +160,97 @@ def test_live_sugar_sheets_balance_to_usda_domestic_use():
             keys = ("bs", "pr", "im", "dc", "ex", "es")
             if any(rec.get(key) is None for key in keys):
                 continue
-            assert rec["bs"] + rec["pr"] + rec["im"] == rec["dc"] + rec["ex"] + rec["es"], (country, year)
+            supply = rec["bs"] + rec["pr"] + rec["im"]
+            use = rec["dc"] + rec["ex"] + rec["es"]
+            # U.S. sugar is the WASDE short-ton line converted cell by cell.
+            # Independent rounding can leave supply and use one thousand MT apart.
+            gap = 1 if country == "United States" and year == "2026" else 0
+            assert abs(supply - use) <= gap, (country, year, supply, use)
             checked += 1
     assert checked > 20
     us = sugar["United States"]["2026"]
     assert us["dc"] > 11155
+
+
+def test_us_sugar_follows_the_later_wasde_not_the_previous_psd_month():
+    """A December WASDE revision must replace the November PSD U.S. sugar row."""
+    from scripts.wasde_tables import apply_to_psd, parse_us_sugar, sugar_mt
+
+    november = {
+        "bs": sugar_mt(2199), "pr": sugar_mt(8520), "im": sugar_mt(3430),
+        "ts": sugar_mt(14149), "ex": sugar_mt(25), "dc": sugar_mt(12401),
+        "es": sugar_mt(1723),
+    }
+    assert november == {
+        "bs": 1995, "pr": 7729, "im": 3112, "ts": 12836,
+        "ex": 23, "dc": 11250, "es": 1563,
+    }
+    text = """
+U.S. Sugar Supply and Use 1/
+2024/25 2025/26 Est. 2026/27 Proj. 2026/27 Proj.
+Nov Dec
+Beginning Stocks 2,141 2,376 2,199 2,224
+Production 2/ 9,397 9,351 8,520 8,570
+Imports 3,393 3,062 3,430 3,310
+Total Supply 14,931 14,789 14,149 14,104
+Exports 111 27 25 25
+Deliveries 12,485 12,395 12,401 12,401
+Total Use 12,555 12,565 12,426 12,426
+Ending Stocks 2,376 2,224 1,723 1,678
+Mexico Sugar Supply and Use
+"""
+    parsed = parse_us_sugar(text)
+    december = {
+        "bs": 2018, "pr": 7775, "im": 3003, "ts": 12795,
+        "ex": 23, "dc": 11250, "es": 1522,
+    }
+    assert parsed["sep"] == november
+    assert parsed["oct"] == december
+    assert parsed["oct"]["dc"] == sugar_mt(12401)
+    assert parsed["oct"]["dc"] != sugar_mt(12426)
+
+    stale = {
+        "Sugar": {
+            "United States": {
+                "2025": {"bs": 2156, "pr": 8457, "im": 2778, "ts": 13391, "dc": 11372, "ex": 24, "es": 1995},
+                "2026": dict(november),
+            },
+            "Mexico": {"2026": {"bs": 1273, "pr": 5610, "im": 30, "ts": 6913, "dc": 4530, "ex": 1160, "es": 1223}},
+            "World": {"2026": {"bs": 45042, "pr": 178083, "im": 55219, "ts": 278344, "dc": 177066, "ex": 61489, "es": 39789}},
+        }
+    }
+    prior = apply_to_psd(stale, {
+        "wheat_world": {"2024": {}, "2025": {}, "current": {}, "prior": {}},
+        "wheat_us": {"2024": {}, "2025": {}, "oct": {}, "sep": {}},
+        "corn": {"2024": {}, "2025": {}, "oct": {}, "sep": {}, "us_oct": {}, "us_sep": {}},
+        "soy": {"2024": {}, "2025": {}, "oct": {}, "sep": {}, "us_oct": {}, "us_sep": {}},
+        "soyoil": {"oct": {}, "sep": {}, "us_oct": {}, "us_sep": {}},
+        "soymeal": None,
+        "cotton": {"world": {"2024": {}, "2025": {}, "oct": {}, "sep": {}},
+                   "us": {"2024": {}, "2025": {}, "oct": {}, "sep": {}}},
+        "sugar_us": parsed,
+        "regions": {},
+    })
+    assert stale["Sugar"]["United States"]["2026"] == december
+    assert prior["Sugar"]["United States"]["2026"] == november
+    # 2025/26 domestic use on the sheet is not the WASDE deliveries line.
+    assert stale["Sugar"]["United States"]["2025"]["dc"] == 11372
+    assert stale["Sugar"]["United States"]["2025"]["pr"] == 8457
+    assert stale["Sugar"]["Mexico"]["2026"]["pr"] == 5610
+    assert stale["Sugar"]["World"]["2026"]["pr"] == 178083
+
+    live = json.loads((ROOT / "data" / "psd_data.json").read_text())
+    assert live["_meta"]["wasde_number"] == "678"
+    assert live["Sugar"]["United States"]["2026"]["bs"] == 2018
+    assert live["Sugar"]["United States"]["2026"]["pr"] == 7775
+    assert live["Sugar"]["United States"]["2026"]["im"] == 3003
+    assert live["Sugar"]["United States"]["2026"]["ts"] == 12795
+    assert live["Sugar"]["United States"]["2026"]["ex"] == 23
+    assert live["Sugar"]["United States"]["2026"]["dc"] == 11250
+    assert live["Sugar"]["United States"]["2026"]["es"] == 1522
+    prior_live = live["_prior"]["data"]["Sugar"]["United States"]["2026"]
+    assert prior_live["bs"] == 1995 and prior_live["pr"] == 7729 and prior_live["es"] == 1563
+    assert prior_live["dc"] == 11250
 
 
 def test_cotton_wasde_and_psd_keep_loss():

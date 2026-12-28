@@ -275,6 +275,7 @@ def parse_wasde(text: str) -> dict:
     oil = _parse_soyoil(flat)
     meal = _parse_soymeal(flat)
     cotton = _parse_cotton(flat)
+    sugar_us = parse_us_sugar(text)
     beef = _parse_beef(flat)
     steers = _parse_steer_price(flat)
     ident = re.search(r"WASDE - (\d+)", flat)
@@ -290,6 +291,7 @@ def parse_wasde(text: str) -> dict:
         "soyoil": oil,
         "soymeal": meal,
         "cotton": cotton,
+        "sugar_us": sugar_us,
         "beef": beef,
         "steer_price": steers,
         "regions": regions,
@@ -420,6 +422,59 @@ def _parse_cotton(flat: str):
 
 def _lbs(raw: str) -> int:
     return int(round(_f(raw)))
+
+
+# WASDE prints U.S. sugar in 1,000 short tons, raw value. The stored sheet is
+# 1,000 MT. The November figures already on the sheet used this factor.
+SUGAR_STRV_TO_MT = 0.90718474
+_SUGAR_ROWS = (
+    ("Beginning Stocks", "bs"),
+    ("Production", "pr"),
+    ("Imports", "im"),
+    ("Total Supply", "ts"),
+    ("Exports", "ex"),
+    ("Deliveries", "dc"),
+    ("Ending Stocks", "es"),
+)
+
+
+def sugar_mt(short_tons: float) -> int:
+    """1,000 short tons, raw value, to 1,000 MT, nearest thousand."""
+    return int(round(float(short_tons) * SUGAR_STRV_TO_MT))
+
+
+def parse_us_sugar(text: str) -> dict:
+    """U.S. Sugar Supply and Use. Domestic use is the printed deliveries line."""
+    start = text.find("U.S. Sugar Supply and Use")
+    if start < 0:
+        raise ValueError("WASDE U.S. sugar table was not read")
+    end = text.find("Mexico Sugar", start)
+    chunk = text[start:end if end > start else start + 2500]
+    cols = {key: [] for _, key in _SUGAR_ROWS}
+    for label, key in _SUGAR_ROWS:
+        match = re.search(
+            rf"(?m)^{re.escape(label)}(?:\s+\d+/)?\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s*$",
+            chunk,
+        )
+        if not match:
+            raise ValueError(f"WASDE U.S. sugar line {label} was not read")
+        cols[key] = [sugar_mt(_f(raw)) for raw in match.groups()]
+    out = {}
+    for i, year in enumerate(("2024", "2025", "sep", "oct")):
+        out[year] = {key: cols[key][i] for _, key in _SUGAR_ROWS}
+    return out
+
+
+def _sugar_matches(stored: dict, converted: dict) -> bool:
+    """True only when every stored balance cell is the same converted WASDE line."""
+    if not stored or not converted:
+        return False
+    for key in ("bs", "pr", "im", "ts", "dc", "ex", "es"):
+        if stored.get(key) is None or converted.get(key) is None:
+            return False
+        if stored[key] != converted[key]:
+            return False
+    return True
 
 
 def _parse_beef(flat: str):
@@ -596,6 +651,17 @@ def apply_to_psd(result: dict, parsed: dict) -> dict:
     put("Cotton", "World", "2026", cot["world"]["sep"], "sep")
     put("Cotton", "United States", "2026", cot["us"]["oct"], "oct")
     put("Cotton", "United States", "2026", cot["us"]["sep"], "sep")
+
+    sugar = parsed.get("sugar_us")
+    if sugar:
+        book = result.setdefault("Sugar", {}).setdefault("United States", {})
+        # A prior marketing year moves only when the stored row is already that
+        # WASDE line. A different domestic-use line is left as published.
+        for year in ("2024", "2025"):
+            if _sugar_matches(book.get(year) or {}, sugar.get(year) or {}):
+                put("Sugar", "United States", year, sugar[year], "oct")
+        put("Sugar", "United States", "2026", sugar["oct"], "oct")
+        put("Sugar", "United States", "2026", sugar["sep"], "sep")
 
     _apply_regions(result, prior, parsed.get("regions") or {}, warnings)
 
