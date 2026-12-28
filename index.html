@@ -188,7 +188,7 @@ if(sessionStorage.getItem('pw-ok') === '1') document.getElementById('pw-gate').s
 </div>
 <div id="page-tabs">
   <button class="page-tab active" data-page="usda">FUNDAMENTALS</button>
-  <button class="page-tab" data-page="cftc">Positioning</button>
+  <button class="page-tab" data-page="cftc">POSITIONING</button>
   <button class="page-tab" data-page="spreads">SPREADS</button>
   <div style="margin-left:auto;padding-right:16px;display:flex;align-items:center;gap:10px">
   <button class="page-tab" data-page="summary">DATA</button>
@@ -2487,6 +2487,20 @@ fetch('data/psd_data.json')
 .spreads-table.bal-table{width:max-content;max-width:100%;table-layout:auto}
 .cal-cot .spreads-table.bal-table{width:100%;max-width:100%;table-layout:fixed}
 .cal-cot .cal-cot-view[data-view="spreads"] .tbl-wrap{width:100%}
+.cal-cot .fund-spreads-split{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:16px;align-items:stretch;width:100%;max-width:100%;box-sizing:border-box}
+.cal-cot .fund-spreads-table{width:max-content;max-width:100%}
+.cal-cot .fund-spreads-split .spreads-table.bal-table{width:max-content;max-width:100%;table-layout:auto}
+.cal-cot .fund-spreads-curve{min-width:0;display:flex;flex-direction:column;border:1px solid var(--border2);background:var(--bg);padding:6px 8px 4px;box-sizing:border-box;overflow:hidden}
+.cal-cot .fund-spreads-curve .cftc-chart-hdr{margin-bottom:4px;gap:4px 10px;align-items:flex-start}
+.cal-cot .fund-spreads-curve .cftc-chart-title,
+.cal-cot .fund-spreads-curve .cftc-chart-title small{font-size:13px}
+.cal-cot .fund-spreads-curve .cftc-legend{font-size:11px;margin-left:0;width:100%}
+.cal-cot .fund-spreads-curve .spreads-curve{flex:1 1 auto;min-height:0}
+.cal-cot .fund-spreads-curve .spreads-curve,
+.cal-cot .fund-spreads-curve .spreads-curve svg{width:100%;max-width:100%;display:block}
+.cal-cot .fund-spreads-curve .spreads-curve .curve-y,
+.cal-cot .fund-spreads-curve .spreads-curve .curve-axis{fill:var(--text2);font-size:12px}
+.cal-cot .fund-spreads-curve .spreads-curve .curve-x{fill:var(--text2);font-size:11px}
 .spreads-table tr.spreads-row{cursor:pointer}
 .spreads-table tr.spreads-sel td{background:var(--row-latest) !important}
 .spreads-table td.spreads-carry-high,
@@ -4165,6 +4179,7 @@ function wireCalCot(root, comm){
       });
       calCotHold = {comm, view:next};
       if(next==='cftc') renderCotEmbed();
+      if(next==='spreads' && typeof drawFundamentalsCurve==='function') drawFundamentalsCurve();
     });
   });
 }
@@ -4182,6 +4197,7 @@ function refreshCalCotSpreads(){
   }
   if(view && typeof fundamentalsSpreadsHtml==='function') view.innerHTML = fundamentalsSpreadsHtml(comm);
   if(typeof wireFundamentalsSpreads==='function') wireFundamentalsSpreads(comm);
+  if(typeof drawFundamentalsCurve==='function') drawFundamentalsCurve();
   const meta = box.querySelector('.cal-cot-meta[data-view="spreads"]');
   if(meta){
     const carry = !!(market && market.storage && market.storage.rate!=null);
@@ -4207,6 +4223,7 @@ function appendCalCot(root, comm){
   root.insertAdjacentHTML('beforeend', html);
   wireCalCot(root, comm);
   if(typeof wireFundamentalsSpreads==='function') wireFundamentalsSpreads(comm);
+  if(typeof drawFundamentalsCurve==='function') drawFundamentalsCurve();
   renderCotEmbed();
   if(typeof loadSpreadsData==='function'){
     loadSpreadsData(()=>{

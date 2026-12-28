@@ -156,12 +156,13 @@ function spreadDayTip(row, text, extraClass){
   const items = carryDaysTip(row).map(t=>`<li>${escHtml(t)}</li>`).join('');
   return `<span class="spreads-daytip${extraClass||''}" tabindex="0">${text}<span class="prov-card" role="tooltip"><ul>${items}</ul></span></span>`;
 }
-function spreadTable(market, kind, title, limit){
+function spreadTable(market, kind, title, limit, opts){
   let rows = (market.spreads||[]).filter(r=>r.kind===kind);
   if(limit!=null) rows = rows.slice(0, limit);
   const carry = spreadsHasCarry(market);
   const digits = spreadsDigits(market);
   const cols = carry ? 7 : 5;
+  const selectable = !opts || opts.select !== false;
   let html = carry
     ? `<table class="term-table bal-table spreads-table"><thead><tr><th>Spread</th><th>Value</th><th>Day</th><th>Week</th><th>Full carry</th><th>% carry ${provMark([CARRY_NOTE], null, '')}</th><th>Per month</th></tr></thead><tbody>`
     : `<table class="term-table bal-table spreads-table spreads-price"><thead><tr><th>Spread</th><th>Value</th><th>Day</th><th>Week</th><th>Per month</th></tr></thead><tbody>`;
@@ -172,7 +173,7 @@ function spreadTable(market, kind, title, limit){
     if(row.old_to_new){
       html += `<tr class="spreads-crop-div"><td colspan="${cols}"></td></tr>`;
     }
-    const sel = spreadsChartId===row.id ? ' spreads-sel' : '';
+    const sel = selectable && spreadsChartId===row.id ? ' spreads-sel' : '';
     html += `<tr class="spreads-row${sel}${i%2?' row-alt':''}" data-spread="${escAttr(row.id)}" tabindex="0">`;
     const spreadLabel = escHtml(row.near)+'−'+escHtml(row.far);
     const valueLabel = spreadsNum(row.value, digits);
@@ -274,7 +275,7 @@ function curveLegend(label, shape, market){
   if(shape.shifted) return `${label}, front ${shape.front.contract.label} ${price}`;
   return `${label}, front ${price}`;
 }
-function drawCurveChart(box, market){
+function drawCurveChart(box, market, size){
   if(!box) return;
   const contracts = curveContracts(market);
   const curves = market.curves || {};
@@ -299,10 +300,11 @@ function drawCurveChart(box, market){
   }
   let lo = Math.min(...values), hi = Math.max(...values);
   const pad = (hi-lo)*0.08 || 1; lo -= pad; hi += pad;
-  const split = spreadsDesktopSplit();
-  const W = split ? SPREADS_CURVE_DESKTOP.w : 1300;
-  const H = split ? SPREADS_CURVE_DESKTOP.h : 384;
-  const M = split ? {l:78, r:28, t:16, b:40} : {l:78, r:24, t:18, b:50};
+  const split = size ? true : spreadsDesktopSplit();
+  const W = size && size.w ? size.w : (split ? SPREADS_CURVE_DESKTOP.w : 1300);
+  const H = size && size.h ? size.h : (split ? SPREADS_CURVE_DESKTOP.h : 384);
+  const tight = !!(size && H < 180);
+  const M = split ? (tight ? {l:70, r:20, t:10, b:28} : {l:78, r:28, t:16, b:40}) : {l:78, r:24, t:18, b:50};
   const plotW = W-M.l-M.r, plotH = H-M.t-M.b;
   const x = i => M.l + (contracts.length===1 ? plotW/2 : i/(contracts.length-1)*plotW);
   const y = v => M.t + (hi-v)/(hi-lo)*plotH;
@@ -337,7 +339,7 @@ function drawCurveChart(box, market){
       if(gap < need) return;
     }
     const anchor = split && i===0 ? 'start' : (split && last ? 'end' : 'middle');
-    svg += `<text class="curve-x" x="${x(i)}" y="${H-(split?16:18)}" text-anchor="${anchor}">${escHtml(c.label)}</text>`;
+    svg += `<text class="curve-x" x="${x(i)}" y="${H-(tight?12:split?16:18)}" text-anchor="${anchor}">${escHtml(c.label)}</text>`;
   });
   svg += `</svg>`;
   box.innerHTML = html + `<div class="flow-chart spreads-curve">${svg}</div>`;
@@ -461,6 +463,7 @@ function wireSpreads(){
     });
   });
 }
+const FUNDAMENTALS_SPREAD_LIMIT = 8;
 const FUNDAMENTALS_SPREADS = {
   'Rapeseed/Canola': 'canola',
   Corn: 'corn',
@@ -512,8 +515,47 @@ function fundamentalsSpreadsHtml(comm){
       return `<button type="button" class="tbtn${on}" data-m="${id}">${SPREAD_SHORT[id]}</button>`;
     }).join('')}</div>`;
   }
-  html += `<div class="tbl-wrap">${spreadTable(market, 'calendar', 'Calendar spreads', 2)}</div>`;
+  html += `<div class="fund-spreads-split">`;
+  html += `<div class="tbl-wrap fund-spreads-table">${spreadTable(market, 'calendar', 'Calendar spreads', FUNDAMENTALS_SPREAD_LIMIT, {select:false})}</div>`;
+  html += `<div class="fund-spreads-curve" id="fund-spreads-curve-box"></div>`;
+  html += `</div>`;
   return html;
+}
+function fundamentalsCurveSize(box, tableH){
+  const hdr = box.querySelector('.cftc-chart-hdr');
+  const style = getComputedStyle(box);
+  const pad = (parseFloat(style.paddingTop)||0) + (parseFloat(style.paddingBottom)||0);
+  const border = (parseFloat(style.borderTopWidth)||0) + (parseFloat(style.borderBottomWidth)||0);
+  const hdrH = hdr ? hdr.getBoundingClientRect().height + (parseFloat(getComputedStyle(hdr).marginBottom)||0) : 0;
+  const width = Math.max(240, Math.floor(box.clientWidth - (parseFloat(style.paddingLeft)||0) - (parseFloat(style.paddingRight)||0)));
+  const height = Math.max(72, Math.round(tableH - pad - border - hdrH));
+  return {w: width, h: height};
+}
+function drawFundamentalsCurve(){
+  const view = document.querySelector('.cal-cot-view[data-view="spreads"]');
+  const box = document.getElementById('fund-spreads-curve-box');
+  if(!view || view.classList.contains('is-off') || !box) return;
+  const comm = typeof currentComm==='undefined' ? null : currentComm;
+  const market = fundamentalsSpreadMarket(comm);
+  if(!market) return;
+  const table = view.querySelector('table.spreads-table');
+  const tableH = table ? table.getBoundingClientRect().height : 0;
+  if(tableH < 8){
+    if((drawFundamentalsCurve.tries||0) < 8){
+      drawFundamentalsCurve.tries = (drawFundamentalsCurve.tries||0) + 1;
+      requestAnimationFrame(drawFundamentalsCurve);
+    }
+    return;
+  }
+  drawFundamentalsCurve.tries = 0;
+  box.style.height = '';
+  drawCurveChart(box, market, {w: Math.max(240, Math.floor(box.clientWidth) || 480), h: 160});
+  const matchedH = Math.round(table.getBoundingClientRect().height);
+  box.style.height = matchedH + 'px';
+  let size = fundamentalsCurveSize(box, matchedH);
+  drawCurveChart(box, market, size);
+  size = fundamentalsCurveSize(box, table.getBoundingClientRect().height);
+  drawCurveChart(box, market, size);
 }
 function wireFundamentalsSpreads(comm){
   document.querySelectorAll('#fund-spreads-market .tbtn').forEach(btn=>{
