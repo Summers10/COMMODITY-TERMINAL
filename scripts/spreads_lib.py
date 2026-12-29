@@ -402,7 +402,7 @@ def pct_of_carry(near_price, far_price, carry):
 
 
 def carry_measure(near_price, far_price, carry):
-    """(deferred − nearby) / full carry, in percent. Used for the 80/20 boxes."""
+    """(deferred − nearby) / full carry, in percent. Used for the 70/30 boxes."""
     if near_price is None or far_price is None or carry in (None, 0):
         return None
     return (far_price - near_price) / carry * 100.0
