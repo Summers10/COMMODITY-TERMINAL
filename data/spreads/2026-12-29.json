@@ -1,0 +1,3010 @@
+{
+  "snapshot_date": "2026-12-29",
+  "saved_at": "2026-12-29T15:33:53Z",
+  "markets": {
+    "canola": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:46Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Jan 27",
+          "key": "2027-01",
+          "month": 1,
+          "year": 2027,
+          "last": 783.7,
+          "settle": null
+        },
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 795.6,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 803.2,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 806.2,
+          "settle": null
+        },
+        {
+          "label": "Nov 27",
+          "key": "2027-11",
+          "month": 11,
+          "year": 2027,
+          "last": 777.3,
+          "settle": null
+        },
+        {
+          "label": "Jan 28",
+          "key": "2028-01",
+          "month": 1,
+          "year": 2028,
+          "last": 782.4,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 785.3,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 786.3,
+          "settle": null
+        },
+        {
+          "label": "Jul 28",
+          "key": "2028-07",
+          "month": 7,
+          "year": 2028,
+          "last": 749.1,
+          "settle": null
+        },
+        {
+          "label": "Nov 28",
+          "key": "2028-11",
+          "month": 11,
+          "year": 2028,
+          "last": 722.6,
+          "settle": null
+        },
+        {
+          "label": "Jan 29",
+          "key": "2029-01",
+          "month": 1,
+          "year": 2029,
+          "last": 730.5,
+          "settle": null
+        }
+      ]
+    },
+    "corn": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:46Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 446.0,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 456.75,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 465.25,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 467.75,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 483.25,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 496.5,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 501.0,
+          "settle": null
+        },
+        {
+          "label": "Jul 28",
+          "key": "2028-07",
+          "month": 7,
+          "year": 2028,
+          "last": 505.5,
+          "settle": null
+        },
+        {
+          "label": "Sep 28",
+          "key": "2028-09",
+          "month": 9,
+          "year": 2028,
+          "last": 482.0,
+          "settle": null
+        },
+        {
+          "label": "Dec 28",
+          "key": "2028-12",
+          "month": 12,
+          "year": 2028,
+          "last": 494.0,
+          "settle": null
+        },
+        {
+          "label": "Mar 29",
+          "key": "2029-03",
+          "month": 3,
+          "year": 2029,
+          "last": 499.0,
+          "settle": null
+        },
+        {
+          "label": "May 29",
+          "key": "2029-05",
+          "month": 5,
+          "year": 2029,
+          "last": 506.5,
+          "settle": null
+        },
+        {
+          "label": "Jul 29",
+          "key": "2029-07",
+          "month": 7,
+          "year": 2029,
+          "last": 506.75,
+          "settle": null
+        },
+        {
+          "label": "Sep 29",
+          "key": "2029-09",
+          "month": 9,
+          "year": 2029,
+          "last": 487.0,
+          "settle": null
+        },
+        {
+          "label": "Dec 29",
+          "key": "2029-12",
+          "month": 12,
+          "year": 2029,
+          "last": 488.5,
+          "settle": null
+        },
+        {
+          "label": "Jul 30",
+          "key": "2030-07",
+          "month": 7,
+          "year": 2030,
+          "last": 506.75,
+          "settle": null
+        },
+        {
+          "label": "Dec 30",
+          "key": "2030-12",
+          "month": 12,
+          "year": 2030,
+          "last": 488.0,
+          "settle": null
+        }
+      ]
+    },
+    "soybeans": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:47Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Jan 27",
+          "key": "2027-01",
+          "month": 1,
+          "year": 2027,
+          "last": 1269.0,
+          "settle": null
+        },
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 1265.75,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 1269.75,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 1274.0,
+          "settle": null
+        },
+        {
+          "label": "Aug 27",
+          "key": "2027-08",
+          "month": 8,
+          "year": 2027,
+          "last": 1252.75,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 1218.25,
+          "settle": null
+        },
+        {
+          "label": "Nov 27",
+          "key": "2027-11",
+          "month": 11,
+          "year": 2027,
+          "last": 1214.75,
+          "settle": null
+        },
+        {
+          "label": "Jan 28",
+          "key": "2028-01",
+          "month": 1,
+          "year": 2028,
+          "last": 1226.0,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 1224.0,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 1227.5,
+          "settle": null
+        },
+        {
+          "label": "Jul 28",
+          "key": "2028-07",
+          "month": 7,
+          "year": 2028,
+          "last": 1232.0,
+          "settle": null
+        },
+        {
+          "label": "Aug 28",
+          "key": "2028-08",
+          "month": 8,
+          "year": 2028,
+          "last": 1210.25,
+          "settle": null
+        },
+        {
+          "label": "Sep 28",
+          "key": "2028-09",
+          "month": 9,
+          "year": 2028,
+          "last": 1181.75,
+          "settle": null
+        },
+        {
+          "label": "Nov 28",
+          "key": "2028-11",
+          "month": 11,
+          "year": 2028,
+          "last": 1184.0,
+          "settle": null
+        },
+        {
+          "label": "Jan 29",
+          "key": "2029-01",
+          "month": 1,
+          "year": 2029,
+          "last": 1186.25,
+          "settle": null
+        },
+        {
+          "label": "Mar 29",
+          "key": "2029-03",
+          "month": 3,
+          "year": 2029,
+          "last": 1187.0,
+          "settle": null
+        },
+        {
+          "label": "May 29",
+          "key": "2029-05",
+          "month": 5,
+          "year": 2029,
+          "last": 1191.5,
+          "settle": null
+        },
+        {
+          "label": "Jul 29",
+          "key": "2029-07",
+          "month": 7,
+          "year": 2029,
+          "last": 1196.25,
+          "settle": null
+        },
+        {
+          "label": "Aug 29",
+          "key": "2029-08",
+          "month": 8,
+          "year": 2029,
+          "last": 1184.75,
+          "settle": null
+        },
+        {
+          "label": "Sep 29",
+          "key": "2029-09",
+          "month": 9,
+          "year": 2029,
+          "last": 1161.25,
+          "settle": null
+        },
+        {
+          "label": "Nov 29",
+          "key": "2029-11",
+          "month": 11,
+          "year": 2029,
+          "last": 1165.25,
+          "settle": null
+        },
+        {
+          "label": "Jul 30",
+          "key": "2030-07",
+          "month": 7,
+          "year": 2030,
+          "last": 1186.5,
+          "settle": null
+        },
+        {
+          "label": "Nov 30",
+          "key": "2030-11",
+          "month": 11,
+          "year": 2030,
+          "last": 1158.5,
+          "settle": null
+        }
+      ]
+    },
+    "chicago_wheat": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:47Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 549.75,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 559.0,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 569.5,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 585.0,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 606.0,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 622.25,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 633.5,
+          "settle": null
+        },
+        {
+          "label": "Jul 28",
+          "key": "2028-07",
+          "month": 7,
+          "year": 2028,
+          "last": 628.0,
+          "settle": null
+        },
+        {
+          "label": "Sep 28",
+          "key": "2028-09",
+          "month": 9,
+          "year": 2028,
+          "last": 627.75,
+          "settle": null
+        },
+        {
+          "label": "Dec 28",
+          "key": "2028-12",
+          "month": 12,
+          "year": 2028,
+          "last": 642.5,
+          "settle": null
+        },
+        {
+          "label": "Mar 29",
+          "key": "2029-03",
+          "month": 3,
+          "year": 2029,
+          "last": 652.25,
+          "settle": null
+        },
+        {
+          "label": "May 29",
+          "key": "2029-05",
+          "month": 5,
+          "year": 2029,
+          "last": 647.0,
+          "settle": null
+        },
+        {
+          "label": "Jul 29",
+          "key": "2029-07",
+          "month": 7,
+          "year": 2029,
+          "last": 634.5,
+          "settle": null
+        }
+      ]
+    },
+    "kc_wheat": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:47Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 591.5,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 598.0,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 604.25,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 617.25,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 635.75,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 651.75,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 656.75,
+          "settle": null
+        },
+        {
+          "label": "Jul 28",
+          "key": "2028-07",
+          "month": 7,
+          "year": 2028,
+          "last": 647.0,
+          "settle": null
+        },
+        {
+          "label": "Sep 28",
+          "key": "2028-09",
+          "month": 9,
+          "year": 2028,
+          "last": 640.25,
+          "settle": null
+        },
+        {
+          "label": "Dec 28",
+          "key": "2028-12",
+          "month": 12,
+          "year": 2028,
+          "last": 650.5,
+          "settle": null
+        },
+        {
+          "label": "Mar 29",
+          "key": "2029-03",
+          "month": 3,
+          "year": 2029,
+          "last": 658.0,
+          "settle": null
+        },
+        {
+          "label": "May 29",
+          "key": "2029-05",
+          "month": 5,
+          "year": 2029,
+          "last": 653.75,
+          "settle": null
+        },
+        {
+          "label": "Jul 29",
+          "key": "2029-07",
+          "month": 7,
+          "year": 2029,
+          "last": 618.75,
+          "settle": null
+        }
+      ]
+    },
+    "minneapolis_wheat": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:47Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 622.75,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 630.25,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 639.25,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 648.25,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 658.0,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 672.75,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 713.25,
+          "settle": null
+        },
+        {
+          "label": "Jul 28",
+          "key": "2028-07",
+          "month": 7,
+          "year": 2028,
+          "last": 692.25,
+          "settle": null
+        },
+        {
+          "label": "Sep 28",
+          "key": "2028-09",
+          "month": 9,
+          "year": 2028,
+          "last": 702.25,
+          "settle": null
+        },
+        {
+          "label": "Dec 28",
+          "key": "2028-12",
+          "month": 12,
+          "year": 2028,
+          "last": 716.75,
+          "settle": null
+        },
+        {
+          "label": "Mar 29",
+          "key": "2029-03",
+          "month": 3,
+          "year": 2029,
+          "last": 731.25,
+          "settle": null
+        },
+        {
+          "label": "May 29",
+          "key": "2029-05",
+          "month": 5,
+          "year": 2029,
+          "last": 741.0,
+          "settle": null
+        },
+        {
+          "label": "Jul 29",
+          "key": "2029-07",
+          "month": 7,
+          "year": 2029,
+          "last": 750.75,
+          "settle": null
+        },
+        {
+          "label": "Sep 29",
+          "key": "2029-09",
+          "month": 9,
+          "year": 2029,
+          "last": 760.75,
+          "settle": null
+        },
+        {
+          "label": "Dec 29",
+          "key": "2029-12",
+          "month": 12,
+          "year": 2029,
+          "last": 775.25,
+          "settle": null
+        }
+      ]
+    },
+    "soybean_meal": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:48Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Jan 27",
+          "key": "2027-01",
+          "month": 1,
+          "year": 2027,
+          "last": 338.4,
+          "settle": null
+        },
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 341.9,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 344.9,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 349.0,
+          "settle": null
+        },
+        {
+          "label": "Aug 27",
+          "key": "2027-08",
+          "month": 8,
+          "year": 2027,
+          "last": 347.0,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 344.3,
+          "settle": null
+        },
+        {
+          "label": "Oct 27",
+          "key": "2027-10",
+          "month": 10,
+          "year": 2027,
+          "last": 341.6,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 344.6,
+          "settle": null
+        },
+        {
+          "label": "Jan 28",
+          "key": "2028-01",
+          "month": 1,
+          "year": 2028,
+          "last": 345.1,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 341.2,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 341.5,
+          "settle": null
+        },
+        {
+          "label": "Jul 28",
+          "key": "2028-07",
+          "month": 7,
+          "year": 2028,
+          "last": 343.2,
+          "settle": null
+        },
+        {
+          "label": "Aug 28",
+          "key": "2028-08",
+          "month": 8,
+          "year": 2028,
+          "last": 340.9,
+          "settle": null
+        },
+        {
+          "label": "Sep 28",
+          "key": "2028-09",
+          "month": 9,
+          "year": 2028,
+          "last": 337.6,
+          "settle": null
+        },
+        {
+          "label": "Oct 28",
+          "key": "2028-10",
+          "month": 10,
+          "year": 2028,
+          "last": 333.3,
+          "settle": null
+        },
+        {
+          "label": "Dec 28",
+          "key": "2028-12",
+          "month": 12,
+          "year": 2028,
+          "last": 334.8,
+          "settle": null
+        },
+        {
+          "label": "Jan 29",
+          "key": "2029-01",
+          "month": 1,
+          "year": 2029,
+          "last": 335.2,
+          "settle": null
+        },
+        {
+          "label": "Mar 29",
+          "key": "2029-03",
+          "month": 3,
+          "year": 2029,
+          "last": 334.9,
+          "settle": null
+        },
+        {
+          "label": "May 29",
+          "key": "2029-05",
+          "month": 5,
+          "year": 2029,
+          "last": 335.6,
+          "settle": null
+        },
+        {
+          "label": "Jul 29",
+          "key": "2029-07",
+          "month": 7,
+          "year": 2029,
+          "last": 337.8,
+          "settle": null
+        },
+        {
+          "label": "Aug 29",
+          "key": "2029-08",
+          "month": 8,
+          "year": 2029,
+          "last": 336.7,
+          "settle": null
+        },
+        {
+          "label": "Sep 29",
+          "key": "2029-09",
+          "month": 9,
+          "year": 2029,
+          "last": 334.1,
+          "settle": null
+        },
+        {
+          "label": "Oct 29",
+          "key": "2029-10",
+          "month": 10,
+          "year": 2029,
+          "last": 331.0,
+          "settle": null
+        },
+        {
+          "label": "Dec 29",
+          "key": "2029-12",
+          "month": 12,
+          "year": 2029,
+          "last": 332.7,
+          "settle": null
+        }
+      ]
+    },
+    "soybean_oil": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:48Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Jan 27",
+          "key": "2027-01",
+          "month": 1,
+          "year": 2027,
+          "last": 58.53,
+          "settle": null
+        },
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 59.1,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 59.7,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 60.02,
+          "settle": null
+        },
+        {
+          "label": "Aug 27",
+          "key": "2027-08",
+          "month": 8,
+          "year": 2027,
+          "last": 59.92,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 59.63,
+          "settle": null
+        },
+        {
+          "label": "Oct 27",
+          "key": "2027-10",
+          "month": 10,
+          "year": 2027,
+          "last": 59.41,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 59.41,
+          "settle": null
+        },
+        {
+          "label": "Jan 28",
+          "key": "2028-01",
+          "month": 1,
+          "year": 2028,
+          "last": 59.73,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 59.53,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 60.0,
+          "settle": null
+        },
+        {
+          "label": "Jul 28",
+          "key": "2028-07",
+          "month": 7,
+          "year": 2028,
+          "last": 59.87,
+          "settle": null
+        },
+        {
+          "label": "Aug 28",
+          "key": "2028-08",
+          "month": 8,
+          "year": 2028,
+          "last": 59.64,
+          "settle": null
+        },
+        {
+          "label": "Sep 28",
+          "key": "2028-09",
+          "month": 9,
+          "year": 2028,
+          "last": 59.35,
+          "settle": null
+        },
+        {
+          "label": "Oct 28",
+          "key": "2028-10",
+          "month": 10,
+          "year": 2028,
+          "last": 59.0,
+          "settle": null
+        },
+        {
+          "label": "Dec 28",
+          "key": "2028-12",
+          "month": 12,
+          "year": 2028,
+          "last": 58.98,
+          "settle": null
+        },
+        {
+          "label": "Jan 29",
+          "key": "2029-01",
+          "month": 1,
+          "year": 2029,
+          "last": 58.93,
+          "settle": null
+        },
+        {
+          "label": "Mar 29",
+          "key": "2029-03",
+          "month": 3,
+          "year": 2029,
+          "last": 59.09,
+          "settle": null
+        },
+        {
+          "label": "May 29",
+          "key": "2029-05",
+          "month": 5,
+          "year": 2029,
+          "last": 59.29,
+          "settle": null
+        },
+        {
+          "label": "Jul 29",
+          "key": "2029-07",
+          "month": 7,
+          "year": 2029,
+          "last": 59.43,
+          "settle": null
+        },
+        {
+          "label": "Aug 29",
+          "key": "2029-08",
+          "month": 8,
+          "year": 2029,
+          "last": 59.25,
+          "settle": null
+        },
+        {
+          "label": "Sep 29",
+          "key": "2029-09",
+          "month": 9,
+          "year": 2029,
+          "last": 59.03,
+          "settle": null
+        },
+        {
+          "label": "Oct 29",
+          "key": "2029-10",
+          "month": 10,
+          "year": 2029,
+          "last": 58.75,
+          "settle": null
+        },
+        {
+          "label": "Dec 29",
+          "key": "2029-12",
+          "month": 12,
+          "year": 2029,
+          "last": 58.55,
+          "settle": null
+        }
+      ]
+    },
+    "oats": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:48Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 359.0,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 367.0,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 365.25,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 370.0,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 364.0,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 357.25,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 363.25,
+          "settle": null
+        }
+      ]
+    },
+    "sugar": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:49Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 17.38,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 16.83,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 16.66,
+          "settle": null
+        },
+        {
+          "label": "Oct 27",
+          "key": "2027-10",
+          "month": 10,
+          "year": 2027,
+          "last": 16.83,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 17.34,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 16.47,
+          "settle": null
+        },
+        {
+          "label": "Jul 28",
+          "key": "2028-07",
+          "month": 7,
+          "year": 2028,
+          "last": 16.08,
+          "settle": null
+        },
+        {
+          "label": "Oct 28",
+          "key": "2028-10",
+          "month": 10,
+          "year": 2028,
+          "last": 16.02,
+          "settle": null
+        },
+        {
+          "label": "Mar 29",
+          "key": "2029-03",
+          "month": 3,
+          "year": 2029,
+          "last": 16.53,
+          "settle": null
+        },
+        {
+          "label": "May 29",
+          "key": "2029-05",
+          "month": 5,
+          "year": 2029,
+          "last": 16.12,
+          "settle": null
+        },
+        {
+          "label": "Jul 29",
+          "key": "2029-07",
+          "month": 7,
+          "year": 2029,
+          "last": 15.92,
+          "settle": null
+        },
+        {
+          "label": "Oct 29",
+          "key": "2029-10",
+          "month": 10,
+          "year": 2029,
+          "last": 15.98,
+          "settle": null
+        }
+      ]
+    },
+    "cotton": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:49Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 83.74,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 84.81,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 84.93,
+          "settle": null
+        },
+        {
+          "label": "Oct 27",
+          "key": "2027-10",
+          "month": 10,
+          "year": 2027,
+          "last": 79.86,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 77.53,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 78.28,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 78.53,
+          "settle": null
+        },
+        {
+          "label": "Jul 28",
+          "key": "2028-07",
+          "month": 7,
+          "year": 2028,
+          "last": 78.47,
+          "settle": null
+        },
+        {
+          "label": "Oct 28",
+          "key": "2028-10",
+          "month": 10,
+          "year": 2028,
+          "last": 77.1,
+          "settle": null
+        },
+        {
+          "label": "Dec 28",
+          "key": "2028-12",
+          "month": 12,
+          "year": 2028,
+          "last": 76.41,
+          "settle": null
+        },
+        {
+          "label": "Mar 29",
+          "key": "2029-03",
+          "month": 3,
+          "year": 2029,
+          "last": 77.21,
+          "settle": null
+        },
+        {
+          "label": "May 29",
+          "key": "2029-05",
+          "month": 5,
+          "year": 2029,
+          "last": 77.78,
+          "settle": null
+        },
+        {
+          "label": "Jul 29",
+          "key": "2029-07",
+          "month": 7,
+          "year": 2029,
+          "last": 78.28,
+          "settle": null
+        },
+        {
+          "label": "Oct 29",
+          "key": "2029-10",
+          "month": 10,
+          "year": 2029,
+          "last": 76.93,
+          "settle": null
+        }
+      ]
+    },
+    "coffee": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:49Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 283.1,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 274.75,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 269.2,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 264.05,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 258.15,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 257.85,
+          "settle": null
+        }
+      ]
+    },
+    "cocoa": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:50Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 5532.0,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 5609.0,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 5658.0,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 5630.0,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 5551.0,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 5473.0,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 5405.0,
+          "settle": null
+        },
+        {
+          "label": "Jul 28",
+          "key": "2028-07",
+          "month": 7,
+          "year": 2028,
+          "last": 5352.0,
+          "settle": null
+        },
+        {
+          "label": "Sep 28",
+          "key": "2028-09",
+          "month": 9,
+          "year": 2028,
+          "last": 5422.0,
+          "settle": null
+        }
+      ]
+    },
+    "wti": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:50Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Feb 27",
+          "key": "2027-02",
+          "month": 2,
+          "year": 2027,
+          "last": 80.02,
+          "settle": null
+        },
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 79.37,
+          "settle": null
+        },
+        {
+          "label": "Apr 27",
+          "key": "2027-04",
+          "month": 4,
+          "year": 2027,
+          "last": 78.58,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 77.67,
+          "settle": null
+        },
+        {
+          "label": "Jun 27",
+          "key": "2027-06",
+          "month": 6,
+          "year": 2027,
+          "last": 76.72,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 75.72,
+          "settle": null
+        },
+        {
+          "label": "Aug 27",
+          "key": "2027-08",
+          "month": 8,
+          "year": 2027,
+          "last": 74.83,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 73.73,
+          "settle": null
+        },
+        {
+          "label": "Oct 27",
+          "key": "2027-10",
+          "month": 10,
+          "year": 2027,
+          "last": 72.71,
+          "settle": null
+        },
+        {
+          "label": "Nov 27",
+          "key": "2027-11",
+          "month": 11,
+          "year": 2027,
+          "last": 71.92,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 70.97,
+          "settle": null
+        },
+        {
+          "label": "Jan 28",
+          "key": "2028-01",
+          "month": 1,
+          "year": 2028,
+          "last": 70.12,
+          "settle": null
+        }
+      ]
+    },
+    "natural_gas": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:51Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Jan 27",
+          "key": "2027-01",
+          "month": 1,
+          "year": 2027,
+          "last": 2.967,
+          "settle": null
+        },
+        {
+          "label": "Feb 27",
+          "key": "2027-02",
+          "month": 2,
+          "year": 2027,
+          "last": 2.789,
+          "settle": null
+        },
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 2.173,
+          "settle": null
+        },
+        {
+          "label": "Apr 27",
+          "key": "2027-04",
+          "month": 4,
+          "year": 2027,
+          "last": 2.169,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 2.246,
+          "settle": null
+        },
+        {
+          "label": "Jun 27",
+          "key": "2027-06",
+          "month": 6,
+          "year": 2027,
+          "last": 2.445,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 2.743,
+          "settle": null
+        },
+        {
+          "label": "Aug 27",
+          "key": "2027-08",
+          "month": 8,
+          "year": 2027,
+          "last": 2.84,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 2.831,
+          "settle": null
+        },
+        {
+          "label": "Oct 27",
+          "key": "2027-10",
+          "month": 10,
+          "year": 2027,
+          "last": 2.91,
+          "settle": null
+        },
+        {
+          "label": "Nov 27",
+          "key": "2027-11",
+          "month": 11,
+          "year": 2027,
+          "last": 3.199,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 3.886,
+          "settle": null
+        },
+        {
+          "label": "Jan 28",
+          "key": "2028-01",
+          "month": 1,
+          "year": 2028,
+          "last": 4.434,
+          "settle": null
+        },
+        {
+          "label": "Feb 28",
+          "key": "2028-02",
+          "month": 2,
+          "year": 2028,
+          "last": 3.974,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 3.218,
+          "settle": null
+        },
+        {
+          "label": "Apr 28",
+          "key": "2028-04",
+          "month": 4,
+          "year": 2028,
+          "last": 3.02,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 3.061,
+          "settle": null
+        },
+        {
+          "label": "Jun 28",
+          "key": "2028-06",
+          "month": 6,
+          "year": 2028,
+          "last": 3.25,
+          "settle": null
+        },
+        {
+          "label": "Jul 28",
+          "key": "2028-07",
+          "month": 7,
+          "year": 2028,
+          "last": 3.467,
+          "settle": null
+        },
+        {
+          "label": "Aug 28",
+          "key": "2028-08",
+          "month": 8,
+          "year": 2028,
+          "last": 3.506,
+          "settle": null
+        },
+        {
+          "label": "Sep 28",
+          "key": "2028-09",
+          "month": 9,
+          "year": 2028,
+          "last": 3.48,
+          "settle": null
+        },
+        {
+          "label": "Oct 28",
+          "key": "2028-10",
+          "month": 10,
+          "year": 2028,
+          "last": 3.522,
+          "settle": null
+        },
+        {
+          "label": "Nov 28",
+          "key": "2028-11",
+          "month": 11,
+          "year": 2028,
+          "last": 3.696,
+          "settle": null
+        },
+        {
+          "label": "Dec 28",
+          "key": "2028-12",
+          "month": 12,
+          "year": 2028,
+          "last": 4.248,
+          "settle": null
+        }
+      ]
+    },
+    "rbob": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:51Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Jan 27",
+          "key": "2027-01",
+          "month": 1,
+          "year": 2027,
+          "last": 2.4496,
+          "settle": null
+        },
+        {
+          "label": "Feb 27",
+          "key": "2027-02",
+          "month": 2,
+          "year": 2027,
+          "last": 2.4587,
+          "settle": null
+        },
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 2.4817,
+          "settle": null
+        },
+        {
+          "label": "Apr 27",
+          "key": "2027-04",
+          "month": 4,
+          "year": 2027,
+          "last": 2.6983,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 2.6874,
+          "settle": null
+        },
+        {
+          "label": "Jun 27",
+          "key": "2027-06",
+          "month": 6,
+          "year": 2027,
+          "last": 2.6583,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 2.6207,
+          "settle": null
+        },
+        {
+          "label": "Aug 27",
+          "key": "2027-08",
+          "month": 8,
+          "year": 2027,
+          "last": 2.5696,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 2.503,
+          "settle": null
+        },
+        {
+          "label": "Oct 27",
+          "key": "2027-10",
+          "month": 10,
+          "year": 2027,
+          "last": 2.3128,
+          "settle": null
+        },
+        {
+          "label": "Nov 27",
+          "key": "2027-11",
+          "month": 11,
+          "year": 2027,
+          "last": 2.2446,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 2.1886,
+          "settle": null
+        },
+        {
+          "label": "Jan 28",
+          "key": "2028-01",
+          "month": 1,
+          "year": 2028,
+          "last": 2.1423,
+          "settle": null
+        },
+        {
+          "label": "Feb 28",
+          "key": "2028-02",
+          "month": 2,
+          "year": 2028,
+          "last": 2.1301,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 2.1301,
+          "settle": null
+        },
+        {
+          "label": "Apr 28",
+          "key": "2028-04",
+          "month": 4,
+          "year": 2028,
+          "last": 2.3154,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 2.3155,
+          "settle": null
+        },
+        {
+          "label": "Jun 28",
+          "key": "2028-06",
+          "month": 6,
+          "year": 2028,
+          "last": 2.3018,
+          "settle": null
+        },
+        {
+          "label": "Jul 28",
+          "key": "2028-07",
+          "month": 7,
+          "year": 2028,
+          "last": 2.2722,
+          "settle": null
+        },
+        {
+          "label": "Aug 28",
+          "key": "2028-08",
+          "month": 8,
+          "year": 2028,
+          "last": 2.2447,
+          "settle": null
+        },
+        {
+          "label": "Sep 28",
+          "key": "2028-09",
+          "month": 9,
+          "year": 2028,
+          "last": 2.2092,
+          "settle": null
+        },
+        {
+          "label": "Oct 28",
+          "key": "2028-10",
+          "month": 10,
+          "year": 2028,
+          "last": 2.0657,
+          "settle": null
+        },
+        {
+          "label": "Nov 28",
+          "key": "2028-11",
+          "month": 11,
+          "year": 2028,
+          "last": 2.0345,
+          "settle": null
+        },
+        {
+          "label": "Dec 28",
+          "key": "2028-12",
+          "month": 12,
+          "year": 2028,
+          "last": 2.0228,
+          "settle": null
+        },
+        {
+          "label": "Jan 29",
+          "key": "2029-01",
+          "month": 1,
+          "year": 2029,
+          "last": 2.0101,
+          "settle": null
+        },
+        {
+          "label": "Feb 29",
+          "key": "2029-02",
+          "month": 2,
+          "year": 2029,
+          "last": 2.0224,
+          "settle": null
+        },
+        {
+          "label": "Mar 29",
+          "key": "2029-03",
+          "month": 3,
+          "year": 2029,
+          "last": 2.0405,
+          "settle": null
+        },
+        {
+          "label": "Apr 29",
+          "key": "2029-04",
+          "month": 4,
+          "year": 2029,
+          "last": 2.2283,
+          "settle": null
+        },
+        {
+          "label": "May 29",
+          "key": "2029-05",
+          "month": 5,
+          "year": 2029,
+          "last": 2.2403,
+          "settle": null
+        },
+        {
+          "label": "Jun 29",
+          "key": "2029-06",
+          "month": 6,
+          "year": 2029,
+          "last": 2.2356,
+          "settle": null
+        },
+        {
+          "label": "Jul 29",
+          "key": "2029-07",
+          "month": 7,
+          "year": 2029,
+          "last": 2.2253,
+          "settle": null
+        },
+        {
+          "label": "Aug 29",
+          "key": "2029-08",
+          "month": 8,
+          "year": 2029,
+          "last": 2.2092,
+          "settle": null
+        },
+        {
+          "label": "Sep 29",
+          "key": "2029-09",
+          "month": 9,
+          "year": 2029,
+          "last": 2.1784,
+          "settle": null
+        },
+        {
+          "label": "Oct 29",
+          "key": "2029-10",
+          "month": 10,
+          "year": 2029,
+          "last": 2.051,
+          "settle": null
+        },
+        {
+          "label": "Nov 29",
+          "key": "2029-11",
+          "month": 11,
+          "year": 2029,
+          "last": 2.021,
+          "settle": null
+        },
+        {
+          "label": "Dec 29",
+          "key": "2029-12",
+          "month": 12,
+          "year": 2029,
+          "last": 2.0038,
+          "settle": null
+        },
+        {
+          "label": "Jan 30",
+          "key": "2030-01",
+          "month": 1,
+          "year": 2030,
+          "last": 2.0013,
+          "settle": null
+        },
+        {
+          "label": "Feb 30",
+          "key": "2030-02",
+          "month": 2,
+          "year": 2030,
+          "last": 2.0136,
+          "settle": null
+        },
+        {
+          "label": "Mar 30",
+          "key": "2030-03",
+          "month": 3,
+          "year": 2030,
+          "last": 2.0317,
+          "settle": null
+        },
+        {
+          "label": "Apr 30",
+          "key": "2030-04",
+          "month": 4,
+          "year": 2030,
+          "last": 2.2195,
+          "settle": null
+        },
+        {
+          "label": "May 30",
+          "key": "2030-05",
+          "month": 5,
+          "year": 2030,
+          "last": 2.2315,
+          "settle": null
+        },
+        {
+          "label": "Jun 30",
+          "key": "2030-06",
+          "month": 6,
+          "year": 2030,
+          "last": 2.2268,
+          "settle": null
+        },
+        {
+          "label": "Jul 30",
+          "key": "2030-07",
+          "month": 7,
+          "year": 2030,
+          "last": 2.2165,
+          "settle": null
+        },
+        {
+          "label": "Aug 30",
+          "key": "2030-08",
+          "month": 8,
+          "year": 2030,
+          "last": 2.2004,
+          "settle": null
+        },
+        {
+          "label": "Sep 30",
+          "key": "2030-09",
+          "month": 9,
+          "year": 2030,
+          "last": 2.1696,
+          "settle": null
+        },
+        {
+          "label": "Oct 30",
+          "key": "2030-10",
+          "month": 10,
+          "year": 2030,
+          "last": 2.0422,
+          "settle": null
+        },
+        {
+          "label": "Nov 30",
+          "key": "2030-11",
+          "month": 11,
+          "year": 2030,
+          "last": 2.0122,
+          "settle": null
+        },
+        {
+          "label": "Dec 30",
+          "key": "2030-12",
+          "month": 12,
+          "year": 2030,
+          "last": 1.995,
+          "settle": null
+        },
+        {
+          "label": "Jan 31",
+          "key": "2031-01",
+          "month": 1,
+          "year": 2031,
+          "last": 1.9925,
+          "settle": null
+        }
+      ]
+    },
+    "ulsd": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:52Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Jan 27",
+          "key": "2027-01",
+          "month": 1,
+          "year": 2027,
+          "last": 3.1563,
+          "settle": null
+        },
+        {
+          "label": "Feb 27",
+          "key": "2027-02",
+          "month": 2,
+          "year": 2027,
+          "last": 3.1741,
+          "settle": null
+        },
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 3.1612,
+          "settle": null
+        },
+        {
+          "label": "Apr 27",
+          "key": "2027-04",
+          "month": 4,
+          "year": 2027,
+          "last": 3.1211,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 3.0777,
+          "settle": null
+        },
+        {
+          "label": "Jun 27",
+          "key": "2027-06",
+          "month": 6,
+          "year": 2027,
+          "last": 3.0345,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 3.009,
+          "settle": null
+        },
+        {
+          "label": "Aug 27",
+          "key": "2027-08",
+          "month": 8,
+          "year": 2027,
+          "last": 2.9921,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 2.9665,
+          "settle": null
+        },
+        {
+          "label": "Oct 27",
+          "key": "2027-10",
+          "month": 10,
+          "year": 2027,
+          "last": 2.952,
+          "settle": null
+        },
+        {
+          "label": "Nov 27",
+          "key": "2027-11",
+          "month": 11,
+          "year": 2027,
+          "last": 2.924,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 2.8942,
+          "settle": null
+        },
+        {
+          "label": "Jan 28",
+          "key": "2028-01",
+          "month": 1,
+          "year": 2028,
+          "last": 2.8616,
+          "settle": null
+        },
+        {
+          "label": "Feb 28",
+          "key": "2028-02",
+          "month": 2,
+          "year": 2028,
+          "last": 2.8297,
+          "settle": null
+        },
+        {
+          "label": "Mar 28",
+          "key": "2028-03",
+          "month": 3,
+          "year": 2028,
+          "last": 2.7845,
+          "settle": null
+        },
+        {
+          "label": "Apr 28",
+          "key": "2028-04",
+          "month": 4,
+          "year": 2028,
+          "last": 2.7363,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 2.7044,
+          "settle": null
+        },
+        {
+          "label": "Jun 28",
+          "key": "2028-06",
+          "month": 6,
+          "year": 2028,
+          "last": 2.6737,
+          "settle": null
+        },
+        {
+          "label": "Jul 28",
+          "key": "2028-07",
+          "month": 7,
+          "year": 2028,
+          "last": 2.6443,
+          "settle": null
+        },
+        {
+          "label": "Aug 28",
+          "key": "2028-08",
+          "month": 8,
+          "year": 2028,
+          "last": 2.6164,
+          "settle": null
+        },
+        {
+          "label": "Sep 28",
+          "key": "2028-09",
+          "month": 9,
+          "year": 2028,
+          "last": 2.599,
+          "settle": null
+        },
+        {
+          "label": "Oct 28",
+          "key": "2028-10",
+          "month": 10,
+          "year": 2028,
+          "last": 2.59,
+          "settle": null
+        },
+        {
+          "label": "Nov 28",
+          "key": "2028-11",
+          "month": 11,
+          "year": 2028,
+          "last": 2.5928,
+          "settle": null
+        },
+        {
+          "label": "Dec 28",
+          "key": "2028-12",
+          "month": 12,
+          "year": 2028,
+          "last": 2.5858,
+          "settle": null
+        },
+        {
+          "label": "Jan 29",
+          "key": "2029-01",
+          "month": 1,
+          "year": 2029,
+          "last": 2.5753,
+          "settle": null
+        },
+        {
+          "label": "Feb 29",
+          "key": "2029-02",
+          "month": 2,
+          "year": 2029,
+          "last": 2.5733,
+          "settle": null
+        },
+        {
+          "label": "Mar 29",
+          "key": "2029-03",
+          "month": 3,
+          "year": 2029,
+          "last": 2.5654,
+          "settle": null
+        },
+        {
+          "label": "Apr 29",
+          "key": "2029-04",
+          "month": 4,
+          "year": 2029,
+          "last": 2.5487,
+          "settle": null
+        },
+        {
+          "label": "May 29",
+          "key": "2029-05",
+          "month": 5,
+          "year": 2029,
+          "last": 2.5376,
+          "settle": null
+        },
+        {
+          "label": "Jun 29",
+          "key": "2029-06",
+          "month": 6,
+          "year": 2029,
+          "last": 2.5324,
+          "settle": null
+        },
+        {
+          "label": "Jul 29",
+          "key": "2029-07",
+          "month": 7,
+          "year": 2029,
+          "last": 2.5348,
+          "settle": null
+        },
+        {
+          "label": "Aug 29",
+          "key": "2029-08",
+          "month": 8,
+          "year": 2029,
+          "last": 2.5381,
+          "settle": null
+        },
+        {
+          "label": "Sep 29",
+          "key": "2029-09",
+          "month": 9,
+          "year": 2029,
+          "last": 2.5174,
+          "settle": null
+        },
+        {
+          "label": "Oct 29",
+          "key": "2029-10",
+          "month": 10,
+          "year": 2029,
+          "last": 2.5194,
+          "settle": null
+        },
+        {
+          "label": "Nov 29",
+          "key": "2029-11",
+          "month": 11,
+          "year": 2029,
+          "last": 2.5183,
+          "settle": null
+        },
+        {
+          "label": "Dec 29",
+          "key": "2029-12",
+          "month": 12,
+          "year": 2029,
+          "last": 2.516,
+          "settle": null
+        },
+        {
+          "label": "Jan 30",
+          "key": "2030-01",
+          "month": 1,
+          "year": 2030,
+          "last": 2.5229,
+          "settle": null
+        },
+        {
+          "label": "Feb 30",
+          "key": "2030-02",
+          "month": 2,
+          "year": 2030,
+          "last": 2.52,
+          "settle": null
+        },
+        {
+          "label": "Mar 30",
+          "key": "2030-03",
+          "month": 3,
+          "year": 2030,
+          "last": 2.5116,
+          "settle": null
+        },
+        {
+          "label": "Apr 30",
+          "key": "2030-04",
+          "month": 4,
+          "year": 2030,
+          "last": 2.4945,
+          "settle": null
+        },
+        {
+          "label": "May 30",
+          "key": "2030-05",
+          "month": 5,
+          "year": 2030,
+          "last": 2.483,
+          "settle": null
+        },
+        {
+          "label": "Jun 30",
+          "key": "2030-06",
+          "month": 6,
+          "year": 2030,
+          "last": 2.4774,
+          "settle": null
+        },
+        {
+          "label": "Jul 30",
+          "key": "2030-07",
+          "month": 7,
+          "year": 2030,
+          "last": 2.4793,
+          "settle": null
+        },
+        {
+          "label": "Aug 30",
+          "key": "2030-08",
+          "month": 8,
+          "year": 2030,
+          "last": 2.4822,
+          "settle": null
+        },
+        {
+          "label": "Sep 30",
+          "key": "2030-09",
+          "month": 9,
+          "year": 2030,
+          "last": 2.4611,
+          "settle": null
+        },
+        {
+          "label": "Oct 30",
+          "key": "2030-10",
+          "month": 10,
+          "year": 2030,
+          "last": 2.4627,
+          "settle": null
+        },
+        {
+          "label": "Nov 30",
+          "key": "2030-11",
+          "month": 11,
+          "year": 2030,
+          "last": 2.4611,
+          "settle": null
+        },
+        {
+          "label": "Dec 30",
+          "key": "2030-12",
+          "month": 12,
+          "year": 2030,
+          "last": 2.4476,
+          "settle": null
+        },
+        {
+          "label": "Jan 31",
+          "key": "2031-01",
+          "month": 1,
+          "year": 2031,
+          "last": 2.4545,
+          "settle": null
+        }
+      ]
+    },
+    "live_cattle": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:52Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Dec 26",
+          "key": "2026-12",
+          "month": 12,
+          "year": 2026,
+          "last": 222.675,
+          "settle": null
+        },
+        {
+          "label": "Feb 27",
+          "key": "2027-02",
+          "month": 2,
+          "year": 2027,
+          "last": 225.95,
+          "settle": null
+        },
+        {
+          "label": "Apr 27",
+          "key": "2027-04",
+          "month": 4,
+          "year": 2027,
+          "last": 228.775,
+          "settle": null
+        },
+        {
+          "label": "Jun 27",
+          "key": "2027-06",
+          "month": 6,
+          "year": 2027,
+          "last": 223.625,
+          "settle": null
+        },
+        {
+          "label": "Aug 27",
+          "key": "2027-08",
+          "month": 8,
+          "year": 2027,
+          "last": 218.45,
+          "settle": null
+        },
+        {
+          "label": "Oct 27",
+          "key": "2027-10",
+          "month": 10,
+          "year": 2027,
+          "last": 215.025,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 215.325,
+          "settle": null
+        },
+        {
+          "label": "Feb 28",
+          "key": "2028-02",
+          "month": 2,
+          "year": 2028,
+          "last": 215.95,
+          "settle": null
+        },
+        {
+          "label": "Apr 28",
+          "key": "2028-04",
+          "month": 4,
+          "year": 2028,
+          "last": 216.1,
+          "settle": null
+        },
+        {
+          "label": "Jun 28",
+          "key": "2028-06",
+          "month": 6,
+          "year": 2028,
+          "last": 210.3,
+          "settle": null
+        }
+      ]
+    },
+    "lean_hogs": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:52Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Feb 27",
+          "key": "2027-02",
+          "month": 2,
+          "year": 2027,
+          "last": 57.75,
+          "settle": null
+        },
+        {
+          "label": "Apr 27",
+          "key": "2027-04",
+          "month": 4,
+          "year": 2027,
+          "last": 66.05,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 72.95,
+          "settle": null
+        },
+        {
+          "label": "Jun 27",
+          "key": "2027-06",
+          "month": 6,
+          "year": 2027,
+          "last": 81.9,
+          "settle": null
+        },
+        {
+          "label": "Jul 27",
+          "key": "2027-07",
+          "month": 7,
+          "year": 2027,
+          "last": 85.0,
+          "settle": null
+        },
+        {
+          "label": "Aug 27",
+          "key": "2027-08",
+          "month": 8,
+          "year": 2027,
+          "last": 85.675,
+          "settle": null
+        },
+        {
+          "label": "Oct 27",
+          "key": "2027-10",
+          "month": 10,
+          "year": 2027,
+          "last": 75.05,
+          "settle": null
+        },
+        {
+          "label": "Dec 27",
+          "key": "2027-12",
+          "month": 12,
+          "year": 2027,
+          "last": 68.9,
+          "settle": null
+        },
+        {
+          "label": "Feb 28",
+          "key": "2028-02",
+          "month": 2,
+          "year": 2028,
+          "last": 72.725,
+          "settle": null
+        },
+        {
+          "label": "Apr 28",
+          "key": "2028-04",
+          "month": 4,
+          "year": 2028,
+          "last": 76.55,
+          "settle": null
+        },
+        {
+          "label": "May 28",
+          "key": "2028-05",
+          "month": 5,
+          "year": 2028,
+          "last": 84.35,
+          "settle": null
+        },
+        {
+          "label": "Jun 28",
+          "key": "2028-06",
+          "month": 6,
+          "year": 2028,
+          "last": 90.25,
+          "settle": null
+        }
+      ]
+    },
+    "feeder_cattle": {
+      "snapshot_date": "2026-12-29",
+      "snapshot_time": null,
+      "snapshot_zone": null,
+      "grabbed_at": "2026-12-29T15:33:53Z",
+      "price_field": "LAST",
+      "contracts": [
+        {
+          "label": "Jan 27",
+          "key": "2027-01",
+          "month": 1,
+          "year": 2027,
+          "last": 327.6,
+          "settle": null
+        },
+        {
+          "label": "Mar 27",
+          "key": "2027-03",
+          "month": 3,
+          "year": 2027,
+          "last": 321.925,
+          "settle": null
+        },
+        {
+          "label": "Apr 27",
+          "key": "2027-04",
+          "month": 4,
+          "year": 2027,
+          "last": 320.175,
+          "settle": null
+        },
+        {
+          "label": "May 27",
+          "key": "2027-05",
+          "month": 5,
+          "year": 2027,
+          "last": 317.5,
+          "settle": null
+        },
+        {
+          "label": "Aug 27",
+          "key": "2027-08",
+          "month": 8,
+          "year": 2027,
+          "last": 319.05,
+          "settle": null
+        },
+        {
+          "label": "Sep 27",
+          "key": "2027-09",
+          "month": 9,
+          "year": 2027,
+          "last": 317.45,
+          "settle": null
+        },
+        {
+          "label": "Oct 27",
+          "key": "2027-10",
+          "month": 10,
+          "year": 2027,
+          "last": 315.15,
+          "settle": null
+        },
+        {
+          "label": "Nov 27",
+          "key": "2027-11",
+          "month": 11,
+          "year": 2027,
+          "last": 315.975,
+          "settle": null
+        },
+        {
+          "label": "Jan 28",
+          "key": "2028-01",
+          "month": 1,
+          "year": 2028,
+          "last": 309.975,
+          "settle": null
+        }
+      ]
+    }
+  }
+}
