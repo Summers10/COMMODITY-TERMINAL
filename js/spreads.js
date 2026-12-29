@@ -77,8 +77,8 @@ function carryMeasure(row){
 function carryBoxClass(row){
   const carry = carryMeasure(row);
   if(carry===null) return '';
-  if(carry>=80) return 'spreads-carry-box spreads-carry-high';
-  if(carry<=20) return 'spreads-carry-box spreads-carry-low';
+  if(carry>=70) return 'spreads-carry-box spreads-carry-high';
+  if(carry<=30) return 'spreads-carry-box spreads-carry-low';
   return '';
 }
 function spreadsMarketDoc(){
@@ -142,7 +142,7 @@ function spreadsToggle(){
     return `<button type="button" class="tbtn${on}" data-m="${id}">${SPREAD_SHORT[id]}</button>`;
   }).join('')}</div>`;
 }
-const CARRY_NOTE = 'Green is 20% of full carry or lower, including inverted. Red is 80% or higher.';
+const CARRY_NOTE = 'Green is 30% of full carry or lower, including inverted. Red is 70% or higher.';
 function carryDaysTip(row){
   const start = spreadsDay(row.start_date);
   const end = spreadsDay(row.end_date);

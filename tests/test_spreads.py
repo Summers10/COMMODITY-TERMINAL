@@ -151,14 +151,18 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "SER 9809" in assumptions["storage"]["minneapolis_wheat"]["source"]
     assert "MIAX alert of 24 July 2026" in assumptions["storage"]["minneapolis_wheat"]["source"]
     assert "spreads-carry-box" in js
-    assert "carry>=80" in js
-    assert "carry<=20" in js
-    assert "if(carry>=80) return 'spreads-carry-box spreads-carry-high';" in js
-    assert "if(carry<=20) return 'spreads-carry-box spreads-carry-low';" in js
+    assert "carry>=70" in js
+    assert "carry<=30" in js
+    assert "if(carry>=70) return 'spreads-carry-box spreads-carry-high';" in js
+    assert "if(carry<=30) return 'spreads-carry-box spreads-carry-low';" in js
+    assert "carry>=80" not in js
+    assert "carry<=20" not in js
     assert "spreads-carry-high" in js
     assert "spreads-carry-low" in js
-    assert "Green is 20% of full carry or lower, including inverted. Red is 80% or higher." in js
-    assert "Green is 20% of full carry or lower, including inverted. Red is 80% or higher." in page
+    assert "Green is 30% of full carry or lower, including inverted. Red is 70% or higher." in js
+    assert "Green is 30% of full carry or lower, including inverted. Red is 70% or higher." in page
+    assert "Green is 20% of full carry or lower, including inverted. Red is 80% or higher." not in js
+    assert "Green is 20% of full carry or lower, including inverted. Red is 80% or higher." not in page
     assert "Green is 80% of full carry or higher. Red is 20% or lower, including inverted." not in js
     assert "Green is 80% of full carry or higher. Red is 20% or lower, including inverted." not in page
     assert "displayed value at or below" not in js
@@ -565,7 +569,7 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
                     if not cell["text"].endswith("%"):
                         continue
                     pct = float(cell["text"].replace("%", "").replace("+", ""))
-                    if pct <= 20:
+                    if pct <= 30:
                         saw_low = True
                         assert "spreads-carry-low" in cell["cls"]
                         assert "spreads-carry-high" not in cell["cls"]
@@ -576,7 +580,7 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
                         else:
                             assert cell["bg"] == "rgb(61, 190, 106)"
                             assert cell["color"] == "rgb(17, 20, 24)"
-                    elif pct >= 80:
+                    elif pct >= 70:
                         saw_high = True
                         assert "spreads-carry-high" in cell["cls"]
                         assert "spreads-carry-low" not in cell["cls"]
@@ -609,7 +613,7 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             page.wait_for_timeout(200)
             page.locator("#spreads-root .spreads-table th .prov-i").click()
             note = page.locator("#spreads-root .spreads-table th .prov-card")
-            assert note.inner_text().strip() == "Green is 20% of full carry or lower, including inverted. Red is 80% or higher."
+            assert note.inner_text().strip() == "Green is 30% of full carry or lower, including inverted. Red is 70% or higher."
             page.locator("#spreads-root .sec-hdr .prov-i").click()
             tip = page.locator("#spreads-root .sec-hdr .prov-card")
             assert tip.is_visible()
@@ -716,6 +720,53 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             page.locator('button.page-tab[data-page=cftc]').click()
             page.wait_for_selector("#cftc-print")
             assert page.locator("#cftc-print").inner_text().strip().lower() == "print view"
+            browser.close()
+    finally:
+        httpd.shutdown()
+
+
+def test_carry_highlight_boundaries_at_thirty_and_seventy():
+    pytest.importorskip("playwright")
+    import shutil
+    import threading
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+    from playwright.sync_api import sync_playwright
+
+    handler = partial(SimpleHTTPRequestHandler, directory=str(ROOT))
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        with sync_playwright() as playwright:
+            chrome = shutil.which("google-chrome") or shutil.which("chromium")
+            browser = playwright.chromium.launch(headless=True, executable_path=chrome) if chrome else playwright.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1280, "height": 900})
+            page.add_init_script("sessionStorage.setItem('pw-ok','1')")
+            page.goto(f"http://127.0.0.1:{httpd.server_address[1]}/index.html", wait_until="networkidle")
+            page.wait_for_function("() => typeof carryBoxClass === 'function'")
+            cases = page.evaluate("""() => {
+              const box = (carry_pct, pct_carry) => carryBoxClass({carry_pct, pct_carry});
+              return {
+                atThirty: box(30),
+                insideThirty: box(29.9),
+                outsideThirty: box(30.1),
+                atSeventy: box(70),
+                outsideSeventy: box(69.9),
+                insideSeventy: box(70.1),
+                inverted: box(-12.5),
+                invertedFromPctCarry: box(null, 12.5),
+                mid: box(50)
+              };
+            }""")
+            assert cases["atThirty"] == "spreads-carry-box spreads-carry-low"
+            assert cases["insideThirty"] == "spreads-carry-box spreads-carry-low"
+            assert cases["outsideThirty"] == ""
+            assert cases["atSeventy"] == "spreads-carry-box spreads-carry-high"
+            assert cases["outsideSeventy"] == ""
+            assert cases["insideSeventy"] == "spreads-carry-box spreads-carry-high"
+            assert cases["inverted"] == "spreads-carry-box spreads-carry-low"
+            assert cases["invertedFromPctCarry"] == "spreads-carry-box spreads-carry-low"
+            assert cases["mid"] == ""
             browser.close()
     finally:
         httpd.shutdown()
