@@ -107,6 +107,108 @@ def test_full_carry_counts_days_from_the_first_delivery_day():
     assert soy_jan[0].isoformat() != "2026-12-31"
     wheat_may = delivery_window("minneapolis_wheat", {"year": 2027, "month": 5}, {"year": 2027, "month": 7})
     assert wheat_may[0].isoformat() == "2027-05-03"
+
+
+def test_full_carry_days_follow_the_snapshot_once_nearby_is_in_delivery():
+    near = {"year": 2027, "month": 1, "label": "Jan 27", "key": "2027-01"}
+    far = {"year": 2027, "month": 3, "label": "Mar 27", "key": "2027-03"}
+    nearby_price = 100.0
+    deferred_price = 110.0
+    storage = 0.15
+    interest = 4.95
+
+    before = delivery_window("canola", near, far, snapshot_date="2026-12-28", carry=True)
+    assert before[0].isoformat() == "2027-01-04"
+    assert before[1].isoformat() == "2027-03-01"
+    assert before[2] == 56
+
+    on_first = delivery_window("canola", near, far, snapshot_date="2027-01-04", carry=True)
+    assert on_first[0].isoformat() == "2027-01-04"
+    assert on_first[1].isoformat() == "2027-03-01"
+    assert on_first[2] == 56
+
+    later = delivery_window("canola", near, far, snapshot_date="2027-01-05", carry=True)
+    assert later[0].isoformat() == "2027-01-05"
+    assert later[1].isoformat() == "2027-03-01"
+    assert later[2] == 55
+    later_next = delivery_window("canola", near, far, snapshot_date="2027-01-06", carry=True)
+    assert later_next[0].isoformat() == "2027-01-06"
+    assert later_next[2] == 54
+
+    on_deferred = delivery_window("canola", near, far, snapshot_date="2027-03-01", carry=True)
+    assert on_deferred[0].isoformat() == "2027-03-01"
+    assert on_deferred[1].isoformat() == "2027-03-01"
+    assert on_deferred[2] is None
+    after_deferred = delivery_window("canola", near, far, snapshot_date="2027-03-02", carry=True)
+    assert after_deferred[2] is None
+    assert after_deferred[2] != -1
+
+    before_carry = full_carry(nearby_price, storage, interest, before[2])
+    later_carry = full_carry(nearby_price, storage, interest, later[2])
+    assert later_carry < before_carry
+    later_storage = storage * later[2]
+    later_interest = nearby_price * (interest / 100.0) * later[2] / 365.0
+    assert abs(later_carry - (later_storage + later_interest)) < 1e-9
+    later_pct = pct_of_carry(nearby_price, deferred_price, later_carry)
+    assert abs(later_pct - ((nearby_price - deferred_price) / later_carry * 100)) < 1e-9
+    later_measure = carry_measure(nearby_price, deferred_price, later_carry)
+    assert abs(later_measure - ((deferred_price - nearby_price) / later_carry * 100)) < 1e-9
+    assert full_carry(nearby_price, storage, interest, on_deferred[2]) is None
+    assert pct_of_carry(nearby_price, deferred_price, None) is None
+    assert carry_measure(nearby_price, deferred_price, None) is None
+
+    sugar = delivery_window(
+        "sugar",
+        {"year": 2027, "month": 3},
+        {"year": 2027, "month": 5},
+        snapshot_date="2027-03-10",
+        carry=False,
+    )
+    sugar_plain = delivery_window("sugar", {"year": 2027, "month": 3}, {"year": 2027, "month": 5})
+    assert sugar == sugar_plain
+    assert sugar[0].isoformat() == "2027-03-01"
+
+    market = {"id": "canola", "new_crop_month": 11, "carry": True}
+    contracts = [
+        {"label": "Jan 27", "key": "2027-01", "month": 1, "year": 2027, "last": nearby_price, "settle": nearby_price},
+        {"label": "Mar 27", "key": "2027-03", "month": 3, "year": 2027, "last": deferred_price, "settle": deferred_price},
+    ]
+    history = {
+        "2027-01": {"2027-01-05": nearby_price},
+        "2027-03": {"2027-01-05": deferred_price},
+    }
+    _, later_rows, _ = build_spreads(
+        market, contracts, "SETTLE", history, "saved daily ADM snapshots", storage, interest, "2027-01-05"
+    )
+    later_row = next(row for row in later_rows if row["kind"] == "calendar")
+    assert later_row["start_date"] == "2027-01-05"
+    assert later_row["end_date"] == "2027-03-01"
+    assert later_row["days"] == 55
+    assert later_row["full_carry"] == round_or_none(later_carry)
+    assert later_row["pct_carry"] == round_or_none(later_pct, 2)
+    assert later_row["carry_pct"] == round_or_none(later_measure, 2)
+
+    _, expired_rows, _ = build_spreads(
+        market, contracts, "SETTLE", history, "saved daily ADM snapshots", storage, interest, "2027-03-01"
+    )
+    expired = next(row for row in expired_rows if row["kind"] == "calendar")
+    assert expired["days"] is None
+    assert expired["full_carry"] is None
+    assert expired["pct_carry"] is None
+    assert expired["carry_pct"] is None
+
+    sugar_market = {"id": "sugar", "new_crop_month": 10, "carry": False}
+    sugar_contracts = [
+        {"label": "Mar 27", "key": "2027-03", "month": 3, "year": 2027, "last": 20.0, "settle": 20.0},
+        {"label": "May 27", "key": "2027-05", "month": 5, "year": 2027, "last": 20.5, "settle": 20.5},
+    ]
+    _, sugar_rows, _ = build_spreads(
+        sugar_market, sugar_contracts, "SETTLE", {}, None, None, None, "2027-03-10"
+    )
+    sugar_row = next(row for row in sugar_rows if row["kind"] == "calendar")
+    assert sugar_row["start_date"] == "2027-03-01"
+    assert sugar_row["full_carry"] is None
+    assert sugar_row["days"] == sugar_plain[2]
     assert crosses_old_to_new({"month": 7, "year": 2027}, {"month": 11, "year": 2027}, 11)
     assert not crosses_old_to_new({"month": 11, "year": 2027}, {"month": 11, "year": 2028}, 11)
     assert not crosses_old_to_new({"month": 3, "year": 2027}, {"month": 3, "year": 2028}, 7)
@@ -204,6 +306,7 @@ def test_spreads_page_labels_settle_or_last_and_uses_canadian_spelling():
     assert "CME SER 9809" in js
     assert "Bank of Canada prime" in js
     assert "Days run from the first delivery day of the nearby contract to the first delivery day of the deferred contract." in js
+    assert "Once the nearby is in delivery, days count from the snapshot date to the first delivery day of the deferred contract." in js
     assert "ADM delayed futures snapshot" not in js
     assert "Storage last checked" not in js
     assert "Nothing is estimated or interpolated" not in js
@@ -390,6 +493,41 @@ def test_saved_spreads_file_has_twenty_markets_and_no_invented_canola_history():
             expected = spread_value(near.get("price"), far.get("price"))
             assert row["value"] == round_or_none(expected)
             assert row["carry_per_month"] == round_or_none(carry_per_month(expected, row["months"]))
+            if market["id"] in grain:
+                start, end, days = delivery_window(
+                    market["id"],
+                    near,
+                    far,
+                    snapshot_date=market["snapshot_date"],
+                    carry=True,
+                )
+                interest_key = market["interest_key"]
+                expected_carry = full_carry(
+                    near.get("price"),
+                    market["storage"]["rate"],
+                    doc["interest"][interest_key]["rate"],
+                    days,
+                )
+                assert row["start_date"] == (start.isoformat() if start else None)
+                assert row["end_date"] == (end.isoformat() if end else None)
+                assert row["days"] == days
+                assert row["full_carry"] == round_or_none(expected_carry)
+                assert row["pct_carry"] == (
+                    None if expected_carry is None else round_or_none(pct_of_carry(near.get("price"), far.get("price"), expected_carry), 2)
+                )
+                assert row["carry_pct"] == (
+                    None if expected_carry is None else round_or_none(carry_measure(near.get("price"), far.get("price"), expected_carry), 2)
+                )
+                if days is not None:
+                    assert days > 0
+            else:
+                start, end, days = delivery_window(
+                    market["id"], near, far, snapshot_date=market["snapshot_date"], carry=False
+                )
+                assert row["start_date"] == (start.isoformat() if start else None)
+                assert row["end_date"] == (end.isoformat() if end else None)
+                assert row["days"] == days
+                assert row["full_carry"] is None
     assert doc["interest"]["boc_prime"]["rate"] is not None
     assert doc["interest"]["sofr"]["rate"] is not None
     canola_labels = [c["label"] for c in canola["contracts"]]
@@ -399,7 +537,9 @@ def test_saved_spreads_file_has_twenty_markets_and_no_invented_canola_history():
     first_calendar = next(row for row in canola["spreads"] if row["kind"] == "calendar")
     near = next(c for c in canola["contracts"] if c["key"] == first_calendar["near_key"])
     far = next(c for c in canola["contracts"] if c["key"] == first_calendar["far_key"])
-    start, end, days = delivery_window("canola", near, far)
+    start, end, days = delivery_window(
+        "canola", near, far, snapshot_date=canola["snapshot_date"], carry=True
+    )
     assert first_calendar["start_date"] == start.isoformat()
     assert first_calendar["end_date"] == end.isoformat()
     assert first_calendar["days"] == days
@@ -622,6 +762,7 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert f"Interest {boc['rate']}% (Bank of Canada prime), as of {_spreads_day(boc['as_of'])}." in tip_text
             assert "Full carry = storage per day × days + nearby price × interest × days / 365." in tip_text
             assert "Days run from the first delivery day of the nearby contract to the first delivery day of the deferred contract." in tip_text
+            assert "Once the nearby is in delivery, days count from the snapshot date to the first delivery day of the deferred contract." in tip_text
             assert "Spread is nearby minus deferred." in tip_text
             assert "ADM" not in tip_text
             assert "SETTLE" not in tip_text
@@ -638,6 +779,7 @@ def test_spreads_page_hides_removed_sections_and_opens_market_assumptions():
             assert f"Start date: {page.evaluate('(iso) => spreadsDay(iso)', first_row['start_date'])}." in days_text
             assert f"End date: {page.evaluate('(iso) => spreadsDay(iso)', first_row['end_date'])}." in days_text
             assert f"Day count: {first_row['days']}." in days_text
+            assert "Once the nearby is in delivery, days count from the snapshot date to the first delivery day of the deferred contract." in days_text
             assert "Start date:" not in tip_text
             extra_markets = ["sugar", "cotton", "coffee", "cocoa", "wti", "natural_gas", "rbob", "ulsd", "live_cattle", "lean_hogs", "feeder_cattle"]
             for market_id in extra_markets:

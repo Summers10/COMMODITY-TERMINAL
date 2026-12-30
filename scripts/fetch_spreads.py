@@ -167,7 +167,13 @@ def build_spreads(market, contracts, field, history, history_source, storage, in
         near_px = near.get("price")
         far_px = far.get("price")
         value = spread_value(near_px, far_px)
-        start, end, days = delivery_window(market["id"], near, far)
+        start, end, days = delivery_window(
+            market["id"],
+            near,
+            far,
+            snapshot_date=as_of,
+            carry=market.get("carry", True),
+        )
         months = months_apart(near, far)
         carry = full_carry(near_px, storage, interest, days) if market.get("carry", True) else None
         day_chg = None

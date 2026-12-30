@@ -132,7 +132,7 @@ function spreadsProv(market){
     'Storage '+storage+' ('+source+').',
     'Interest '+rate+' ('+rateSource+')'+asOf+'.',
     'Full carry = storage per day × days + nearby price × interest × days / 365.',
-    'Days run from the first delivery day of the nearby contract to the first delivery day of the deferred contract.',
+    'Days run from the first delivery day of the nearby contract to the first delivery day of the deferred contract. Once the nearby is in delivery, days count from the snapshot date to the first delivery day of the deferred contract.',
     'Spread is nearby minus deferred.'
   ];
 }
@@ -149,7 +149,8 @@ function carryDaysTip(row){
   return [
     'Start date: '+(start || 'not available')+'.',
     'End date: '+(end || 'not available')+'.',
-    'Day count: '+(row.days==null ? 'not available' : row.days)+'.'
+    'Day count: '+(row.days==null ? 'not available' : row.days)+'.',
+    'Once the nearby is in delivery, days count from the snapshot date to the first delivery day of the deferred contract.'
   ];
 }
 function spreadDayTip(row, text, extraClass){

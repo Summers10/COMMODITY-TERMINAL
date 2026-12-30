@@ -373,12 +373,40 @@ def contract_price(contract, field):
     return contract.get("last")
 
 
-def delivery_window(market_id, near, far):
+def _as_date(value):
+    if value is None or value == "":
+        return None
+    if isinstance(value, date) and not isinstance(value, datetime):
+        return value
+    if isinstance(value, datetime):
+        return value.date()
+    return date.fromisoformat(str(value)[:10])
+
+
+def delivery_window(market_id, near, far, snapshot_date=None, carry=None):
+    """Days from the nearby first delivery day to the deferred first delivery day.
+
+    For grain and oilseed carry, once the snapshot date is on or after the
+    nearby first delivery day, the start moves to that snapshot date. The
+    snapshot date is used. The wall clock is not used. If the snapshot
+    is on or after the deferred first delivery day, days are not available.
+    Non-grain markets keep the first-delivery-day to first-delivery-day count.
+    """
     if market_id not in MARKET_CALENDAR:
         return None, None, None
+    if carry is None:
+        carry = bool((MARKET_BY_ID.get(market_id) or {}).get("carry", True))
     start = first_delivery_day(market_id, near["year"], near["month"])
     end = first_delivery_day(market_id, far["year"], far["month"])
-    return start, end, (end - start).days
+    snap = _as_date(snapshot_date)
+    if carry and snap is not None and snap >= start:
+        start = snap
+        if snap >= end:
+            return start, end, None
+    days = (end - start).days
+    if carry and days <= 0:
+        return start, end, None
+    return start, end, days
 
 
 def full_carry(nearby_price, storage_per_day, interest_pct, days):
