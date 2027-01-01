@@ -329,8 +329,18 @@ def test_pace_sheet_keeps_published_lines_and_swaps_only_the_component():
     cgc = json.loads((ROOT / "data" / "cgc.json").read_text())
     sd = json.loads((ROOT / "data" / "sd.json").read_text())
     rec = sd["crops"]["canola"]["years"]["2026-2027"]
-    exp = cgc_pace_row(cgc, "exp_cy", "exp_wk", rec["exp"])["projection"]
-    crush = cgc_pace_row(cgc, "dom_cy", "dom_wk", rec["fi"])["projection"]
+    exp_row = cgc_pace_row(cgc, "exp_cy", "exp_wk", rec["exp"])
+    crush_row = cgc_pace_row(cgc, "dom_cy", "dom_wk", rec["fi"])
+    exp = exp_row["projection"]
+    crush = crush_row["projection"]
+    # A hole in a prior crop year blanks the five-year share. That leaves the
+    # projection empty. Do not invent a neighbouring week to fill the hole.
+    if exp is None or crush is None:
+        if exp is None:
+            assert exp_row["projection_reason"] == "missing"
+        if crush is None:
+            assert crush_row["projection_reason"] == "missing"
+        return
     dom = pace_domestic(rec["dom"], rec["fi"], crush)
     bal = pace_balance(rec["aafc_carry_in"], rec["prod"], rec["imp"], dom, exp, rec["supply"])
     assert abs(dom - (rec["dom"] - rec["fi"] + crush)) < 1e-9
@@ -472,7 +482,13 @@ process.stdout.write(JSON.stringify(out));
     assert got["endingGap"] is None
     assert got["domestic"] == 10501
     assert got["weeks"] == [27, 14, 10, 18]
-    assert abs(got["cgc"]["projection"] - live["projection"]) < 1e-4
+    if live["projection"] is None or got["cgc"]["projection"] is None:
+        assert live["projection"] is None
+        assert got["cgc"]["projection"] is None
+        assert live["projection_reason"] == "missing"
+        assert got["cgc"]["projectionReason"] == "missing"
+    else:
+        assert abs(got["cgc"]["projection"] - live["projection"]) < 1e-4
 
 
 def test_pace_uses_national_crop_report_production():
