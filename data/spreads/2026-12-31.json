@@ -1,12 +1,12 @@
 {
   "snapshot_date": "2026-12-31",
-  "saved_at": "2027-01-01T01:57:02Z",
+  "saved_at": "2027-01-01T02:55:35Z",
   "markets": {
     "canola": {
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:46Z",
+      "grabbed_at": "2027-01-01T02:55:28Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -103,7 +103,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:48Z",
+      "grabbed_at": "2027-01-01T02:55:28Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -248,7 +248,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:49Z",
+      "grabbed_at": "2027-01-01T02:55:29Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -441,7 +441,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:50Z",
+      "grabbed_at": "2027-01-01T02:55:29Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -554,7 +554,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:50Z",
+      "grabbed_at": "2027-01-01T02:55:29Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -667,7 +667,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:50Z",
+      "grabbed_at": "2027-01-01T02:55:30Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -796,7 +796,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:51Z",
+      "grabbed_at": "2027-01-01T02:55:30Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -997,7 +997,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:52Z",
+      "grabbed_at": "2027-01-01T02:55:31Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -1198,7 +1198,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:52Z",
+      "grabbed_at": "2027-01-01T02:55:31Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -1263,7 +1263,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:53Z",
+      "grabbed_at": "2027-01-01T02:55:31Z",
       "price_field": "SETTLE",
       "contracts": [
         {
@@ -1368,17 +1368,9 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:53Z",
+      "grabbed_at": "2027-01-01T02:55:32Z",
       "price_field": "LAST",
       "contracts": [
-        {
-          "label": "Dec 29",
-          "key": "2029-12",
-          "month": 12,
-          "year": 2029,
-          "last": null,
-          "settle": null
-        },
         {
           "label": "Mar 27",
           "key": "2027-03",
@@ -1490,6 +1482,14 @@
           "year": 2029,
           "last": 77.19,
           "settle": null
+        },
+        {
+          "label": "Dec 29",
+          "key": "2029-12",
+          "month": 12,
+          "year": 2029,
+          "last": null,
+          "settle": null
         }
       ]
     },
@@ -1497,7 +1497,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:54Z",
+      "grabbed_at": "2027-01-01T02:55:32Z",
       "price_field": "SETTLE",
       "contracts": [
         {
@@ -1554,17 +1554,9 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:54Z",
+      "grabbed_at": "2027-01-01T02:55:32Z",
       "price_field": "SETTLE",
       "contracts": [
-        {
-          "label": "Dec 28",
-          "key": "2028-12",
-          "month": 12,
-          "year": 2028,
-          "last": null,
-          "settle": null
-        },
         {
           "label": "Mar 27",
           "key": "2027-03",
@@ -1636,6 +1628,14 @@
           "year": 2028,
           "last": 4990.0,
           "settle": 4990.0
+        },
+        {
+          "label": "Dec 28",
+          "key": "2028-12",
+          "month": 12,
+          "year": 2028,
+          "last": null,
+          "settle": null
         }
       ]
     },
@@ -1643,7 +1643,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:55Z",
+      "grabbed_at": "2027-01-01T02:55:33Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -1748,7 +1748,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:56Z",
+      "grabbed_at": "2027-01-01T02:55:34Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -1941,7 +1941,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:56Z",
+      "grabbed_at": "2027-01-01T02:55:34Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -2334,7 +2334,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:59Z",
+      "grabbed_at": "2027-01-01T02:55:34Z",
       "price_field": "LAST",
       "contracts": [
         {
@@ -2727,7 +2727,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:56:59Z",
+      "grabbed_at": "2027-01-01T02:55:35Z",
       "price_field": "SETTLE",
       "contracts": [
         {
@@ -2816,7 +2816,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:57:01Z",
+      "grabbed_at": "2027-01-01T02:55:35Z",
       "price_field": "SETTLE",
       "contracts": [
         {
@@ -2921,7 +2921,7 @@
       "snapshot_date": "2026-12-31",
       "snapshot_time": null,
       "snapshot_zone": null,
-      "grabbed_at": "2027-01-01T01:57:02Z",
+      "grabbed_at": "2027-01-01T02:55:35Z",
       "price_field": "SETTLE",
       "contracts": [
         {
