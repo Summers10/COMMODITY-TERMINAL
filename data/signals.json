@@ -1,5 +1,5 @@
 {
- "generated_at": "2027-01-01T15:27:16+00:00",
+ "generated_at": "2027-01-01T15:31:52+00:00",
  "config": {
   "stu_bull_pct": 33,
   "stu_bear_pct": 67,
@@ -106,8 +106,8 @@
   },
   {
    "feed": "Export sales",
-   "as_of": "2026-12-17",
-   "last_run": "2026-12-28 23:32",
+   "as_of": "2026-12-24",
+   "last_run": "2027-01-01 15:31",
    "cadence_days": 14
   },
   {
@@ -299,15 +299,15 @@
        "text": "\u25bc -39.8k / -140k"
       },
       "demand": {
-       "state": null,
+       "state": "bearish",
        "rule_id": "demand_yoy",
-       "as_of": "2026-12-17",
+       "as_of": "2026-12-24",
        "inputs": {
-        "yoy_pct": -26.6326
+        "yoy_pct": -25.0866
        },
-       "detail": "Total export commitment -26.6% versus a year ago. Threshold 5%.",
-       "reason": "stale: 2026-12-17 is older than 14 days",
-       "text": null
+       "detail": "Total export commitment -25.1% versus a year ago. Threshold 5%.",
+       "reason": null,
+       "text": "\u25bc -25.1%"
       },
       "seasonal": {
        "state": "bullish",
@@ -419,15 +419,15 @@
        "text": "\u25bc -3.7k / -6.4k"
       },
       "demand": {
-       "state": null,
+       "state": "bearish",
        "rule_id": "demand_yoy",
-       "as_of": "2026-12-17",
+       "as_of": "2026-12-24",
        "inputs": {
-        "yoy_pct": -22.9329
+        "yoy_pct": -21.7967
        },
-       "detail": "Total export commitment -22.9% versus a year ago. Threshold 5%.",
-       "reason": "stale: 2026-12-17 is older than 14 days",
-       "text": null
+       "detail": "Total export commitment -21.8% versus a year ago. Threshold 5%.",
+       "reason": null,
+       "text": "\u25bc -21.8%"
       },
       "seasonal": {
        "state": "bullish",
@@ -539,15 +539,15 @@
        "text": "\u25bc -3.4k / -12.1k"
       },
       "demand": {
-       "state": null,
+       "state": "bearish",
        "rule_id": "demand_yoy",
-       "as_of": "2026-12-17",
+       "as_of": "2026-12-24",
        "inputs": {
-        "yoy_pct": -22.9329
+        "yoy_pct": -21.7967
        },
-       "detail": "Total export commitment -22.9% versus a year ago. Threshold 5%.",
-       "reason": "stale: 2026-12-17 is older than 14 days",
-       "text": null
+       "detail": "Total export commitment -21.8% versus a year ago. Threshold 5%.",
+       "reason": null,
+       "text": "\u25bc -21.8%"
       },
       "seasonal": {
        "state": "bullish",
@@ -659,15 +659,15 @@
        "text": "+0.0k / -6.1k"
       },
       "demand": {
-       "state": null,
+       "state": "bearish",
        "rule_id": "demand_yoy",
-       "as_of": "2026-12-17",
+       "as_of": "2026-12-24",
        "inputs": {
-        "yoy_pct": -22.9329
+        "yoy_pct": -21.7967
        },
-       "detail": "Total export commitment -22.9% versus a year ago. Threshold 5%.",
-       "reason": "stale: 2026-12-17 is older than 14 days",
-       "text": null
+       "detail": "Total export commitment -21.8% versus a year ago. Threshold 5%.",
+       "reason": null,
+       "text": "\u25bc -21.8%"
       },
       "seasonal": {
        "state": "bearish",
@@ -826,15 +826,15 @@
        "text": "\u25bc -20.8k / -15.9k"
       },
       "demand": {
-       "state": null,
+       "state": "bullish",
        "rule_id": "demand_yoy",
-       "as_of": "2026-12-17",
+       "as_of": "2026-12-24",
        "inputs": {
-        "yoy_pct": 46.5358
+        "yoy_pct": 44.3734
        },
-       "detail": "Total export commitment +46.5% versus a year ago. Threshold 5%.",
-       "reason": "stale: 2026-12-17 is older than 14 days",
-       "text": null
+       "detail": "Total export commitment +44.4% versus a year ago. Threshold 5%.",
+       "reason": null,
+       "text": "\u25b2 +44.4%"
       },
       "seasonal": {
        "state": "bullish",
@@ -1062,15 +1062,15 @@
        "text": "\u25bc -19.0k / -42.6k"
       },
       "demand": {
-       "state": null,
+       "state": "neutral",
        "rule_id": "demand_yoy",
-       "as_of": "2026-12-17",
+       "as_of": "2026-12-24",
        "inputs": {
-        "yoy_pct": -0.9592
+        "yoy_pct": 1.0168
        },
-       "detail": "Total export commitment -1.0% versus a year ago. Threshold 5%.",
-       "reason": "stale: 2026-12-17 is older than 14 days",
-       "text": null
+       "detail": "Total export commitment +1.0% versus a year ago. Threshold 5%.",
+       "reason": null,
+       "text": "+1.0%"
       },
       "seasonal": {
        "state": "bullish",
@@ -1182,15 +1182,15 @@
        "text": "\u25b2 +4.2k / +1.5k"
       },
       "demand": {
-       "state": null,
+       "state": "bearish",
        "rule_id": "demand_yoy",
-       "as_of": "2026-12-17",
+       "as_of": "2026-12-24",
        "inputs": {
-        "yoy_pct": -82.3604
+        "yoy_pct": -80.8212
        },
-       "detail": "Total export commitment -82.4% versus a year ago. Threshold 5%.",
-       "reason": "stale: 2026-12-17 is older than 14 days",
-       "text": null
+       "detail": "Total export commitment -80.8% versus a year ago. Threshold 5%.",
+       "reason": null,
+       "text": "\u25bc -80.8%"
       },
       "seasonal": {
        "state": "neutral",
@@ -1533,15 +1533,15 @@
        "text": "\u25b2 8th pct"
       },
       "demand": {
-       "state": null,
+       "state": "bullish",
        "rule_id": "demand_yoy",
-       "as_of": "2026-12-17",
+       "as_of": "2026-12-24",
        "inputs": {
-        "yoy_pct": 16.8813
+        "yoy_pct": 14.8474
        },
-       "detail": "Total export commitment +16.9% versus a year ago. Threshold 5%.",
-       "reason": "stale: 2026-12-17 is older than 14 days",
-       "text": null
+       "detail": "Total export commitment +14.8% versus a year ago. Threshold 5%.",
+       "reason": null,
+       "text": "\u25b2 +14.8%"
       },
       "seasonal": {
        "state": "bullish",
