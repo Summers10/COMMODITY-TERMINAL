@@ -120,11 +120,36 @@ def test_live_export_sales_country_rows_include_unknown_and_reconcile():
             unknown_seen += 1
         outstanding = sum((row.get("outstanding_sales") or 0) for row in countries.values())
         commitment = sum((row.get("total_commitment") or 0) for row in countries.values())
-        assert outstanding == total.get("outstanding_sales"), name
-        assert commitment == total.get("total_commitment"), name
+        assert quantities_reconcile(outstanding, total.get("outstanding_sales")), name
+        assert quantities_reconcile(commitment, total.get("total_commitment")), name
         checked += 1
     assert checked >= 8
     assert unknown_seen >= 1
+
+
+def quantities_reconcile(left, right):
+    """True when two quantities match. Float residue below a thousandth of a unit is ignored."""
+    if left is None or right is None:
+        return left is None and right is None
+    return abs(float(left) - float(right)) < 1e-6
+
+
+def test_published_thousandths_store_as_whole_units():
+    from scripts.fetch_exports import to_qty
+
+    # 2067.07 thousand units is the published figure behind the 31 Dec audit failure.
+    assert to_qty("2067.07") == 2067070
+    assert to_qty("1.001") == 1001
+    assert to_qty("1.2345") == 1234.5
+
+
+def test_float_residue_reconciles_but_a_missing_country_does_not():
+    countries = {"CANADA": 1000000, "UNKNOWN": 1067070}
+    total = 2067070.0000000002
+    assert quantities_reconcile(sum(countries.values()), total)
+    dropped = sum(value for name, value in countries.items() if name != "UNKNOWN")
+    assert not quantities_reconcile(dropped, total)
+    assert not quantities_reconcile(sum(countries.values()), 2067071)
 
 
 def test_sugar_psd_adds_other_disappearance_into_domestic_use():

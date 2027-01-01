@@ -19,6 +19,7 @@ mismatch is caught and fixed in one pass rather than shipped silently.
 import os, ssl, sys, json, urllib.request, urllib.error, re, subprocess
 import xml.etree.ElementTree as ET
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 
 try:
     from .not_released import placeholder_reason, skip_if_unreleased, skip_unreleased
@@ -244,9 +245,22 @@ def to_qty(v):
     text); multiply by 1000 here so downstream figures are in actual
     metric tons, matching how external sources (USDA's own press tables,
     Hightower, etc.) display these figures — avoids a silent 1000x
-    mismatch when cross-checking against them."""
-    n = to_num(v)
-    return None if n is None else n * 1000
+    mismatch when cross-checking against them.
+
+    The multiply uses the published decimal, not binary float. A float
+    product such as 2067.07 * 1000 is 2067070.0000000002, which is not
+    an integer and fails an otherwise exact country-to-total check.
+    A published fraction is kept.
+    """
+    if v is None or v == "":
+        return None
+    try:
+        qty = Decimal(str(v).strip()) * 1000
+    except (InvalidOperation, ValueError):
+        return None
+    if qty == qty.to_integral_value():
+        return int(qty)
+    return float(qty)
 
 
 def parse_period_date(s):
