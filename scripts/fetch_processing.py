@@ -9,7 +9,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import ssl
 import sys
+import urllib.error
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -59,12 +61,37 @@ def ethanol_from_wpsr(blob):
     return prod_rows, stk_rows
 
 
+LISTING_ERRORS = (
+    urllib.error.HTTPError,
+    urllib.error.URLError,
+    TimeoutError,
+    ssl.SSLError,
+    ConnectionError,
+    OSError,
+)
+
+
 def esmis_txt(slug, name_re, limit=None):
-    """Newest-first text-file URLs. Pagination stops when a page adds nothing."""
+    """Newest-first text-file URLs. Pagination stops when a page adds nothing.
+
+    Returns (urls, complete). A later archive page that still fails after the
+    usual retries does not discard links already collected. The first page
+    still raises, so a refresh with no listing keeps the previous file.
+    """
     found = []
     seen = set()
     for page in range(0, 30):
-        html = get(f"{ESMIS}/publication/{slug}?page={page}").decode("utf-8", "replace")
+        try:
+            html = get(f"{ESMIS}/publication/{slug}?page={page}").decode("utf-8", "replace")
+        except LISTING_ERRORS as exc:
+            if page == 0 or not found:
+                raise
+            print(
+                f"  listing page {page} unreadable ({exc}); "
+                "keeping the reports already found",
+                flush=True,
+            )
+            return found, False
         hrefs = re.findall(r'href="([^"]+\.txt)"', html)
         fresh = False
         for href in hrefs:
@@ -77,10 +104,33 @@ def esmis_txt(slug, name_re, limit=None):
                 href = ESMIS + href
             found.append(href)
             if limit and len(found) >= limit:
-                return found
+                return found, True
         if not fresh:
             break
-    return found
+    return found, True
+
+
+def keep_saved_months(series, saved_row):
+    """Fill months the unread archive pages would have supplied.
+
+    Newly parsed months win, including a revision printed in a report that
+    was read. A month already saved is kept when this refresh did not read
+    the report that printed it. Nothing is estimated.
+    """
+    merged = {}
+    for month in (saved_row or {}).get("months") or []:
+        if month.get("period") and month.get("value") is not None:
+            merged[month["period"]] = {"value": month["value"], "release": ""}
+    merged.update(series)
+    return merged
+
+
+def saved_row(previous, section, label):
+    rows = ((previous or {}).get(section) or {}).get("rows") or []
+    for row in rows:
+        if row.get("label") == label:
+            return row
+    return None
 
 
 def load_reports(urls, parser, label):
@@ -227,20 +277,33 @@ def implied_grind(weekly, nass_series):
 
 
 def main():
+    previous = None
+    if os.path.exists(OUT):
+        with open(OUT, encoding="utf-8") as handle:
+            previous = json.load(handle)
+
     print("Fats and oils", flush=True)
-    fat_urls = esmis_txt(FATS, re.compile(r"^cafo\d{4}\.txt$"))
+    fat_urls, fat_complete = esmis_txt(FATS, re.compile(r"^cafo\d{4}\.txt$"))
+    if not fat_urls:
+        raise SystemExit("Fats and Oils text link was not on the publication page")
     fats, fat_release, fat_url = load_reports(fat_urls, parse_fats_oils, "Fats and Oils")
     if "crush_tons" not in fats:
         raise SystemExit("Fats and Oils soybean crush table was not parsed")
+    if not fat_complete and not previous:
+        raise SystemExit("Fats and Oils archive listing was incomplete and no saved history exists")
 
     print("Grain crushings", flush=True)
-    crush_urls = esmis_txt(CRUSH, re.compile(r"^cagc\d{4}\.txt$"))
+    crush_urls, crush_complete = esmis_txt(CRUSH, re.compile(r"^cagc\d{4}\.txt$"))
+    if not crush_urls:
+        raise SystemExit("Grain Crushings text link was not on the publication page")
     grain, grain_release, grain_url = load_reports(crush_urls, parse_grain_crushings, "Grain Crushings")
     if "fuel_alcohol_kbu" not in grain:
         raise SystemExit("Grain Crushings fuel alcohol line was not parsed")
+    if not crush_complete and not previous:
+        raise SystemExit("Grain Crushings archive listing was incomplete and no saved history exists")
 
     print("WASDE", flush=True)
-    wasde_urls = esmis_txt(WASDE, re.compile(r"^wasde\d{4}\.txt$"), limit=1)
+    wasde_urls, _wasde_complete = esmis_txt(WASDE, re.compile(r"^wasde\d{4}\.txt$"), limit=1)
     if not wasde_urls:
         raise SystemExit("WASDE text link was not on the publication page")
     wasde_blob = get(wasde_urls[0])
@@ -250,10 +313,6 @@ def main():
     wasde["url"] = wasde_urls[0]
 
     print("EIA", flush=True)
-    previous = None
-    if os.path.exists(OUT):
-        with open(OUT, encoding="utf-8") as handle:
-            previous = json.load(handle)
     eia_release = None
     try:
         wpsr_blob = get(EIA_WPSR)
@@ -279,6 +338,16 @@ def main():
     meal_stocks = convert_series(fats.get("meal_stocks_tons") or {}, lambda v: v / 1000.0)
     oil_stocks = convert_series(fats.get("oil_stocks_klb") or {}, lambda v: v / 1000.0)
     alcohol = convert_series(grain["fuel_alcohol_kbu"], lambda v: v / 1000.0)
+    if not fat_complete:
+        crush = keep_saved_months(crush, saved_row(previous, "soy", "Soybeans crushed"))
+        oil = keep_saved_months(oil, saved_row(previous, "soy", "Crude soybean oil"))
+        oil_stocks = keep_saved_months(oil_stocks, saved_row(previous, "soy", "Crude soybean oil stocks"))
+        meal = keep_saved_months(meal, saved_row(previous, "soy", "Soybean meal"))
+        meal_stocks = keep_saved_months(meal_stocks, saved_row(previous, "soy", "Soybean meal stocks"))
+        print("Fats and Oils archive listing was incomplete; earlier saved months were kept.", flush=True)
+    if not crush_complete:
+        alcohol = keep_saved_months(alcohol, saved_row(previous, "corn_alcohol", "Corn for fuel alcohol"))
+        print("Grain Crushings archive listing was incomplete; earlier saved months were kept.", flush=True)
 
     bu_note = "Million bushels. NASS prints short tons. Converted at the US 60-pound bushel."
     oil_note = "Million pounds. NASS prints 1,000 pounds."
